@@ -56,6 +56,7 @@ atk3_x = 0;
 atk3_y = 0;
 joy_id = -1;
 dodge_left_cd = 0; dodge_right_cd = 0; dodge_invuln = 0;
+dodge_slider_id = -1; dodge_slider_start = dodge_slider_offset = 0; dodge_slider_fired = 0;
 blk_x = 0;
 blk_y = 0;
 blk_id = -1;

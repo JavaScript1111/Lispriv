@@ -7,6 +7,12 @@ harness=r'''
 #define main unused_full_game_test
 #include "tools/test_game_state.c"
 #undef main
+static void swipe_dodge(int side, int id) {
+    double cx = (dodge_pad_x(-1) + dodge_pad_x(1)) / 2, y = dodge_pad_y();
+    touch_game(cx,y,0,id);
+    touch_game(cx+side*38,y,2,id);
+    touch_game(cx+side*38,y,1,id);
+}
 int main(void) {
     screen_w=1280; screen_h=720; state_create();
     assert(punch_reach==82 && punch_width==82);
@@ -16,30 +22,39 @@ int main(void) {
         game_state = mode==0 ? ST_SOLO : mode==1 ? ST_ONLINE : ST_BOSS;
         player_class=CLASS_ORDINARY; reset_battle(); battle_intro_t=0; online_ready=1;
         finished=0; player->hp=player->max_hp=100; player->x=600; player->y=400;
-        player->angle=0; dt=0.02; death_reset();
+        player->angle=1.3; dt=0.02; death_reset();
         adm_reset_log(); text_watch("Stamina"); draw_controls();
         assert(!stub_watch_hit && adm_has_text("<") && adm_has_text(">"));
         touch_game(joy.x,joy.y,0,100); assert(joy_id==100);
-        touch_game(dodge_pad_x(-1),dodge_pad_y(),0,101);
-        touch_game(dodge_pad_x(-1),dodge_pad_y(),1,101);
+        double cx=(dodge_pad_x(-1)+dodge_pad_x(1))/2, cy=dodge_pad_y();
+        touch_game(cx,cy,0,101);
+        touch_game(cx+12,cy,2,101); touch_game(cx+12,cy,3,101);
+        assert(dodge_slider_id==-1 && joy_id==100 && quick_dash_t==0); /* cancel only this finger */
+        touch_game(cx,cy,0,101);
+        touch_game(cx-10,cy,2,101); assert(quick_dash_t==0); /* dead zone */
+        touch_game(cx-38,cy,2,101);
+        assert(dodge_slider_offset<0 && quick_dash_dx==-1);
+        touch_game(cx+38,cy,2,101); /* no retrigger while held */
+        assert(dodge_right_cd==0 && quick_dash_dx==-1);
+        touch_game(cx+38,cy,1,101); assert(dodge_slider_id==-1 && dodge_slider_offset==0);
         assert(joy_id==100); /* a second finger never releases the joystick */
         assert(dodge_left_cd==2 && dodge_right_cd==0 && quick_dash_t==0.30 && dodge_invuln==0.30);
         adm_reset_log(); draw_controls();
         int twos=0; for (int j=0;j<adm_text_n;j++) if (!strcmp(adm_text[j],"2")) twos++;
         assert(twos==1 && adm_has_text(">")); /* only the pressed pad counts down */
         recording_show_native_controls(); assert(strstr(stub_recording_control_labels,"\n2\n"));
-        assert(fabs(quick_dash_dx)<1e-6 && quick_dash_dy < -0.99);
+        assert(fabs(quick_dash_dy)<1e-6 && quick_dash_dx < -0.99);
         double hp=player->hp, x=player->x, y=player->y;
         take_damage_at(5, x+10,y); assert(player->hp==hp);
-        move_player(); assert(player->y < y && fabs(player->x-x)<0.01);
-        touch_game(dodge_pad_x(1),dodge_pad_y(),0,102);
-        assert(quick_dash_dy < -0.99 && dodge_right_cd==0); /* cannot interrupt an active dodge */
+        move_player(); assert(player->x < x && fabs(player->y-y)<0.01);
+        swipe_dodge(1,102);
+        assert(quick_dash_dx < -0.99 && dodge_right_cd==0); /* cannot interrupt an active dodge */
         for(int i=0;i<15;i++) { move_player(); tick_quick_dash(); tick_revive(); }
         assert(quick_dash_t==0 && dodge_left_cd>1.6 && dodge_right_cd==0);
-        double first_y=player->y;
-        assert(y-first_y>250 && y-first_y < azum_dash_speed * azum_dash_time);
-        touch_game(dodge_pad_x(1),dodge_pad_y(),0,103);
-        assert(quick_dash_dy>0.99 && dodge_right_cd==2 && dodge_left_cd>1.6);
+        double first_x=player->x;
+        assert(x-first_x>250 && x-first_x < azum_dash_speed * azum_dash_time);
+        swipe_dodge(1,103);
+        assert(quick_dash_dx>0.99 && dodge_right_cd==2 && dodge_left_cd>1.6);
         recording_show_native_controls(); assert(strstr(stub_recording_control_labels,"\n2\n"));
         for(int i=0;i<110;i++) {
             if (quick_dash_t > 0) move_player();
@@ -49,7 +64,7 @@ int main(void) {
                 assert(strstr(stub_recording_control_labels,"\n1\n"));
                 size_t len=strlen(stub_recording_control_labels);
                 assert(len>=2 && !strcmp(stub_recording_control_labels+len-2,"\n2"));
-                assert(stub_recording_controls[14]==0x506B78u && stub_recording_controls[38]==0x506B78u);
+                assert(stub_recording_controls[14]==0 && stub_recording_controls[38]==0);
             }
             if (i==55) {
                 adm_reset_log(); draw_controls();
@@ -57,11 +72,11 @@ int main(void) {
                 assert(ones>=1);
             }
         }
-        assert(player->y-first_y>250);
+        assert(player->x-first_x>250);
         assert(dodge_left_cd==0 && dodge_right_cd==0 && dodge_invuln==0 && quick_dash_t==0);
         take_damage(1); assert(player->hp < hp); hp=player->hp;
-        touch_game(dodge_pad_x(1),dodge_pad_y(),0,104);
-        assert(quick_dash_dy>0.99 && dodge_right_cd>0 && dodge_left_cd==0);
+        swipe_dodge(1,104);
+        assert(quick_dash_dx>0.99 && dodge_right_cd>0 && dodge_left_cd==0);
         /* Existing class quick dash is separate and works once no dodge is active. */
         quick_dash_t=0; dodge_left_cd=0; dodge_right_cd=0; dodge_invuln=0; revive_prot=0; quick_dash_cd=0;
         fire_quick_dash(); assert(quick_dash_t>0);
@@ -157,7 +172,7 @@ int main(void) {
     assert(strstr(stub_recording_control_labels,"\n2\n"));
     dodge_left_cd=0; dodge_right_cd=0; recording_show_native_controls();
     assert(strstr(stub_recording_control_labels,"<") && strstr(stub_recording_control_labels,">"));
-    state_destroy(); puts("two dodges, invulnerability, cooldown, punch size and recording OK");
+    state_destroy(); puts("horizontal slider, multitouch, dodge cooldowns, protection and recording OK");
 }
 '''
 with tempfile.TemporaryDirectory(prefix='cb4-dodge-') as d:

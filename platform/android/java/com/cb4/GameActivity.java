@@ -327,7 +327,27 @@ public final class GameActivity extends NativeActivity {
             canvas.drawCircle(jx, jy, jr, paint);
             paint.setStyle(Paint.Style.FILL);
             canvas.drawCircle(px(state[2] + state[5]), py(state[3] + state[6]), pr(34f * state[34]), paint);
-            for (int slot = 0; slot < 6; slot++) drawPad(canvas, slot, slot);
+            // The secure overlay mirrors the black-and-white horizontal dodge slider.
+            float left = px(state[11]), right = px(state[35]), y = py(state[12]);
+            float h = pr(60f * state[34]), inset = pr(3f * state[34]);
+            float edge = pr(34f * state[34]), radius = h / 2;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(controlAlpha() << 24);
+            canvas.drawRoundRect(left - edge, y - radius, right + edge, y + radius, radius, radius, paint);
+            paint.setColor((controlAlpha() << 24) | 0x00ffffff);
+            canvas.drawRoundRect(left - edge + inset, y - radius + inset, right + edge - inset,
+                                 y + radius - inset, radius, radius, paint);
+            paint.setColor(controlAlpha() << 24);
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTypeface(state[28] > 0.5f ? winterTypeface : normalTypeface);
+            paint.setTextSize(pr(20f * state[34]));
+            Paint.FontMetrics fm = paint.getFontMetrics();
+            if (labels.length > 1) canvas.drawText(labels[1], left - edge + pr(28f * state[34]),
+                                                   y - (fm.ascent + fm.descent) / 2, paint);
+            if (labels.length > 5) canvas.drawText(labels[5], right + edge - pr(28f * state[34]),
+                                                   y - (fm.ascent + fm.descent) / 2, paint);
+            canvas.drawCircle((left + right) / 2 + px(state[14]), y, pr(20f * state[34]), paint);
+            for (int slot = 0; slot < 6; slot++) if (slot != 1 && slot != 5) drawPad(canvas, slot, slot);
         }
     }
 

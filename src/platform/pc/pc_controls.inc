@@ -107,7 +107,15 @@ static void pc_ctl_pad_touch(int which, int down) {
         game_pc_pads(NULL, NULL, &x, &y, NULL, NULL, &r);
     else
         game_pc_super2_pad(&x, &y, &r);
-    pc_touch(x, y, down ? 0 : 1, touch_id);
+    if (which == 1 && down) {
+        float left = 0;
+        game_pc_dodge_left(&left, NULL);
+        float center = (left + x) * 0.5f;
+        pc_touch(center, y, 0, touch_id);
+        pc_touch(x, y, 2, touch_id);
+    } else {
+        pc_touch(x, y, down ? 0 : 1, touch_id);
+    }
     *state = down;
 }
 
@@ -134,7 +142,14 @@ static void pc_ctl_dodge_left(int down) {
     if (keyboard_visible() || !game_pc_in_battle()) down = 0;
     if (pc_ctl_dodge_left_down == down) return;
     game_pc_dodge_left(&x, &y);
-    pc_touch(x, y, down ? 0 : 1, PC_TOUCH_DODGE_LEFT);
+    if (down) {
+        float right = 0;
+        game_pc_pads(NULL, NULL, NULL, NULL, &right, NULL, NULL);
+        pc_touch((x + right) * 0.5f, y, 0, PC_TOUCH_DODGE_LEFT);
+        pc_touch(x, y, 2, PC_TOUCH_DODGE_LEFT);
+    } else {
+        pc_touch(x, y, 1, PC_TOUCH_DODGE_LEFT);
+    }
     pc_ctl_dodge_left_down = down;
 }
 #endif

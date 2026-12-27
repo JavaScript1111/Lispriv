@@ -451,6 +451,23 @@ static void joy_touch(double x, double y, double action, double id) {
 #define BATTLE_CTRL_RESULT 2
 
 static void touch_game(double x, double y, double action, double id) {
+    /* The slider retains its finger even outside its original bounds. */
+    if (id == dodge_slider_id && dodge_slider_id != -1) {
+        if (action == 1 || action == 3 || finished != 0 || death_active() == 1 ||
+            battle_intro_active() == 1 || (game_state == ST_ONLINE && chat_open == 1)) {
+            dodge_slider_id = -1;
+            dodge_slider_offset = 0;
+            dodge_slider_fired = 0;
+        } else if (action == 2) {
+            double scale = ui_battle_controls_scale();
+            dodge_slider_offset = clamp(x - dodge_slider_start, -38 * scale, 38 * scale);
+            if (!dodge_slider_fired && scale > 0.001 && fabs(dodge_slider_offset) >= 20 * scale) {
+                dodge_slider_fired = 1; /* one attempt per gesture, including cooldown */
+                fire_dodge(dodge_slider_offset < 0 ? -1 : 1);
+            }
+        }
+        return;
+    }
     /* Chat owns its close button even though it occupies the same position as
      * the battle exit. Closing it must never leave the online room. */
     if (game_state == ST_ONLINE && chat_open == 1) {
@@ -530,21 +547,26 @@ static void touch_game(double x, double y, double action, double id) {
         christmas_pad_throw(x, y);
         return;
     }
-    /* Dodges, punch and both class supers fire on press. */
+    /* The dodge slider captures a finger; attacks and supers fire on press. */
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
         double pr = battle_pad_r() * ui_battle_controls_scale();
         double sr = battle_super_pad_r() * ui_battle_controls_scale();
         double dp = dist(x, y, ui_battle_control_x(atk_x), atk_y);
         double dsu = class_has_super(player_class) == 1 ? dist(x, y, ui_battle_control_x(atk2_x), atk2_y) : 1e9;
         double dsu2 = class_has_super(player_class) == 1 ? dist(x, y, ui_battle_control_x(atk3_x), atk3_y) : 1e9;
-        double dl = dist(x, y, ui_battle_control_x(dodge_pad_x(-1)), dodge_pad_y());
-        double dr = dist(x, y, ui_battle_control_x(dodge_pad_x(1)), dodge_pad_y());
-        double dodge_r = dodge_pad_r() * ui_battle_controls_scale();
+        double scale = ui_battle_controls_scale();
+        double left = ui_battle_control_x(dodge_pad_x(-1));
+        double right = ui_battle_control_x(dodge_pad_x(1));
+        double dodge_r = dodge_pad_r() * scale;
         if (pr <= 0.001 || sr <= 0.001) {
             return;
         }
-        if (action == 0 && (dl <= dodge_r || dr <= dodge_r)) {
-            fire_dodge(dl <= dr ? -1 : 1);
+        if (action == 0 && dodge_slider_id == -1 && x >= left - dodge_r && x <= right + dodge_r &&
+            fabs(y - dodge_pad_y()) <= dodge_r) {
+            dodge_slider_id = id;
+            dodge_slider_start = x;
+            dodge_slider_offset = 0;
+            dodge_slider_fired = 0;
             return;
         }
         if (class_has_super(player_class) == 1 && action == 0 && dsu <= sr &&

@@ -687,7 +687,7 @@ static void recording_show_native_controls(void) {
     state[11] = (float)ui_battle_control_x(dodge_pad_x(-1));
     state[12] = (float)dodge_pad_y();
     state[13] = (float)(dodge_pad_r() * visible);
-    state[14] = (float)(dodge_left_cd > 0 ? 0x506B78u : 0x1671A8u);
+    state[14] = (float)dodge_slider_offset;
     labels[1] = left_dash_label;
     if (super_on == 1) {
         state[15] = (float)ui_battle_control_x(atk2_x);
@@ -720,7 +720,7 @@ static void recording_show_native_controls(void) {
     state[35] = (float)ui_battle_control_x(dodge_pad_x(1));
     state[36] = (float)dodge_pad_y();
     state[37] = (float)(dodge_pad_r() * visible);
-    state[38] = (float)(dodge_right_cd > 0 ? 0x506B78u : 0x1671A8u);
+    state[38] = 0;
     state[39] = (float)(dash_scale * visible);
     labels[5] = right_dash_label;
     snprintf(packed, sizeof(packed), "%s\n%s\n%s\n%s\n%s\n%s", labels[0], labels[1], labels[2], labels[3], labels[4], labels[5]);
@@ -753,12 +753,22 @@ static void draw_controls(void) {
     /* Every class, including Astra, keeps the basic attack available. */
     draw_pad(atk_x, atk_y, battle_pad_r(), 0xE94560, punch_label, punch_label_scale);
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
-        uint32_t left_col = dodge_left_cd > 0 ? 0x506B78 : 0x1671A8;
-        uint32_t right_col = dodge_right_cd > 0 ? 0x506B78 : 0x1671A8;
         const char *left_label = dodge_left_cd > 0 ? ds_num_to_string(ceil(dodge_left_cd)) : "<";
         const char *right_label = dodge_right_cd > 0 ? ds_num_to_string(ceil(dodge_right_cd)) : ">";
-        draw_pad(dodge_pad_x(-1), dodge_pad_y(), dodge_pad_r(), left_col, left_label, 0.75);
-        draw_pad(dodge_pad_x(1), dodge_pad_y(), dodge_pad_r(), right_col, right_label, 0.75);
+        double left = ui_battle_control_x(dodge_pad_x(-1));
+        double right = ui_battle_control_x(dodge_pad_x(1));
+        double y = dodge_pad_y(), h = 60 * visible;
+        double x = left - 34 * visible, w = right - left + 68 * visible;
+        uint32_t black = ui_alpha_color(0x000000u, alpha);
+        uint32_t white = ui_alpha_color(0xFFFFFFu, alpha);
+        if (visible > 0.001 && alpha > 0.001) {
+            roundrect(x, y - h / 2, w, h, h / 2, black);
+            roundrect(x + 3 * visible, y - h / 2 + 3 * visible, w - 6 * visible,
+                      h - 6 * visible, h / 2, white);
+            text_in_box(left_label, x, y - h / 2, 56 * visible, h, black, 0.65 * visible);
+            text_in_box(right_label, x + w - 56 * visible, y - h / 2, 56 * visible, h, black, 0.65 * visible);
+            circle((left + right) / 2 + dodge_slider_offset, y, 20 * visible, black);
+        }
     }
     if (class_has_super(player_class) == 1 &&
         (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS)) {

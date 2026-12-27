@@ -40,7 +40,7 @@ void game_pc_pads(float *ax, float *ay, float *a2x, float *a2y, float *dash_x, f
         *radius = (float)battle_pad_r();
 }
 
-/* Left dodge uses a separate touch ID and shares the right-dodge cooldown. */
+/* Left and right dodges have separate cooldowns and virtual touch IDs. */
 void game_pc_dodge_left(float *x, float *y) {
     if (x) *x = (float)dodge_pad_x(-1);
     if (y) *y = (float)dodge_pad_y();

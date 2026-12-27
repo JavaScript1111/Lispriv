@@ -7,7 +7,7 @@ static double boss_shield_t;
 static double player_push_distance;
 static double enemy_push_distance;
 
-/* Two sidesteps replace the former sprint/stamina control. */
+/* Independent left/right cooldowns behind the horizontal dodge slider. */
 #define WALK_SPEED_FACTOR 0.70
 #define DODGE_TIME 0.30
 #define DODGE_COOLDOWN 2.0
