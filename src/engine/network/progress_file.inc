@@ -59,6 +59,7 @@ static void progress_read(void) {
                        &wheel_spins, &wheel_wins, &izum_level, &izum_levels_unlocked, &izum);
         legacy_astra_class = (cls == 5);
         if (n < 3) {
+            legacy_astra_class = 0;
             cups = 0;
             candies = 0;
             cls = 0;
@@ -81,69 +82,25 @@ static void progress_read(void) {
             } else if (n < 7) {
                 levels_unlocked = level;
             }
-            if (n < 13) {
-                ordinary_level = ordinary_levels_unlocked = 0;
-                azum_level = azum_levels_unlocked = 0;
-                santa_level = santa_levels_unlocked = 0;
-                ebuc_level = ebuc_levels_unlocked = 0;
-                if (legacy_astra_class) {
-                    astra_level = level;
-                    astra_levels_unlocked = levels_unlocked;
-                } else if (cls == 1 && azum) {
-                    azum_level = level;
-                    azum_levels_unlocked = levels_unlocked;
-                } else if (cls == 2 && santa) {
-                    santa_level = level;
-                    santa_levels_unlocked = levels_unlocked;
-                } else {
-                    ordinary_level = level;
-                    ordinary_levels_unlocked = levels_unlocked;
-                }
-            }
-            if (n < 16) {
-                ebuc_level = ebuc_levels_unlocked = 0;
-                ebuc = 0;
-            }
-            if (n < 17) {
-                bp_level = 0;
-                azum_skin = 0;
-            } else if (n < 18) {
-                azum_skin = 0;
-            }
-
-            if (n < 19) {
-                astra = 0;
-            }
-            if (n < 21) {
-                if (legacy_astra_class) {
-                    astra_level = level;
-                    astra_levels_unlocked = levels_unlocked;
-                } else {
-                    astra_level = 0;
-                    astra_levels_unlocked = 0;
-                }
-            }
-            if (n < 22) {
-                bp_xp = 0;
-            }
-            if (n < 24) {
-                codecracker_level = 0;
-                codecracker_levels_unlocked = 0;
-            }
-            if (n < 25) {
-                codecracker = 0;
-            }
-            if (n < 26) {
-                wheel_spins = 0;
-            }
-            if (n < 27) {
-                wheel_wins = 0;
-            }
-            if (n < 30) {
-                izum_level = 0;
-                izum_levels_unlocked = 0;
-                izum = 0;
-            }
+            /* Older and partially extended saves can stop between any two
+             * fields. Keep every value actually read; only synthesize missing
+             * values, borrowing the active class's legacy level when needed. */
+            if (n < 16) ebuc = cls == 3 ? 1 : 0;
+            if (n < 19) astra = (cls == 4 || legacy_astra_class) ? 1 : 0;
+            if (n < 25) codecracker = cls == 6 ? 1 : 0;
+            if (n < 30) izum = cls == 7 ? 1 : 0;
+#define LEGACY_PAIR(lv, unlocked, active) do { \
+                if ((lv) < 0) (lv) = (active) ? level : 0; \
+                if ((unlocked) < 0) (unlocked) = (active) && levels_unlocked > (lv) ? levels_unlocked : (lv); \
+            } while (0)
+            LEGACY_PAIR(ordinary_level, ordinary_levels_unlocked, cls == 0);
+            LEGACY_PAIR(azum_level, azum_levels_unlocked, cls == 1 && azum);
+            LEGACY_PAIR(santa_level, santa_levels_unlocked, cls == 2 && santa);
+            LEGACY_PAIR(ebuc_level, ebuc_levels_unlocked, cls == 3 && ebuc);
+            LEGACY_PAIR(astra_level, astra_levels_unlocked, (cls == 4 || legacy_astra_class) && astra);
+            LEGACY_PAIR(codecracker_level, codecracker_levels_unlocked, cls == 6 && codecracker);
+            LEGACY_PAIR(izum_level, izum_levels_unlocked, cls == 7 && izum);
+#undef LEGACY_PAIR
         }
         fclose(f);
     }

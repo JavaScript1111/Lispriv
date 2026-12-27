@@ -117,7 +117,7 @@ static double christmas_music_active(void) {
     if (christmas_active() == 0) {
         return 0;
     }
-    if (game_state == ST_SOLO || game_state == ST_ONLINE) {
+    if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
         return 0;
     }
     return 1;
@@ -134,14 +134,17 @@ static void update_christmas_jingle(void) {
     if (christmas_jingle_ok == 0) {
         return;
     }
-    if (disco_music_blocks() == 1) {
+    if (disco_music_blocks() == 1 || eclipse_music_blocks() == 1) {
         if (snd_playing(WINTER_JINGLE) == 1) snd_stop(WINTER_JINGLE);
         return;
     }
     if (christmas_music_active() == 1) {
         /* Stop either lobby loop when switching to the winter track. */
-        if (snd_playing(LOBBY_MUSIC) == 1) {
+        if (snd_playing(LOBBY_MUSIC) == 1 && strcmp(LOBBY_MUSIC, WINTER_JINGLE) != 0) {
             snd_stop(LOBBY_MUSIC);
+        }
+        if (snd_playing(LOBBY_MUSIC_WINTER) == 1 && strcmp(LOBBY_MUSIC_WINTER, WINTER_JINGLE) != 0) {
+            snd_stop(LOBBY_MUSIC_WINTER);
         }
         music_level = 0;
         snd_volume(WINTER_JINGLE, music_volume / 100 * winter_jingle_volume * lobby_music_gain);

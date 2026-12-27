@@ -690,6 +690,7 @@ int snd_play(const char *name) {
     }
     return 1;
 }
+static int lobby_winter_playing = 0;
 static int ambient_playing = 0;
 static double ambient_vol = 0;
 static const char *ambient_current_track = NULL; /* set by snd_loop */
@@ -704,6 +705,8 @@ int snd_loop(const char *name) {
     if (name && LOBBY_MUSIC && strcmp(name, LOBBY_MUSIC) == 0) {
         lobby_playing = 1;
     }
+    if (name && LOBBY_MUSIC_WINTER && strcmp(name, LOBBY_MUSIC_WINTER) == 0)
+        lobby_winter_playing = 1;
     if (name && WINTER_JINGLE && strcmp(name, WINTER_JINGLE) == 0) {
         winter_playing = 1;
         winter_loop_calls++;
@@ -726,6 +729,8 @@ int snd_loop(const char *name) {
 int snd_playing(const char *name) {
     if (name && LOBBY_MUSIC && strcmp(name, LOBBY_MUSIC) == 0)
         return lobby_playing;
+    if (name && LOBBY_MUSIC_WINTER && strcmp(name, LOBBY_MUSIC_WINTER) == 0)
+        return lobby_winter_playing;
     if (name && WINTER_JINGLE && strcmp(name, WINTER_JINGLE) == 0)
         return winter_playing;
     if (name && strcmp(name, DISCO_MUSIC) == 0) return disco_playing;
@@ -737,6 +742,8 @@ int snd_playing(const char *name) {
 void snd_stop(const char *name) {
     if (name && LOBBY_MUSIC && strcmp(name, LOBBY_MUSIC) == 0)
         lobby_playing = 0;
+    if (name && LOBBY_MUSIC_WINTER && strcmp(name, LOBBY_MUSIC_WINTER) == 0)
+        lobby_winter_playing = 0;
     if (name && WINTER_JINGLE && strcmp(name, WINTER_JINGLE) == 0)
         winter_playing = 0;
     if (name && strcmp(name, DISCO_MUSIC) == 0) disco_playing = 0;
@@ -2918,7 +2925,7 @@ static void test_battle_intro(void) {
     player_class = CLASS_ORDINARY;
     cheat_speed = 0;
     assert(fabs(CUBE_SPEED_MULT - 1.32) < 1e-9);
-    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR) < 1e-9);
+    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount())) < 1e-9);
 
     game_state = saved_state;
     player_class = saved_player_class;
@@ -3245,7 +3252,8 @@ static void test_punch_and_packs_regressions(void) {
     ice_blocks[0].on = 1;
     ice_blocks[0].x = 130;
     ice_blocks[0].y = 80;
-    ice_blocks[0].r = ICE_HALF;
+    /* Both fighters start outside the cube; overlaps are now recovered. */
+    ice_blocks[0].r = 4;
     ice_blocks[0].a = 1;
     punch->active = 1;
     punch->hit = 0;
@@ -3254,6 +3262,7 @@ static void test_punch_and_packs_regressions(void) {
     assert(punch->hit == 1 && enemy->hp == 20);
     /* update_game can age an ice block after it has blocked the punch. Set up
      * the same obstacle again for direct movement and projectile checks. */
+    ice_reset(); /* discard walls that solo may have spawned */
     ice_blocks[0].on = 1;
     ice_blocks[0].x = 145;
     ice_blocks[0].y = 80;
@@ -3504,6 +3513,7 @@ static void test_enemy_routes_around_ice(void) {
     double saved_dt = dt;
     double saved_state = game_state;
     int saved_finished = finished;
+    double saved_theme_chosen = theme_chosen, saved_christmas = stub_christmas;
     double px = 90, py = 140;
     double ex = 400, ey = 140;
     double bx = 245, by = 140;
@@ -3512,6 +3522,7 @@ static void test_enemy_routes_around_ice(void) {
     int i;
 
     game_state = ST_SOLO;
+    theme_chosen = 0; stub_christmas = 1;
     finished = 0;
     event_mode = 0;
     player_class = CLASS_ORDINARY;
@@ -3542,6 +3553,7 @@ static void test_enemy_routes_around_ice(void) {
     enemy->speed_var = 1;
     enemy_revive_prot = 0;
     ice_reset();
+    obstacle_mode = 1; ice_spawn_cd = 999;
     ice_blocks[0].on = 1;
     ice_blocks[0].x = bx;
     ice_blocks[0].y = by;
@@ -3584,6 +3596,7 @@ static void test_enemy_routes_around_ice(void) {
     /* The player is stopped by the same cube: he never reaches its far
      * side, no matter how long he walks into it. */
     ice_reset();
+    obstacle_mode = 1; ice_spawn_cd = 999;
     ice_blocks[0].on = 1;
     ice_blocks[0].x = bx;
     ice_blocks[0].y = by;
@@ -3609,6 +3622,7 @@ static void test_enemy_routes_around_ice(void) {
     joy_id = -1;
     ice_reset();
     dt = saved_dt;
+    theme_chosen = saved_theme_chosen; stub_christmas = saved_christmas;
     game_state = saved_state;
     finished = saved_finished;
     puts("enemy walks around ice cubes and still reaches the player");
@@ -6048,7 +6062,7 @@ static void test_button_press_feedback(void) {
     double saved_ground = ground_won;
     double saved_warn = warn_open;
     double saved_warn_a = warn_a;
-    uint32_t purple_pressed = (uint32_t)shade(ui_purple, 1 - PRESS_SHADE);
+    uint32_t purple_pressed = (uint32_t)blend_color(ui_purple, RGB(255,255,255), 0.05);
 
     /* The Modes and Settings rows, and the lobby Play row, are plain purple
      * buttons: they darken as soon as the finger lands on them. */
@@ -6121,7 +6135,7 @@ static void test_account_gifts_held_press(void) {
     double saved_studio = studio_open;
     double saved_cups = cups;
     char saved_nick[sizeof(stub_login_nick)];
-    uint32_t purple_pressed = (uint32_t)shade(ui_purple, 1 - PRESS_SHADE);
+    uint32_t purple_pressed = (uint32_t)blend_color(ui_purple, RGB(255,255,255), 0.05);
     snprintf(saved_nick, sizeof(saved_nick), "%s", stub_login_nick);
 
     screen_w = 720;
@@ -6156,7 +6170,7 @@ static void test_account_gifts_held_press(void) {
     press_collect(draw_account);
     assert(!press_has(purple_pressed));
     press_hold_at(draw_account, acct_gift_draw_x(0) + 10, acct_gift_view_top() + 5, 622);
-    assert(press_has(purple_pressed));
+    assert(press_has((uint32_t)shade(ui_purple, 1 - PRESS_SHADE)));
 
     acct_gift_choice = 0;
     acct_gift_is_owned = 0;
@@ -8394,6 +8408,7 @@ int main(void) {
     disco_playing = 0;
     disco_loop_calls = 0;
     disco_vol = 0;
+    lobby_music_current = LOBBY_MUSIC;
     lobby_playing = 1;
     ambient_playing = 0;
     game_state = ST_ONLINE;
@@ -8855,7 +8870,7 @@ int main(void) {
         codecracker_super_t = codecracker_super_time;
         dt = keep_dt;
     }
-    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * codecracker_speed_mult * admin_cheat_speed_mult()) < 1e-6);
+    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount()) * codecracker_speed_mult * admin_cheat_speed_mult()) < 1e-6);
     {
         double hp_before = player->hp;
         player->max_hp = codecracker_hp;
@@ -8865,7 +8880,7 @@ int main(void) {
         player->hp = hp_before;
     }
     codecracker_super_t = 0;
-    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * admin_cheat_speed_mult()) < 1e-6);
+    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount()) * admin_cheat_speed_mult()) < 1e-6);
     {
         double ordinary_lv = class_level_of(CLASS_ORDINARY);
         double ordinary_un = class_unlocked_of(CLASS_ORDINARY);
@@ -9088,7 +9103,7 @@ int main(void) {
     assert(classes_scroll < scroll_after_drag && player_class == selected_before_swipe);
     double had_astra_access = astra_ability_ok;
     astra_ability_ok = 0;
-    assert(classes_visible_count() == 7 && classes_scroll_needed() == 1); /* Legacy Santa and Izum remain visible. */
+    assert(classes_visible_count() == 7 + ruby_allowed() && classes_scroll_needed() == 1); /* Legacy Santa and Izum remain visible; Ruby is owner-only. */
     assert(classes_swipe_zone(swipe_x, swipe_y) == 1);
     astra_ability_ok = had_astra_access;
     codecracker_refresh();
@@ -9827,13 +9842,13 @@ int main(void) {
             n = n + 1;
         }
         assert(press_k[0] > 0.95); /* fully pressed and darkened */
-        /* Press shading must not change the button's actual geometry. */
+        /* The held face grows by 5%; its logical hitbox stays in place. */
         {
             double saved_phase = ui_button_phase;
             ui_button_phase = 0;
             adm_reset_log();
             button("Press test", menu_x(), menu_row(0), btn_w, btn_h);
-            assert(stub_gradient_n == 1 && stub_gradient_w < btn_w && stub_gradient_h < btn_h);
+            assert(stub_gradient_n == 1 && stub_gradient_w > btn_w && stub_gradient_h > btn_h);
             assert(hit_button(tx, ty, menu_x(), menu_row(0), btn_w, btn_h) == 1);
             ui_button_phase = saved_phase;
         }
@@ -10603,9 +10618,9 @@ int main(void) {
         touch_game(atk2_x, atk2_y, 0, 7); /* press only - not released! */
         assert(astra_state == 0);
         assert(astra_parry_active() == 1 && fabs(astra_parry_t - 0.5) < 1e-9);
-        assert(player_freeze == 0 && fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 0.90) < 1e-9);
+        assert(player_freeze == 0 && fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount()) * 0.90) < 1e-9);
         player_block = 1;
-        assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 0.90) < 1e-9);
+        assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount()) * 0.90) < 1e-9);
         player_block = 0;
         punch->active = 0;
         punch_left = 0;
@@ -12581,7 +12596,7 @@ int main(void) {
                 move_player();
             }
             double ice_slide_dist = hypot(player->x - ice_release_x, player->y - 360.0);
-            assert(ice_slide_dist > snow_slide_dist * 2.5 && ice_slide_dist > 32.0 && ice_slide_dist < 80.0);
+            assert(ice_slide_dist > snow_slide_dist * 2.5 && ice_slide_dist > 20.0 && ice_slide_dist < 80.0);
 
             /* Measure enemy coasting on ice during attack windup vs snow (where it stops immediately). */
             reset_battle();

@@ -394,7 +394,7 @@ static void draw_player_body_layer(void) {
     draw_guard(player->x, player->y, player->angle, player_block * alpha, player_scale);
     draw_purple_guard(player->x, player->y, player_purple_guard_visible() * alpha, player_scale);
     if (player_class == CLASS_RUBY && ruby_stone_t > 0)
-        ring(player->x, player->y, 38 * player_scale, 5, 0xCCAAAAB0);
+        ring(player->x, player->y, 38 * player_scale, 5, 0xCCAAAAAA);
 }
 
 static double enemy_pale_tint(void) {

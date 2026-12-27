@@ -319,6 +319,40 @@ static int run_legacy_local(const char *dir) {
     return 0;
 }
 
+static int run_partial_legacy(const char *dir, const char *which) {
+    net_set_data_path(dir);
+    if (strcmp(which, "partial-corrupt") == 0) {
+        assert(net_load_class() == 0 && net_load_astra() == 0 && net_load_cups() == 0);
+    } else if (strcmp(which, "partial-other") == 0) {
+        assert(net_load_class() == 0 && net_load_level() == 2);
+        assert(net_load_azum_level() == 4 && net_load_azum_levels_unlocked() == 4);
+    } else if (strcmp(which, "partial-ebuc") == 0) {
+        assert(net_load_class() == 3 && net_load_ebuc() == 1);
+        assert(net_load_ebuc_level() == 3 && net_load_ebuc_levels_unlocked() == 4);
+    } else if (strcmp(which, "partial-astra") == 0) {
+        assert(net_load_class() == 4 && net_load_astra() == 1);
+        assert(net_load_astra_level() == 3 && net_load_astra_levels_unlocked() == 4);
+    } else if (strcmp(which, "partial-codecracker") == 0) {
+        assert(net_load_class() == 6 && net_load_codecracker() == 1);
+        assert(net_load_codecracker_level() == 3 && net_load_codecracker_levels_unlocked() == 4);
+    } else if (strcmp(which, "partial-izum") == 0) {
+        assert(net_load_class() == 7 && net_load_izum() == 1);
+        assert(net_load_izum_level() == 3 && net_load_izum_levels_unlocked() == 4);
+    } else { assert(0); }
+    /* A normal write expands the file; a fresh read must keep restored data. */
+    net_save_progress_all(net_load_cups(), net_load_candies(), net_load_class(), net_load_azum(),
+        net_load_santa(), net_load_ebuc(), net_load_level(), net_load_levels_unlocked(),
+        net_load_ordinary_level(), net_load_ordinary_levels_unlocked(), net_load_azum_level(),
+        net_load_azum_levels_unlocked(), net_load_santa_level(), net_load_santa_levels_unlocked(),
+        net_load_ebuc_level(), net_load_ebuc_levels_unlocked(), net_load_bp_level(), net_load_azum_skin());
+    int cls = (int)net_load_class(), level = (int)net_load_level(), unlocked = (int)net_load_levels_unlocked();
+    pg_lock(); pg.loaded = 0; pg_unlock();
+    assert(net_load_class() == cls && net_load_level() == level && net_load_levels_unlocked() == unlocked);
+    if (strcmp(which, "partial-other") == 0) assert(net_load_azum_level() == 4 && net_load_azum_levels_unlocked() == 4);
+    puts("partial legacy progress: saved fields and active selection survive a full rewrite");
+    return 0;
+}
+
 static int run_legacy_profile(const char *dir) {
     net_set_data_path(dir);
     assert(apply_user_json_keep_local(CLOUD_LEGACY_ASTRA) == 0);
@@ -654,6 +688,7 @@ int main(int argc, char **argv) {
     if (strcmp(argv[1], "playtime") == 0) return run_playtime(argv[2]);
     if (strcmp(argv[1], "astra") == 0) return run_astra(argv[2]);
     if (strcmp(argv[1], "codecracker") == 0) return run_codecracker(argv[2]);
+    if (strncmp(argv[1], "partial-", 8) == 0) return run_partial_legacy(argv[2], argv[1]);
     if (strcmp(argv[1], "legacy-local") == 0) return run_legacy_local(argv[2]);
     if (strcmp(argv[1], "legacy-profile") == 0) return run_legacy_profile(argv[2]);
     if (strcmp(argv[1], "admin-ban-guard") == 0) return run_admin_ban_guard(argv[2]);
@@ -798,6 +833,23 @@ def main():
         subprocess.run([*run, "codecracker", str(codecracker)], check=True)
         saved = (codecracker / "progress.dat").read_text(encoding="utf-8").split()
         assert len(saved) == 30 and saved[22:25] == ["3", "3", "1"] and saved[25:] == ["0", "0", "0", "0", "0"], saved
+
+        # Historical files ended at different field boundaries. Preserve all
+        # fields already present and infer missing ownership from selection.
+        partial_cases = {
+            "partial-corrupt": [100, 5],
+            "partial-other": [100, 0, 1, 0, 20, 2, 3, 2, 3, 4],
+            "partial-ebuc": [100, 3, 0, 0, 20, 3, 4, 0, 0, 0, 0, 0, 0, 3, 4],
+            "partial-astra": [100, 4, 0, 0, 20, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3],
+            "partial-codecracker": [100, 6, 0, 0, 20, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4],
+            "partial-izum": [100, 7, 0, 0, 20, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4],
+        }
+        for mode, fields in partial_cases.items():
+            case = temp / mode
+            case.mkdir()
+            (case / "progress.dat").write_text(" ".join(map(str, fields)) + "\n", encoding="utf-8")
+            subprocess.run([*run, mode, str(case)], check=True)
+            assert len((case / "progress.dat").read_text(encoding="utf-8").split()) == 30
 
         legacy_local = temp / "legacy-local"
         legacy_local.mkdir()
