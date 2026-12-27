@@ -21,6 +21,11 @@ int main(void) {
     assert(fabs(player_walk_speed()/normal-0.75)<1e-9);
     assert(player_low_hp_amount()==1);
     adm_reset_log(); draw_vignette(); assert((last_ground_fill & 0xffffffu)==0x910000u);
+    /* Leaving a battle at low HP must never keep the lobby red. */
+    game_state=ST_LOBBY;
+    assert(player_low_hp_amount()==0);
+    adm_reset_log(); draw_vignette(); assert((last_ground_fill & 0xffffffu)==0);
+    game_state=ST_SOLO;
     player->hp=6*punch_damage; assert(fabs(player_walk_speed()/normal-1)<1e-9);
     player->hp=4.5*punch_damage; assert(fabs(player_walk_speed()/normal-0.875)<1e-9);
     player->hp=20; player->x=300;player->y=300; enemy->x=400;enemy->y=300;

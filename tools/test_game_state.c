@@ -2199,26 +2199,13 @@ static void test_legal(void) {
     assert(login_consent == 1 && login_status == 0);
     stub_pin2 = (int)pin2_hash("lock42");
     login_pin2 = "";
-    /* Two-stage sign-in: stage 1 asks only nick + password. A matching
-     * password moves to the extra-password stage instead of entering. */
-    assert(login_stage == 1);
-    double stage1_btn_y = login_btn_y();
     login_do();
-    assert(login_status == 0 && login_stage == 2);
-    /* Stage 2 has a single field, so its button sits higher. */
-    assert(login_btn_y() < stage1_btn_y);
-    /* A wrong or empty extra password stays on stage 2 with error 10. */
-    login_do();
-    assert(login_status == 10 && login_stage == 2 && str_eq(login_error_text(), tr_login_pin2_error()) == 1);
-    /* The correct extra password finishes the sign-in. */
+    assert(login_status == 10 && str_eq(login_error_text(), tr_login_pin2_error()) == 1);
     login_pin2 = "lock42";
     int uploads = stub_pd_uploads;
     login_do();
-    assert(login_status == 0 && login_stage == 1 && stub_pd_ver == LEGAL_DOCS_VERSION && stub_pd_uploads == uploads + 1);
-    /* Without an extra password, sign-in finishes at stage 1 directly. */
+    assert(login_status == 0 && stub_pd_ver == LEGAL_DOCS_VERSION && stub_pd_uploads == uploads + 1);
     stub_pin2 = 0;
-    login_do();
-    assert(login_status == 0 && login_stage == 1);
     t_dir = 0;
     t_target = 0;
         /* The link under the box opens the documents and the nick is kept. */

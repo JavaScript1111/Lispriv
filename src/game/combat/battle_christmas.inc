@@ -35,9 +35,30 @@ static XmasBall enemy_xmas_balls[XMAS_MAX_BALLS];
 static double enemy_xmas_shot;
 static double enemy_xmas_cd;
 
+/* Snowballs are only shown in Solo and Online when the seasonal flag is on. */
+static double battle_snowballs_visible(void) {
+    return christmas_snowballs_on() == 1 && (game_state == ST_SOLO || game_state == ST_ONLINE) ? 1 : 0;
+}
+
+/* Keep the gap between the two upper abilities only while snowballs are
+ * visible between them; otherwise align the first ability above punch and
+ * pull the second closer so there is no empty space. */
+static void battle_sync_super_layout(void) {
+    if (battle_snowballs_visible() == 1) {
+        atk2_x = screen_w - 76;
+        atk3_x = screen_w - 324;
+    } else {
+        atk2_x = screen_w - 132;
+        atk3_x = screen_w - 248;
+    }
+    atk2_y = screen_h - 270;
+    atk3_y = screen_h - 270;
+}
+
 /* Classes with abilities keep the snowball between them; without abilities
  * it sits above the punch instead. */
 static double christmas_pad_x(void) {
+    battle_sync_super_layout();
     return class_has_super(player_class) == 1 ? (atk2_x + atk3_x) * 0.5 : atk_x;
 }
 static double christmas_pad_y(void) { return atk2_y; }

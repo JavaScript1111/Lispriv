@@ -174,6 +174,7 @@ static double player_critical_hp(void) {
     return player && player->max_hp > 0 ? fmin(player->max_hp, 3 * punch_damage) : 0;
 }
 static double player_low_hp_amount(void) {
+    if (game_state != ST_SOLO && game_state != ST_ONLINE && game_state != ST_BOSS) return 0;
     double critical = player_critical_hp();
     if (critical <= 0 || player->hp <= 0) return 0;
     return clamp((2 * critical - player->hp) / critical, 0, 1);

@@ -318,6 +318,24 @@ static void settings_read(void) {
 
     if (language < 0)
         language = system_language_default();
+    char recover_nick[LOGIN_NICK_MAX + 1] = "";
+    if (!pin2_nick[0]) {
+        lg_lock();
+        if (lg.status == NET_LOGIN_OK && lg.local_profile == 0 && lg.session_nick[0])
+            snprintf(recover_nick, sizeof(recover_nick), "%s", lg.session_nick);
+        lg_unlock();
+        if (!recover_nick[0]) {
+            char spath[320];
+            FILE *sf;
+            data_file_path(spath, sizeof(spath), SESSION_FILE);
+            sf = fopen(spath, "r");
+            if (sf) {
+                if (fscanf(sf, "%16s", recover_nick) != 1)
+                    recover_nick[0] = 0;
+                fclose(sf);
+            }
+        }
+    }
     st_lock();
     /* Another thread may have initialized or modified settings while this
      * thread was reading disk; never replace that newer in-memory state. */
@@ -345,13 +363,21 @@ static void settings_read(void) {
     st.pin2_future_line_n = future_n;
     memcpy(st.pin2_future_lines, future_lines, sizeof(st.pin2_future_lines));
     /* Migrate legacy settings.dat pin2 + pin2_nick into the multi-account vault,
-     * and recover active account's pin2 if settings.dat had 0 while vault has it. */
+     * and recover active account's pin2 if settings.dat had 0 or lost pin2_nick
+     * while the vault still holds an active extra password. */
     if (st.pin2_nick[0]) {
         int idx = pin2_vault_find_locked(st.pin2_nick);
         if (idx < 0 && st.pin2 > 0) {
             pin2_vault_upsert_locked(st.pin2_nick, st.pin2, 0, NULL);
         } else if (idx >= 0 && st.pin2 == 0 && st.pin2_vault[idx].hash > 0 && !st.pin2_vault[idx].cleared) {
             st.pin2 = st.pin2_vault[idx].hash;
+        }
+    } else if (st.pin2 == 0 && recover_nick[0]) {
+        int idx = pin2_vault_find_locked(recover_nick);
+        if (idx >= 0 && st.pin2_vault[idx].hash > 0 && !st.pin2_vault[idx].cleared) {
+            st.pin2 = st.pin2_vault[idx].hash;
+            snprintf(st.pin2_nick, sizeof(st.pin2_nick), "%s",
+                     st.pin2_vault[idx].nick_exact[0] ? st.pin2_vault[idx].nick_exact : recover_nick);
         }
     }
     st.has_file = has_file;
@@ -943,6 +969,24 @@ static void settings_pin2_forget_account(const char *nick) {
     settings_write();
 }
 
+/* Restore active extra password from the vault for a remembered account
+ * before deciding whether autologin is permitted. Returns the active hash. */
+static int settings_pin2_restore_for_nick(const char *nick) {
+    int local_hash = 0, local_cleared = 0;
+    if (!nick || !*nick)
+        return 0;
+    settings_read();
+    st_lock();
+    settings_pin2_local_lookup_locked(nick, nick, &local_hash, &local_cleared);
+    if (local_hash > 0 && !local_cleared) {
+        st.pin2 = local_hash;
+        snprintf(st.pin2_nick, sizeof(st.pin2_nick), "%s", nick);
+        st.loaded = 1;
+    }
+    st_unlock();
+    return (local_hash > 0 && !local_cleared) ? local_hash : 0;
+}
+
 double net_load_pin2(void) {
     double v;
     settings_read();
@@ -954,16 +998,19 @@ double net_load_pin2(void) {
 
 int net_save_pin2(int hash) {
     char nick[LOGIN_NICK_MAX + 1] = "";
+    int is_local = 0;
     int clean_hash = hash > 0 ? hash : 0;
     settings_read();
     lg_lock();
     if (lg.status == NET_LOGIN_OK && lg.local_profile == 0) {
         snprintf(nick, sizeof(nick), "%s", lg.session_nick);
+    } else if (lg.status == NET_LOGIN_OK && lg.local_profile == 1) {
+        is_local = 1;
     }
     lg_unlock();
     /* Do not replace a working local password unless the account write has
      * succeeded. A failed update is retryable and leaves the previous PIN. */
-    if (!settings_pin2_push_value(nick, clean_hash)) return 0;
+    if (!is_local && !settings_pin2_push_value(nick, clean_hash)) return 0;
     st_lock();
     st.pin2 = clean_hash;
     if (nick[0]) {

@@ -47,7 +47,7 @@ int main(void) {
         assert(dodge_right_cd==0 && quick_dash_dy==-1);
         touch_game(cx+38,cy,1,101); assert(dodge_slider_id==-1 && dodge_slider_offset==0);
         assert(joy_id==100); /* a second finger never releases the joystick */
-        assert(dodge_left_cd==2 && dodge_right_cd==0 && quick_dash_t==0.30 && dodge_invuln==0.30);
+        assert(dodge_left_cd==2 && dodge_right_cd==0 && quick_dash_t==0.40 && dodge_invuln==0.40);
         adm_reset_log(); draw_controls();
         int twos=0; for (int j=0;j<adm_text_n;j++) if (!strcmp(adm_text[j],"2")) twos++;
         assert(twos==1 && adm_has_text(">")); /* only the pressed pad counts down */
@@ -58,12 +58,12 @@ int main(void) {
         move_player(); assert(player->y < y && fabs(player->x-x)<0.01);
         swipe_dodge(1,102);
         assert(quick_dash_dy < -0.99 && dodge_right_cd==0); /* cannot interrupt an active dodge */
-        for(int i=0;i<15;i++) { move_player(); tick_quick_dash(); tick_revive(); }
-        assert(quick_dash_t==0 && dodge_left_cd>1.6 && dodge_right_cd==0);
+        for(int i=0;i<20;i++) { move_player(); tick_quick_dash(); tick_revive(); }
+        assert(quick_dash_t==0 && dodge_left_cd>1.5 && dodge_right_cd==0);
         double first_y=player->y;
-        assert(y-first_y>250 && y-first_y < azum_dash_speed * azum_dash_time);
+        assert(y-first_y>330 && y-first_y < azum_dash_speed * azum_dash_time);
         swipe_dodge(1,103);
-        assert(quick_dash_dy>0.99 && dodge_right_cd==2 && dodge_left_cd>1.6);
+        assert(quick_dash_dy>0.99 && dodge_right_cd==2 && dodge_left_cd>1.5);
         recording_show_native_controls(); assert(strstr(stub_recording_control_labels,"\n2\n"));
         for(int i=0;i<110;i++) {
             if (quick_dash_t > 0) move_player();
@@ -81,7 +81,7 @@ int main(void) {
                 assert(ones>=1);
             }
         }
-        assert(player->y-first_y>250);
+        assert(player->y-first_y>330);
         assert(dodge_left_cd==0 && dodge_right_cd==0 && dodge_invuln==0 && quick_dash_t==0);
         take_damage(1); assert(player->hp < hp); hp=player->hp;
         swipe_dodge(1,104);
@@ -124,26 +124,33 @@ int main(void) {
     assert(enemy->state==4 && enemy->dodge_cd==DODGE_COOLDOWN && enemy_revive_prot==DODGE_TIME);
     double ex=enemy->x, ey=enemy->y, ehp=enemy->hp;
     enemy_apply_damage(2); assert(enemy->hp==ehp);
-    for(int i=0;i<15;i++) update_enemy();
-    assert(enemy->state==0 && enemy->dodge_cd>1.65);
-    assert(dist(ex,ey,enemy->x,enemy->y)>250);
+    for(int i=0;i<20;i++) update_enemy();
+    assert(enemy->state==0 && enemy->dodge_cd>1.55);
+    assert(dist(ex,ey,enemy->x,enemy->y)>330);
     enemy_revive_prot=0; enemy_apply_damage(2); assert(enemy->hp<ehp);
     /* A large frame step must still sweep against a solid normal wall. */
     ice_reset(); ice_blocks[0].on=ice_blocks[0].wall=ice_blocks[0].a=1;
     ice_blocks[0].x=600; ice_blocks[0].y=400; ice_blocks[0].rx=30; ice_blocks[0].ry=100;
     enemy->x=500; enemy->y=400; enemy->stun=0; enemy->state=0; enemy->dodge_cd=0;
     enemy_begin_dodge(0,1); enemy->dodge_x=1; enemy->dodge_y=0;
-    dt=0.30; update_enemy();
+    dt=0.40; update_enemy();
     assert(enemy->x < 600-30-enemy_half()+0.01 && (enemy->state==0 || enemy->state==5));
     ice_reset(); dt=0.02;
 
-    /* At common display sizes dodge controls do not overlap snowball or punch. */
+    /* At common display sizes dodge controls do not overlap snowball or punch,
+     * and disabling snowballs closes the gap between the two upper abilities. */
     for (int w=540; w<=1280; w+=370) {
-        screen_w=w; screen_h=720; reset_battle();
+        screen_w=w; screen_h=720; game_state=ST_SOLO; stub_christmas=0; reset_battle();
         assert(dodge_pad_y()==atk_y);
         assert(christmas_pad_x()==atk_x);
         assert(dist(joy.x,joy.y,dodge_pad_x(-1),dodge_pad_y()) > joy.r+dodge_pad_r());
         player_class=CLASS_EBUC;
+        battle_sync_super_layout();
+        assert(atk2_x==atk_x && fabs((atk2_x-atk3_x)-116)<1e-9);
+        assert(dist(atk2_x,atk2_y,atk3_x,atk3_y) > 2*battle_super_pad_r());
+        assert(dist(atk2_x,atk2_y,atk_x,atk_y) > battle_super_pad_r()+battle_pad_r());
+        stub_christmas=1;
+        battle_sync_super_layout();
         assert(atk3_x < christmas_pad_x() && christmas_pad_x() < atk2_x);
         assert(christmas_pad_y()==atk2_y && atk2_y==atk3_y);
         assert(dist(christmas_pad_x(),christmas_pad_y(),atk2_x,atk2_y) > christmas_pad_r()+14+battle_super_pad_r());
@@ -161,6 +168,7 @@ int main(void) {
         assert(dist(christmas_pad_x(),christmas_pad_y(),atk_x,atk_y)>christmas_pad_r()+14+battle_pad_r());
         for (int side=-1;side<=1;side+=2)
             assert(dist(dodge_pad_x(side),dodge_pad_y(),christmas_pad_x(),christmas_pad_y()) > dodge_pad_r()+christmas_pad_r()+14);
+        stub_christmas=0;
     }
     screen_w=1280; screen_h=720; game_state=ST_SOLO; reset_battle(); player_class=CLASS_EBUC;
     battle_intro_t=0; stub_christmas=1; finished=0; christmas_reset();

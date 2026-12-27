@@ -690,6 +690,7 @@ static void recording_show_native_controls(void) {
     state[14] = (float)dodge_slider_offset;
     labels[1] = left_dash_label;
     if (super_on == 1) {
+        battle_sync_super_layout();
         state[15] = (float)ui_battle_control_x(atk2_x);
         state[16] = (float)atk2_y;
         state[17] = (float)(battle_super_pad_r() * visible);
@@ -772,6 +773,7 @@ static void draw_controls(void) {
     }
     if (class_has_super(player_class) == 1 &&
         (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS)) {
+        battle_sync_super_layout();
         const char *first = super_label_for(player_class, 1);
         const char *second = super_label_for(player_class, 2);
         uint32_t first_col = SUPER_PAD_FIRST_COL;

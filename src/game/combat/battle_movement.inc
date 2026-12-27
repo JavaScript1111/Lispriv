@@ -9,7 +9,7 @@ static double enemy_push_distance;
 
 /* Independent left/right cooldowns behind the horizontal dodge slider. */
 #define WALK_SPEED_FACTOR 0.70
-#define DODGE_TIME 0.30
+#define DODGE_TIME 0.40
 #define DODGE_COOLDOWN 2.0
 static double dodge_pad_r(void) { return 48; }
 static double dodge_pad_x(int side) { return screen_w - (side < 0 ? 350 : 245); }

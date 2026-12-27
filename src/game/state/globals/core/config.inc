@@ -481,9 +481,6 @@ double block_guard;
 double block_speed_k;
 double block_front_angle;
 double login_field;
-/* Login stage: 1 = nick + password, 2 = optional extra password (only when
- * the account has one set). Local accounts never leave stage 1. */
-double login_stage;
 double login_status;
 double login_after;
 /* 0 = online register/sign-in, 1 = device-only name-only local account. */

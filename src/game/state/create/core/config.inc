@@ -497,7 +497,6 @@ block_guard = 0.25;
 block_speed_k = 0.45;
 block_front_angle = 1.2;
 login_field = 1;
-login_stage = 1;
 login_status = 0;
 login_after = 0;
 login_local_mode = 0;

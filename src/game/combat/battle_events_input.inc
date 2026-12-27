@@ -549,6 +549,7 @@ static void touch_game(double x, double y, double action, double id) {
     }
     /* The dodge slider captures a finger; attacks and supers fire on press. */
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
+        battle_sync_super_layout();
         double pr = battle_pad_r() * ui_battle_controls_scale();
         double sr = battle_super_pad_r() * ui_battle_controls_scale();
         double dp = dist(x, y, ui_battle_control_x(atk_x), atk_y);

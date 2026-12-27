@@ -98,6 +98,16 @@ static void clear_local_pg_on_account_switch(const char *active_nick) {
     }
 }
 
+static void net_auth_abort_session(void) {
+    lg_lock();
+    lg.session_nick[0] = 0;
+    lg.session_pass[0] = 0;
+    lg.local_profile = 0;
+    lg.status = NET_LOGIN_IDLE;
+    lg_unlock();
+    fb_store_tokens("", "", 0);
+}
+
 double net_auth(const char *url, const char *nick, const char *pass) {
     if (!nick || !nick_valid(nick))
         return (double)NET_LOGIN_BAD_NICK;
@@ -165,7 +175,7 @@ double net_auth(const char *url, const char *nick, const char *pass) {
             clear_local_pg_on_account_switch(active_nick);
             net_auth_session_ok(active_nick, pass);
             if (!settings_pin2_sync_from_cloud_ex(active_nick, nick)) {
-                net_logout();
+                net_auth_abort_session();
                 return (double)NET_ERROR;
             }
             LOG("%s and logged in: '%s'", registered ? "registered" : "account restored", active_nick);
@@ -182,7 +192,7 @@ double net_auth(const char *url, const char *nick, const char *pass) {
             lg_unlock();
             session_save(active_nick, pass);
             if (!settings_pin2_sync_from_cloud_ex(active_nick, nick)) {
-                net_logout();
+                net_auth_abort_session();
                 return (double)NET_ERROR;
             }
             if (restored || void_progress_needs_cloud(resp) ||

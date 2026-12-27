@@ -230,10 +230,7 @@ static void reset_battle(void) {
     atk_y = screen_h - 138;
     blk_x = screen_w - 270;
     blk_y = screen_h - 138;
-    atk2_x = screen_w - 76;
-    atk2_y = screen_h - 270;
-    atk3_x = screen_w - 324;
-    atk3_y = screen_h - 270;
+    battle_sync_super_layout();
     drop_joy();
     arr_clear(remotes);
     arr_clear(remote_punches);

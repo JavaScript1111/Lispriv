@@ -440,11 +440,33 @@ static int run_pin2_safety(const char *dir, const char *url) {
     assert(net_auth(url, "PinSafety", "pass1234") == NET_LOGIN_OK);
     assert(net_load_pin2() == 765123);
     assert(settings_pin2_fetch_key("PinSafety", &remote) == 2 && remote == 0);
+    /* Vault recovery: even if settings.dat loses pin2 and pin2_nick, auth.dat
+     * plus pin2_accounts.dat restores the lock and blocks autologin. */
+    {
+        char sp[320];
+        FILE *sf;
+        data_file_path(sp, sizeof(sp), SETTINGS_FILE);
+        sf = fopen(sp, "w");
+        assert(sf != NULL);
+        fputs("lang 1\npin2 0\n", sf);
+        fclose(sf);
+        settings_invalidate_cache();
+        lg_lock();
+        lg.status = NET_LOGIN_IDLE;
+        lg.session_nick[0] = 0;
+        lg.session_pass[0] = 0;
+        lg_unlock();
+        assert(net_load_pin2() == 765123);
+        net_autologin(url);
+        assert(net_login_status() != NET_LOGIN_OK);
+        assert(net_auth(url, "PinSafety", "pass1234") == NET_LOGIN_OK);
+        assert(net_load_pin2() == 765123);
+    }
     /* Deliberate deletion writes both keys and survives sign-out. */
     assert(net_save_pin2(0) == 1); net_logout();
     assert(net_auth(url, "PinSafety", "pass1234") == NET_LOGIN_OK);
     assert(net_load_pin2() == 0);
-    puts("native pin2 safety: failed writes, denied reads, zero conflicts and intentional deletion OK");
+    puts("native pin2 safety: failed writes, denied reads, zero conflicts, vault recovery, autologin lock and intentional deletion OK");
     return 0;
 }
 
