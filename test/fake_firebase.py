@@ -105,6 +105,12 @@ DB = {
                     "azum": 0, "santa": 0, "level": 0, "levels": 0,
                     "gifts": {"poop": 1000}},
     },
+        # Extra-password store: Player2 has one set, the legacy profile above
+        # has it cleared (0). The panel's account viewer reads these.
+    "user_settings": {
+        "player2": {"pin2": 987654321, "w": SECRET},
+        "xx_hack_xx": {"pin2": 0, "w": SECRET},
+    },
     "rooms": {
         "main": {
             "players": {"0": slot("Dimasi4ek229", 18), "1": slot("Player2", 7),
