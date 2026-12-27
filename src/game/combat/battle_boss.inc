@@ -40,6 +40,7 @@ static double boss_shield_t;
 static double boss_burst_left;
 static double boss_burst_t;
 static double boss_santa_shot_n;
+static double boss_ebuc_phase;
 static double boss_hist_x[BOSS_HIST_N];
 static double boss_hist_y[BOSS_HIST_N];
 static double boss_hist_t[BOSS_HIST_N];
@@ -144,6 +145,7 @@ static void boss_clear(void) {
     boss_burst_left = 0;
     boss_burst_t = 0;
     boss_santa_shot_n = 0;
+    boss_ebuc_phase = 0;
     egrab_parry_t = 0;
 }
 

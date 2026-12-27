@@ -896,6 +896,7 @@ static void draw_game(void) {
     draw_ball();
     draw_enemy_ball();
     draw_codecracker_fx_local();
+    draw_azum_revive_fx();
     tick_fighter_blends();
     draw_player_body_layer();
     draw_status_aura(player->x, player->y, player->size, freeze_rgb, freeze_rim, pfreeze_a * death_killer_fade_of(FLOOK_ME));
@@ -907,7 +908,6 @@ static void draw_game(void) {
     draw_status_aura(enemy->x, enemy->y, enemy->size, freeze_rgb, freeze_rim, freeze_a * enemy_death_alpha);
     draw_status_aura(enemy->x, enemy->y, enemy->size, poison_rgb, poison_rim, poison_a * enemy_death_alpha);
     draw_status_aura(enemy->x, enemy->y, enemy->size, stun_rgb, stun_rim, stun_a * enemy_death_alpha);
-    draw_azum_revive_fx();
     draw_impact_particles();
     battle_camera_end();
     draw_snow();

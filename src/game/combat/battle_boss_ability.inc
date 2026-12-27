@@ -221,30 +221,33 @@ static void boss_setup_level(void) {
         boss_proj_glow = 0x5540C8FF;
         boss_proj_core = 0xFFBFEFFF;
     } else if (boss_level == 3) {
-        /* EbuC, the tank: biggest body, slowest walk, long-lived lasers and
-         * a rotating radial volley instead of aimed shots. Rolls his ball
-         * behind a shield like the class itself. */
+        /* EbuC, the tactician: readable rotating volleys instead of instant
+         * burst damage, alternating between a bouncing energy ball + short
+         * shield and an unshielded 3-way volley punish window. */
         enemy_class = CLASS_EBUC;
         boss_idle_tex = EBUC_TEX;
         boss_punch_tex = EBUC_PUNCH_TEX;
-        boss_hp = 155;
-        boss_speed = 36;
+        boss_hp = 125;
+        boss_speed = 46;
         boss_scale = 2.7;
-        boss_shot_interval = 3.2;
-        boss_enrage_interval = 2.4;
-        boss_aim_delay = 2.4;
-        boss_projectile_speed = 320;
+        boss_shot_interval = 3.0;
+        boss_enrage_interval = 2.3;
+        boss_aim_delay = 1.6;
+        boss_projectile_speed = 260;
         boss_projectile_damage = 1;
-        boss_laser_life = 4.0;
-        boss_enrage_laser_life = 5.0;
-        boss_max_lasers = 12;
-        boss_ability_cd = 5.0;
+        boss_laser_damage = 1;
+        boss_enrage_damage_mult = 1.0;
+        boss_laser_life = 2.2;
+        boss_enrage_laser_life = 2.8;
+        boss_max_lasers = 6;
+        boss_ability_cd = 6.5;
         boss_fire_mode = BOSS_FIRE_RADIAL;
         boss_fire_mode_enraged = BOSS_FIRE_RADIAL;
-        boss_volley_n = 6;
-        boss_volley_n_enraged = 8;
-        boss_shield_time = 3.5;
-        boss_ball_damage = 4;
+        boss_volley_n = 4;
+        boss_volley_n_enraged = 5;
+        boss_radial_speed_mult = 0.72;
+        boss_shield_time = 1.8;
+        boss_ball_damage = 2;
         boss_laser_glow = 0x55FFB020;
         boss_laser_core = 0xFFFFE080;
         boss_proj_glow = 0x55FFB020;
@@ -473,8 +476,22 @@ static void boss_ability_trigger(void) {
     if (boss_ability_kind == BOSS_ABILITY_SNOW) {
         enemy_start_snow();
     } else if (boss_ability_kind == BOSS_ABILITY_BALL) {
-        boss_fire_ball();
-        boss_shield_t = boss_shield_time;
+        if (((int)boss_ebuc_phase) % 2 == 0) {
+            boss_fire_ball();
+            boss_shield_t = boss_shield_time;
+        } else {
+            /* Unshielded punish window: fires a readable 3-shot aimed fan. */
+            double base = boss_aim_angle();
+            double k = -1;
+            while (k <= 1) {
+                double a = base + k * 0.24;
+                boss_spawn_proj(cos(a), sin(a), boss_projectile_speed * 0.92);
+                k = k + 1;
+            }
+            boss_shoot_t = 0.28;
+            ds_gfx_shake(2, 0.08);
+        }
+        boss_ebuc_phase = boss_ebuc_phase + 1;
     } else if (boss_ability_kind == BOSS_ABILITY_DASH) {
         boss_dash_t = boss_dash_time;
         boss_dash_hit = 0;

@@ -486,26 +486,19 @@ static void draw_ice(void) {
             roundrect(x, y, w, h, radius, 0xFF9AA8ADu);
             tex_region_round(x, y, SNOW_TEX, 0, 1, 0, 0, w, h, 0, 0, radius);
             roundrect(x, y, w, h, radius, 0x66000000u);
-            /* Thin, inset highlights keep the rounded silhouette intact. */
-            roundrect(x + radius, y + 3, fmax(1, w - 2 * radius), 3, 1.5, 0x45FFFFFFu);
-            roundrect(x + w - 6, y + radius, 3, fmax(1, h - 2 * radius), 1.5, 0x35FFFFFFu);
+            /* Real directional sunlight matching fighter cubes (top-right). */
+            roundrect_sunlight(x, y, w, h, radius, 0.85 * b->a);
             continue;
         }
         a = (unsigned)(int)(0.42 * b->a * 255.0 + 0.5);
         edge = (unsigned)(int)(0.85 * b->a * 255.0 + 0.5);
-        core = (unsigned)(int)(0.26 * b->a * 255.0 + 0.5);
         if (a < 1) {
             continue;
         }
+        (void)core;
+        (void)inset;
         roundrect(b->x - b->r, b->y - b->r, b->r * 2, b->r * 2, 10, (a << 24) | 0x9BD8F7u);
+        roundrect_sunlight(b->x - b->r, b->y - b->r, b->r * 2, b->r * 2, 10, 0.95 * b->a);
         roundrect_outline(b->x - b->r, b->y - b->r, b->r * 2, b->r * 2, 10, 3, (edge << 24) | 0xE8F6FFu);
-        unsigned shine = (unsigned)(0.40 * b->a * 255.0 + 0.5);
-        if (shine) {
-            roundrect(b->x - b->r + 10, b->y - b->r + 3, fmax(1, b->r * 2 - 20), 3, 1.5, (shine << 24) | 0xFFFFFFu);
-            roundrect(b->x + b->r - 6, b->y - b->r + 10, 3, fmax(1, b->r * 2 - 20), 1.5, (shine << 24) | 0xFFFFFFu);
-        }
-        inset = b->r * 0.45;
-        rect(b->x - inset, b->y - inset, inset, inset, (core << 24) | 0xFFFFFFu);
-        rect(b->x + inset * 0.2, b->y + inset * 0.2, inset * 0.7, inset * 0.7, (core << 24) | 0xFFFFFFu);
     }
 }

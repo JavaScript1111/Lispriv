@@ -380,23 +380,23 @@ static void move_player(void) {
         if (ice_move_body(&player->x, &player->y, player_half(),
                           player->x + dash_dx * azum_dash_speed * dt,
                           player->y + dash_dy * azum_dash_speed * dt) == 1) {
-            dash_t = 0;
+            azum_dash_crash();
         }
         if (player->x < player->size) {
             player->x = player->size;
-            dash_t = 0;
+            azum_dash_crash();
         }
         if (player->x > battle_world_w() - player->size) {
             player->x = battle_world_w() - player->size;
-            dash_t = 0;
+            azum_dash_crash();
         }
         if (player->y < player->size) {
             player->y = player->size;
-            dash_t = 0;
+            azum_dash_crash();
         }
         if (player->y > battle_world_h() - player->size) {
             player->y = battle_world_h() - player->size;
-            dash_t = 0;
+            azum_dash_crash();
         }
         double tvx = player->x - dash_x0;
         double tvy = player->y - dash_y0;

@@ -277,6 +277,7 @@ static void draw_online(void) {
     draw_station();
     draw_remote_station();
     draw_codecracker_fx_local();
+    draw_azum_revive_fx();
     draw_player_body_layer();
     double hw = fighter_sprite_half(player_scale);
     const char *myn = net_player_nick(net_slot());
@@ -357,7 +358,6 @@ static void draw_online(void) {
     draw_status_aura(player->x, player->y, player->size, freeze_rgb, freeze_rim, pfreeze_a * death_killer_fade_of(FLOOK_ME));
     draw_status_aura(player->x, player->y, player->size, poison_rgb, poison_rim, ppoison_a * death_killer_fade_of(FLOOK_ME));
     draw_status_aura(player->x, player->y, player->size, stun_rgb, stun_rim, pstun_a * death_killer_fade_of(FLOOK_ME));
-    draw_azum_revive_fx();
     draw_impact_particles();
     battle_camera_end();
     draw_snow();

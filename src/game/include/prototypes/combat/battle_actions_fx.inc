@@ -6,6 +6,7 @@ static double punch_visual_stretch(void);
 static double station_boom_visual_busy(void);
 static double ultimate_visual_busy(void);
 static void fire_punch(void);
+static void azum_dash_crash(void);
 static void start_dash_now(void);
 static void fire_quick_dash(void);
 static void fire_super(void);

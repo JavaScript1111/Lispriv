@@ -62,6 +62,7 @@ struct Texture {
 typedef enum {
     DS_CMD_RECT,
     DS_CMD_ROUND,
+    DS_CMD_ROUND_SUNLIGHT,
     DS_CMD_CIRCLE,
     DS_CMD_RING,
     DS_CMD_LINE,
@@ -86,6 +87,9 @@ typedef struct {
             float x, y, w, h;
             uint32_t c;
         } rc;
+        struct {
+            float x, y, w, h, r, strength;
+        } rs;
         struct {
             float x, y, w, h, r;
             uint32_t c;

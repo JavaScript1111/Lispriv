@@ -790,6 +790,15 @@ void roundrect(float x, float y, float w, float h, float rad, uint32_t color) {
     }
     adm_rr_n++;
 }
+static int stub_round_sunlight_n;
+void roundrect_sunlight(float x, float y, float w, float h, float rad, float strength) {
+    (void)x;
+    (void)y;
+    (void)w;
+    (void)h;
+    (void)rad;
+    if (strength > 0) stub_round_sunlight_n++;
+}
 
 static float stub_text_x;
 static float stub_text_y;
@@ -12338,15 +12347,18 @@ int main(void) {
         assert(boss_laser_n == boss_max_lasers);
         boss_clear();
 
-        /* EbuC boss triggers his ball + shield ability. */
+        /* EbuC boss alternates between ball+short shield and unshielded fan. */
         boss_ability_t = 0;
         player->x = 300;
         player->y = 300;
         enemy->x = 540;
         enemy->y = 400;
         boss_tick_ability();
-        assert(boss_shield_t > 0);
+        assert(boss_shield_t > 0 && boss_ebuc_phase == 1);
         boss_shield_t = 0;
+        boss_ability_t = 0;
+        boss_tick_ability();
+        assert(boss_shield_t == 0 && boss_ebuc_phase == 2);
 
         /* The boss has two stages: past half of its HP it enrages and its
          * damage doubles, shots come faster and lasers live longer. */
@@ -12632,7 +12644,67 @@ int main(void) {
                 }
                 j = j + 1;
             }
-            assert(active == 6);
+            assert(active == 4);
+        }
+        /* Azum dash crash into an arena wall deals self-damage once. */
+        {
+            double saved_cls = player_class, saved_hp = player->hp, saved_max = player->max_hp;
+            double saved_prot = revive_prot, saved_px = player->x, saved_py = player->y;
+            double saved_dash = dash_active, saved_windup = dash_windup_t, saved_t = dash_t;
+            double saved_dx = dash_dx, saved_dy = dash_dy;
+            double saved_crashed = dash_crashed, saved_state = game_state;
+            player_class = CLASS_AZUM;
+            game_state = ST_SOLO;
+            player->max_hp = 20;
+            player->hp = 20;
+            revive_prot = 0;
+            dash_active = 1;
+            dash_windup_t = 0;
+            dash_t = 0.5;
+            dash_dx = -1;
+            dash_dy = 0;
+            dash_crashed = 0;
+            player->x = player->size + 2;
+            player->y = 400;
+            move_player();
+            assert(dash_crashed == 1 && player->hp < 20 && dash_t == 0);
+            double hp_after_first = player->hp;
+            move_player();
+            assert(fabs(player->hp - hp_after_first) < 1e-9);
+            player_class = saved_cls;
+            player->hp = saved_hp;
+            player->max_hp = saved_max;
+            revive_prot = saved_prot;
+            player->x = saved_px;
+            player->y = saved_py;
+            dash_active = saved_dash;
+            dash_windup_t = saved_windup;
+            dash_t = saved_t;
+            dash_dx = saved_dx;
+            dash_dy = saved_dy;
+            dash_crashed = saved_crashed;
+            game_state = saved_state;
+        }
+        /* Ice blocks and normal walls both use directional roundrect_sunlight. */
+        {
+            stub_round_sunlight_n = 0;
+            ice_blocks[0].on = 1;
+            ice_blocks[0].wall = 0;
+            ice_blocks[0].x = 200;
+            ice_blocks[0].y = 200;
+            ice_blocks[0].r = 40;
+            ice_blocks[0].a = 1;
+            ice_blocks[1].on = 1;
+            ice_blocks[1].wall = 1;
+            ice_blocks[1].x = 400;
+            ice_blocks[1].y = 400;
+            ice_blocks[1].rx = 60;
+            ice_blocks[1].ry = 30;
+            ice_blocks[1].a = 1;
+            draw_ice();
+            assert(stub_round_sunlight_n == 2);
+            ice_blocks[0].on = 0;
+            ice_blocks[1].on = 0;
         }
         boss_cleanup();
         boss_level = 4;
@@ -12743,7 +12815,8 @@ int main(void) {
         double saved_dt = dt, saved_xmas = stub_christmas, saved_fin = finished;
         assert(strcmp(STUDIO_NAME, "CUBIC TEAM") == 0);
         assert(fabs(CUBE_SPEED_MULT - 1.32) < 1e-9);
-        assert(fabs(azum_dash_delay - 0.10) < 1e-9);
+        assert(fabs(azum_dash_delay - 0.04) < 1e-9);
+        assert(azum_dash_speed > 850 && azum_dash_time > 0.45);
 
         /* 1st super pad is purple (SUPER_PAD_FIRST_COL), 2nd is green (SUPER_PAD_SECOND_COL) across classes. */
         game_state = ST_SOLO;
@@ -12774,13 +12847,13 @@ int main(void) {
         joy.dy = 0;
         start_dash_now();
         assert(dash_active == 1 && fabs(dash_windup_t - azum_dash_delay) < 1e-9);
-        dt = 0.05;
+        dt = 0.02;
         move_player();
         tick_dash_solo_hit();
         tick_dash();
         assert(fabs(player->x - 200.0) < 1e-6 && dash_hit == 0 && fabs(enemy->hp - 20.0) < 1e-6);
         assert(dash_windup_t > 0);
-        dt = 0.06;
+        dt = 0.03;
         tick_dash(); /* finishes the shorter remaining windup */
         assert(dash_windup_t == 0 && dash_active == 1);
         dt = 0.10;
@@ -12801,10 +12874,10 @@ int main(void) {
         revive_prot = 0;
         enemy_start_dash();
         assert(enemy_dash_active == 1 && fabs(enemy_dash_windup_t - azum_dash_delay) < 1e-9);
-        dt = 0.05;
+        dt = 0.02;
         tick_enemy_dash();
         assert(fabs(enemy->x - 400.0) < 1e-6 && fabs(player->hp - 20.0) < 1e-6 && enemy_dash_windup_t > 0);
-        dt = 0.06;
+        dt = 0.03;
         tick_enemy_dash();
         assert(enemy_dash_windup_t == 0 && enemy_dash_active == 1);
         dt = 0.20;

@@ -269,6 +269,66 @@ static int geo_line(float x1, float y1, float x2, float y2, float th, uint32_t c
     return 1;
 }
 
+static uint32_t sun_vert_color(float vx, float vy, float cx, float cy, float hw, float hh, float strength) {
+    float sun = 0.5f * ((vx - cx) / hw + (cy - vy) / hh);
+    if (sun < 0.0f) sun = 0.0f;
+    if (sun > 1.0f) sun = 1.0f;
+    float alpha = (0.04f + sun * 0.30f) * strength;
+    if (alpha > 1.0f) alpha = 1.0f;
+    return ((uint32_t)(alpha * 255.0f + 0.5f) << 24) | 0x00ffffffu;
+}
+
+static int geo_roundrect_sunlight(float x, float y, float w, float h, float rad, float strength) {
+    if (!isfinite(x + y + w + h + rad + strength) || w <= 0 || h <= 0 || strength <= 0)
+        return 1;
+    if (strength > 1.0f) strength = 1.0f;
+    if (rad < 0) rad = 0;
+    if (rad > w * 0.5f) rad = w * 0.5f;
+    if (rad > h * 0.5f) rad = h * 0.5f;
+    float hw = w * 0.5f, hh = h * 0.5f;
+    float cx = x + hw, cy = y + hh;
+    /* Helper strips share the same top-right directional sun gradient as fighter cubes. */
+    if (rad < 0.5f) {
+        GeoVert q[4] = {
+            {x, y, 0, 0, sun_vert_color(x, y, cx, cy, hw, hh, strength)},
+            {x + w, y, 0, 0, sun_vert_color(x + w, y, cx, cy, hw, hh, strength)},
+            {x + w, y + h, 0, 0, sun_vert_color(x + w, y + h, cx, cy, hw, hh, strength)},
+            {x, y + h, 0, 0, sun_vert_color(x, y + h, cx, cy, hw, hh, strength)}
+        };
+        return geo_quad(q);
+    }
+    int n = (int)ceilf(rad * 0.35f);
+    if (n < 6) n = 6;
+    if (n > 20) n = 20;
+    static const float cxs[4] = {1, 0, 0, 1}, cys[4] = {1, 1, 0, 0};
+    static const float a0s[4] = {0, (float)M_PI * 0.5f, (float)M_PI, (float)M_PI * 1.5f};
+    /* Draw rounded silhouette as a single fan around the center so the
+     * directional gradient interpolates smoothly without internal seams. */
+    size_t base = geo_vn;
+    if (!geo_push_vert(cx, cy, 0, 0, sun_vert_color(cx, cy, cx, cy, hw, hh, strength)))
+        return 0;
+    int ring_n = 0;
+    for (int k = 0; k < 4; k++) {
+        float ccx = x + cxs[k] * (w - rad) + (cxs[k] ? 0 : rad);
+        float ccy = y + cys[k] * (h - rad) + (cys[k] ? 0 : rad);
+        for (int i = 0; i <= n; i++) {
+            float a = a0s[k] + (float)((double)i / n * M_PI * 0.5);
+            float px = ccx + cosf(a) * rad;
+            float py = ccy + sinf(a) * rad;
+            if (!geo_push_vert(px, py, 0, 0, sun_vert_color(px, py, cx, cy, hw, hh, strength)))
+                return 0;
+            ring_n++;
+        }
+    }
+    for (int i = 1; i < ring_n; i++) {
+        if (!geo_push_index((uint16_t)base) || !geo_push_index((uint16_t)(base + i)) ||
+            !geo_push_index((uint16_t)(base + i + 1)))
+            return 0;
+    }
+    return geo_push_index((uint16_t)base) && geo_push_index((uint16_t)(base + ring_n)) &&
+           geo_push_index((uint16_t)(base + 1));
+}
+
 static int geo_roundrect(float x, float y, float w, float h, float rad, uint32_t c) {
     if (!isfinite(x + y + w + h + rad) || w <= 0 || h <= 0)
         return 1;

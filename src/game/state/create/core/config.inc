@@ -382,9 +382,9 @@ ebuc_station_cd = 6;
 turret_counter_damage = 1.0;
 azum_dash_cd = 7.5;
 /* Keep a readable anticipation frame without making Dash feel unresponsive. */
-azum_dash_delay = 0.10;
-azum_dash_time = 0.45;
-azum_dash_speed = 850;
+azum_dash_delay = 0.04;
+azum_dash_time = 0.55;
+azum_dash_speed = 1050;
 azum_dash_damage = 3.0;
 azum_dash_stun = 0.32;
 /* Universal quick dash replaces the former held block pad: a noticeably

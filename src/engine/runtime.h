@@ -93,6 +93,7 @@ void keyboard_tick(uint64_t now_ms);
 void keyboard_cancel_repeat(void);
 void rect(float x, float y, float w, float h, uint32_t color);
 void roundrect(float x, float y, float w, float h, float r, uint32_t color);
+void roundrect_sunlight(float x, float y, float w, float h, float r, float strength);
 /* Draw rounded vertical gradient button fill. */
 void cb_button_gradient(float x, float y, float w, float h, float r, uint32_t color);
 void cb_button_glow(float x, float y, float w, float h, float r, float px, float py, float alpha);

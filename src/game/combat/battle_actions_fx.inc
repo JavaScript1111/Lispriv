@@ -86,6 +86,18 @@ static void fire_punch(void) {
     start_punch_now();
 }
 
+#define AZUM_DASH_CRASH_DAMAGE 1.5
+static double dash_crashed;
+
+static void azum_dash_crash(void) {
+    dash_t = 0;
+    if (dash_crashed == 0 && player_class == CLASS_AZUM) {
+        dash_crashed = 1;
+        ds_gfx_shake(3, 0.12);
+        take_damage(AZUM_DASH_CRASH_DAMAGE);
+    }
+}
+
 static void start_dash_now(void) {
     punch_lunge_left = 0;
     punch_lunge_total = 0;
@@ -95,6 +107,7 @@ static void start_dash_now(void) {
     dash_dx = cos(player->angle);
     dash_dy = sin(player->angle);
     dash_hit = 0;
+    dash_crashed = 0;
     dash_x0 = player->x;
     dash_y0 = player->y;
     dash_travel = 0;

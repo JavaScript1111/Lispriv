@@ -366,20 +366,25 @@ static void draw_remote_station(void) {
 static void draw_azum_revive_burst(double cx, double cy, double t, double alpha_scale) {
     int i = 0;
     double fade = clamp(1 - t, 0, 1);
-    double radius = 8 + 62 * t;
-    double ring_alpha = floor(150 * fade * alpha_scale);
+    double radius = 18 + 148 * t;
+    double ring_alpha = floor(225 * fade * alpha_scale);
     if (ring_alpha > 0) {
-        ring(cx, cy, radius, 3.5 * fade, (((unsigned)(int)ring_alpha) << 24) | 0xC08AFFu);
-        ring(cx, cy, radius * 0.72, 2 * fade, (((unsigned)(int)(ring_alpha * 0.72)) << 24) | 0xD7B47Au);
+        ring(cx, cy, radius, 9 * fade + 1.5, (((unsigned)(int)ring_alpha) << 24) | 0xC08AFFu);
+        ring(cx, cy, radius * 0.72, 6 * fade + 1.0, (((unsigned)(int)floor(ring_alpha * 0.85)) << 24) | 0xFFE082u);
+        ring(cx, cy, radius * 0.44, 4 * fade + 0.8, (((unsigned)(int)floor(ring_alpha * 0.7)) << 24) | 0xFFFFFFu);
     }
-    while (i < 18) {
-        double angle = i * 2.399963229728653 + (t * 0.9);
-        double spread = radius * (0.45 + (i % 4) * 0.12);
+    while (i < 48) {
+        double angle = i * 2.399963229728653 + (t * 1.15);
+        double spread = radius * (0.32 + (i % 6) * 0.14);
         double px = cx + cos(angle) * spread;
-        double py = cy + sin(angle) * spread + 24 * t * t;
-        double a = floor(230 * fade * alpha_scale);
-        double size = (1.8 + (i % 3) * 0.75) * (0.55 + fade * 0.65);
-        unsigned rgb = (i % 3 == 0) ? 0xC08AFFu : ((i % 3 == 1) ? 0xE4C17Au : 0xB6AAA0u);
+        double py = cy + sin(angle) * spread + 38 * t * t;
+        double a = floor(245 * fade * alpha_scale);
+        double ga = floor(a * 0.28);
+        double size = (4.5 + (i % 4) * 2.2) * (0.65 + fade * 0.75);
+        unsigned rgb = (i % 3 == 0) ? 0xC08AFFu : ((i % 3 == 1) ? 0xFFE082u : 0xFFFFFFu);
+        if (ga > 0) {
+            circle(px, py, size * 2.2, (((unsigned)(int)ga) << 24) | rgb);
+        }
         if (a > 0) {
             circle(px, py, size, (((unsigned)(int)a) << 24) | rgb);
         }
