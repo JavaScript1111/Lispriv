@@ -6,6 +6,7 @@
 #endif
 
 static double boss_is_active(void);
+static double boss_is_santa_dodge(void);
 static void boss_init(void);
 static void boss_cleanup(void);
 static void boss_clear(void);

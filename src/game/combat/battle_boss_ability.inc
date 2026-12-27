@@ -73,7 +73,7 @@ static double boss_ball_damage_now(void) {
 static const char *boss_name_of(double level) {
     double ru = language == 1;
     if (level == 2) {
-        return ru ? "Дед Мороз" : "Ded Moroz";
+        return ru ? "Дед Мороз" : "Santa";
     }
     if (level == 3) {
         return ru ? "ЭбуК" : "EbuC";
@@ -191,28 +191,31 @@ static void boss_setup_level(void) {
         boss_fire_mode_enraged = BOSS_FIRE_SINGLE;
         boss_volley_n_enraged = 1;
     } else if (boss_level == 2) {
-        /* Ded Moroz, the sniper: fragile, keeps his distance and aims at a
-         * fresh position (0.9s of history), so standing where he aimed last
-         * second is no longer safe. Snow bombs stay his signature. */
+        /* Ded Moroz / Santa: dodge-only battle. Stands on the left facing
+         * right and throws fast full-size snowflakes while the player dodges
+         * from the right side using only the joystick. */
         enemy_class = CLASS_SANTA;
         boss_idle_tex = SANTA_TEX;
         boss_punch_tex = SANTA_PUNCH_TEX;
-        boss_hp = 105;
-        boss_speed = 72;
+        boss_ability_kind = BOSS_ABILITY_NONE;
+        boss_hp = BOSS_SANTA_SURVIVE_TIME;
+        boss_speed = 0;
         boss_scale = 2.1;
-        boss_shot_interval = 2.4;
-        boss_enrage_interval = 1.7;
-        boss_aim_delay = 0.9;
-        boss_projectile_speed = 390;
-        boss_projectile_damage = 2;
-        boss_laser_life = 2.6;
-        boss_enrage_laser_life = 3.5;
-        boss_enrage_damage_mult = 1.5;
-        boss_max_lasers = 10;
-        boss_ability_cd = 5.0;
+        boss_shot_interval = 0.55;
+        boss_enrage_interval = 0.40;
+        boss_aim_delay = 0;
+        boss_projectile_speed = BOSS_SANTA_FLAKE_SPEED;
+        boss_projectile_damage = 1.5;
+        boss_enrage_damage_mult = 1.0;
+        boss_laser_life = 0;
+        boss_enrage_laser_life = 0;
+        boss_max_lasers = 0;
+        boss_ability_cd = 0;
+        boss_proj_radius = BOSS_SANTA_FLAKE_RADIUS;
+        boss_fire_mode = BOSS_FIRE_SINGLE;
         boss_fire_mode_enraged = BOSS_FIRE_SINGLE;
-        boss_move_mode = BOSS_MOVE_KITE;
-        boss_pref_dist = 300;
+        boss_move_mode = BOSS_MOVE_CHASE;
+        boss_pref_dist = 0;
         boss_laser_glow = 0x5540C8FF;
         boss_laser_core = 0xFFBFEFFF;
         boss_proj_glow = 0x5540C8FF;

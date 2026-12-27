@@ -12205,23 +12205,71 @@ int main(void) {
         assert(game_state == ST_BOSS_LEVELS && boss_is_active() == 0 && fabs(enemy_scale - es0) < 1e-9);
 
         /* Beating the first boss unlocks the next node. Enter Grounds 2:
-         * Ded Moroz with the snow bomb ability. */
+         * Ded Moroz / Santa dodge-only battle. */
         ground_won = 1;
         logic_touch(boss_level_node_x(1), boss_level_node_y(1), 0, 84);
         press_points_clear();
         logic_touch(boss_level_node_x(1), boss_level_node_y(1), 1, 84);
         finish_transition();
         assert(game_state == ST_BOSS && boss_is_active() == 1 && boss_level == 2);
-        assert(enemy_class == CLASS_SANTA && boss_ability_kind == BOSS_ABILITY_SNOW);
+        assert(enemy_class == CLASS_SANTA && boss_ability_kind == BOSS_ABILITY_NONE);
         assert(strcmp(boss_idle_tex, SANTA_TEX) == 0 && strcmp(boss_punch_tex, SANTA_PUNCH_TEX) == 0);
-        assert(fabs(boss_hp_now() - boss_hp) < 1e-9 && boss_hp == 105);
-        /* Santa is the fragile sniper: fresh 0.9s aim, keeps his distance. */
-        assert(fabs(boss_aim_delay - 0.9) < 1e-9 && boss_move_mode == BOSS_MOVE_KITE && boss_pref_dist == 300);
-        assert(boss_fire_mode == BOSS_FIRE_SINGLE && boss_projectile_damage == 2);
-        /* This detailed mechanics fixture starts after the visible 3-2-1. */
+        language = 1;
+        assert(strcmp(boss_name_of(2), "Дед Мороз") == 0);
+        language = 0;
+        assert(strcmp(boss_name_of(2), "Santa") == 0);
+        language = saved_lang2;
+        assert(boss_speed == 0 && boss_max_lasers == 0 && boss_ability_cd == 0);
+        assert(fabs(enemy->x - (enemy_half() + 24)) < 1e-9 && fabs(enemy->angle) < 1e-9);
+        assert(fabs(player->x - screen_w * 0.78) < 1e-9 && fabs(player->angle - pi) < 1e-9);
+        /* Only the joystick works: punch, super, dodge and quick-dash are blocked. */
+        battle_intro_reset();
+        punch->active = 0;
+        punch_left = 0;
+        punch_cd = 0;
+        quick_dash_t = 0;
+        fire_punch();
+        assert(punch->active == 0);
+        fire_dodge(1);
+        fire_quick_dash();
+        assert(quick_dash_t == 0);
+        /* Santa throws fast full-size snowflakes straight right with no lasers. */
+        boss_shot_t = 0.01;
+        boss_tick();
+        assert(boss_proj_life[0] > 0 && boss_proj_vx[0] > 350 && boss_laser_n == 0);
+        /* Full-size SNOWFLAKE_TEX drawn for Santa's projectile. */
+        {
+            double prev_sc = last_tex_scale;
+            const char *prev_name = last_ground;
+            last_tex_scale = 0;
+            boss_draw_projectiles();
+            assert(last_ground != NULL && strcmp(last_ground, SNOWFLAKE_TEX) == 0);
+            assert(fabs(last_tex_scale - 1.0) < 1e-9);
+            last_tex_scale = prev_sc;
+            last_ground = prev_name;
+        }
+        /* Surviving the timer wins the level (no attacks needed). */
+        boss_time = BOSS_SANTA_SURVIVE_TIME;
+        boss_tick();
+        assert(finished == 1);
+        boss_cleanup();
+        assert(ground_won >= 2);
+        finished = 0;
+
+        /* Switch to Grounds 3 (EbuC) for the shared boss mechanics checks:
+         * aimed shots, wall-bounce lasers, enrage scaling and punch win. */
+        boss_level = 3;
+        boss_init();
+        boss_scale = 2.7;
+        boss_aim_delay = 0.9;
+        boss_laser_life = 2.6;
+        boss_enrage_laser_life = 3.5;
+        boss_enrage_damage_mult = 1.5;
+        boss_enrage_interval = 1.7;
+        boss_max_lasers = 10;
         battle_intro_reset();
 
-        /* The shot aims at the place where the player stood 2 seconds ago. */
+        /* The shot aims at the place where the player stood previously. */
         boss_clear();
         player->x = 200;
         player->y = 300;
@@ -12235,10 +12283,12 @@ int main(void) {
         player->y = 1500;
         enemy->x = 540;
         enemy->y = 400;
+        boss_fire_mode = BOSS_FIRE_SINGLE;
         boss_fire();
         assert(boss_proj_life[0] > 0);
         /* Toward the old spot (200,300): up-left, not down-right. */
         assert(boss_proj_vx[0] < 0 && boss_proj_vy[0] < 0);
+        boss_fire_mode = BOSS_FIRE_RADIAL;
 
         /* A wall bounce leaves a laser behind the flying shot. */
         boss_proj_x[0] = 12;
@@ -12279,7 +12329,7 @@ int main(void) {
         }
         assert(boss_laser_n == 0);
 
-        /* Never more than ten lasers at once. */
+        /* Never more than max lasers at once. */
         k = 0;
         while (k < 13) {
             boss_spawn_laser(100 + k, 100, 200 + k, 100);
@@ -12288,16 +12338,15 @@ int main(void) {
         assert(boss_laser_n == boss_max_lasers);
         boss_clear();
 
-        /* Ded Moroz throws a snow bomb (his class ability) at the player. */
+        /* EbuC boss triggers his ball + shield ability. */
         boss_ability_t = 0;
         player->x = 300;
         player->y = 300;
         enemy->x = 540;
         enemy->y = 400;
         boss_tick_ability();
-        assert(enemy_gift->active == 1);
-        enemy_gift->active = 0;
-        enemy_boom_t = 0;
+        assert(boss_shield_t > 0);
+        boss_shield_t = 0;
 
         /* The boss has two stages: past half of its HP it enrages and its
          * damage doubles, shots come faster and lasers live longer. */
@@ -12371,9 +12420,10 @@ int main(void) {
         assert(t_dir == 1 && t_target == ST_BOSS_LEVELS);
         finish_transition();
         assert(game_state == ST_BOSS_LEVELS && boss_is_active() == 0 && fabs(enemy_scale - es0) < 1e-9);
-        assert(ground_won == 2 && stub_ground_won_saved == 2);
+        assert(ground_won == 3 && stub_ground_won_saved == 3);
 
-        /* Grounds 4 stays locked (ground_won is 2): the tap is ignored. */
+        /* Grounds 4 stays locked while ground_won is 2: the tap is ignored. */
+        ground_won = 2;
         t_dir = 0;
         t_target = 0;
         logic_touch(boss_level_node_x(3), boss_level_node_y(3), 0, 86);
@@ -12647,27 +12697,8 @@ int main(void) {
         }
         boss_cleanup();
 
-        /* Movement styles: Santa backs away instead of rushing in, Astra
-         * keeps orbiting at fighting distance instead of closing to contact. */
-        boss_level = 2;
-        boss_init();
-        boss_clear();
-        boss_shot_t = 999;
-        boss_ability_t = 999;
-        player->x = 560;
-        player->y = 560;
-        enemy->x = 500;
-        enemy->y = 500;
-        {
-            double d0 = dist(player->x, player->y, enemy->x, enemy->y);
-            int steps = 0;
-            while (steps < 30) {
-                boss_tick();
-                steps = steps + 1;
-            }
-            assert(dist(player->x, player->y, enemy->x, enemy->y) > d0 + 20);
-        }
-        boss_cleanup();
+        /* Movement styles: Astra keeps orbiting at fighting distance instead
+         * of closing to contact. */
         boss_level = 5;
         boss_init();
         boss_clear();

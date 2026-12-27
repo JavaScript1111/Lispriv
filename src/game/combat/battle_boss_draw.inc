@@ -31,6 +31,14 @@ static void boss_draw_projectiles(void) {
                 r = boss_ball_radius;
                 circle(boss_proj_x[(int)i], boss_proj_y[(int)i], r + 4, 0x55FFD020);
                 circle(boss_proj_x[(int)i], boss_proj_y[(int)i], r, 0xFFE0A020);
+            } else if (boss_is_santa_dodge() == 1) {
+                if (tex_ready(SNOWFLAKE_TEX) == 1) {
+                    tex(boss_proj_x[(int)i] - 32, boss_proj_y[(int)i] - 32, SNOWFLAKE_TEX,
+                        boss_time * 4 + i * 0.7, 1.0);
+                } else {
+                    circle(boss_proj_x[(int)i], boss_proj_y[(int)i], BOSS_SANTA_FLAKE_RADIUS, 0x5580D8FFu);
+                    circle(boss_proj_x[(int)i], boss_proj_y[(int)i], BOSS_SANTA_FLAKE_RADIUS * 0.85, 0xFFFFFFFFu);
+                }
             } else {
                 double pr = boss_proj_radius;
                 if (pr <= 0) {

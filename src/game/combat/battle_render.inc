@@ -623,9 +623,10 @@ static void recording_show_native_controls(void) {
     float state[40] = {0};
     const char *labels[6] = {"", "", "", "", "", ""};
     char packed[320];
+    double santa_dodge = boss_is_santa_dodge();
     double visible = ui_battle_controls_scale();
-    double punch_on = 1;
-    double super_on = class_has_super(player_class) == 1 &&
+    double punch_on = santa_dodge == 1 ? 0 : 1;
+    double super_on = santa_dodge == 0 && class_has_super(player_class) == 1 &&
                       (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS);
     const char *punch_label = punch_cd > 0 ? ds_num_to_string(floor(punch_cd + 0.999)) : tr_punch();
     const char *left_dash_label = dodge_left_cd > 0 ? ds_num_to_string(ceil(dodge_left_cd)) : "<";
@@ -688,11 +689,13 @@ static void recording_show_native_controls(void) {
         state[10] = (float)0xE94560u;
         labels[0] = punch_label;
     }
-    state[11] = (float)ui_battle_control_x(dodge_pad_x(-1));
-    state[12] = (float)dodge_pad_y();
-    state[13] = (float)(dodge_pad_r() * visible);
-    state[14] = (float)dodge_slider_offset;
-    labels[1] = left_dash_label;
+    if (santa_dodge == 0) {
+        state[11] = (float)ui_battle_control_x(dodge_pad_x(-1));
+        state[12] = (float)dodge_pad_y();
+        state[13] = (float)(dodge_pad_r() * visible);
+        state[14] = (float)dodge_slider_offset;
+        labels[1] = left_dash_label;
+    }
     if (super_on == 1) {
         battle_sync_super_layout();
         state[15] = (float)ui_battle_control_x(atk2_x);
@@ -749,6 +752,9 @@ static void draw_controls(void) {
         circle(joy_x, joy.y, joy.r * visible, ui_alpha_color(0x000000u, alpha * 0.20));
         ring(joy_x, joy.y, joy.r * visible, 4 * visible, ui_alpha_color(0x000000u, alpha));
         circle(joy_x + joy.ox * visible, joy.y + joy.oy * visible, 34 * visible, ui_alpha_color(0x000000u, alpha));
+    }
+    if (boss_is_santa_dodge() == 1) {
+        return;
     }
     const char *punch_label = tr_punch();
     double punch_label_scale = 0.55;

@@ -225,6 +225,9 @@ static void codecracker_cancel_overclock_dash(void) {
  * changes the meaning of the first pad, so Astra's shield remains visible
  * while its separate strike becomes available after a successful parry. */
 static void fire_super2(void) {
+    if (boss_is_santa_dodge() == 1) {
+        return;
+    }
     if (player_class == CLASS_RUBY) {
         if (ruby_allowed() != 1 || finished != 0 || super2_cd > 0 || player_stun > 0 ||
             player_freeze > 0 || player_grabbed() == 1) return;

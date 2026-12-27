@@ -547,7 +547,12 @@ static void touch_game(double x, double y, double action, double id) {
         christmas_pad_throw(x, y);
         return;
     }
-    /* The dodge slider captures a finger; attacks and supers fire on press. */
+    /* The dodge slider captures a finger; attacks and supers fire on press.
+     * In the Santa dodge battle, only the joystick is active. */
+    if (boss_is_santa_dodge() == 1) {
+        joy_touch(x, y, action, id);
+        return;
+    }
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
         battle_sync_super_layout();
         double pr = battle_pad_r() * ui_battle_controls_scale();

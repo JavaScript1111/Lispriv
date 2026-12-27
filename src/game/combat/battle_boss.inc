@@ -11,6 +11,9 @@
 #define BOSS_HIST_N 300
 #define BOSS_PROJ_N 16
 #define BOSS_LASER_N 14
+#define BOSS_SANTA_SURVIVE_TIME 25.0
+#define BOSS_SANTA_FLAKE_RADIUS 28.0
+#define BOSS_SANTA_FLAKE_SPEED 520.0
 
 /* Fire patterns (boss_fire_mode / boss_fire_mode_enraged). */
 #define BOSS_FIRE_SINGLE 0
@@ -36,6 +39,7 @@ static double boss_shield_t;
 /* Burst volley leftovers: shots still owed by the current burst. */
 static double boss_burst_left;
 static double boss_burst_t;
+static double boss_santa_shot_n;
 static double boss_hist_x[BOSS_HIST_N];
 static double boss_hist_y[BOSS_HIST_N];
 static double boss_hist_t[BOSS_HIST_N];
@@ -58,6 +62,10 @@ static double boss_laser_cd[BOSS_LASER_N];
 static double boss_laser_n;
 
 static double boss_is_active(void) { return boss_active; }
+
+static double boss_is_santa_dodge(void) {
+    return boss_active == 1 && boss_level == 2 ? 1 : 0;
+}
 
 /* The levels are named Grounds 1..8, one boss per level. */
 static const char *boss_level_name(double n) { return ds_concat("Grounds ", ds_num_to_string(n)); }
@@ -135,6 +143,7 @@ static void boss_clear(void) {
     boss_shield_t = 0;
     boss_burst_left = 0;
     boss_burst_t = 0;
+    boss_santa_shot_n = 0;
     egrab_parry_t = 0;
 }
 
@@ -195,6 +204,15 @@ static void boss_init(void) {
     enemy->svy = 0;
     player->x = screen_w / 2;
     player->y = screen_h - 120;
+    if (boss_is_santa_dodge() == 1) {
+        enemy->x = enemy_half() + 24;
+        enemy->y = screen_h * 0.5;
+        enemy->angle = 0;
+        player->x = screen_w * 0.78;
+        player->y = screen_h * 0.5;
+        player->angle = pi;
+        boss_shot_t = 0.7;
+    }
     player_vel_reset();
     ds_log("%s (%s) started, boss hp %g", boss_level_name(boss_level), boss_name_of(boss_level), boss_hp_now());
 }
@@ -386,13 +404,75 @@ static void boss_tick_burst(void) {
 
 /* Ability and hazard ticks live in battle_boss_ability.inc. */
 
+static void boss_santa_fire(void) {
+    double r = BOSS_SANTA_FLAKE_RADIUS;
+    double sx = enemy->x + enemy_half() * 0.55;
+    double sy = enemy->y;
+    double ty;
+    if (((int)boss_santa_shot_n) % 2 == 0) {
+        ty = clamp(player->y + sin(boss_time * 3.7) * 55, r + 32, fmax(r + 32, screen_h - r - 32));
+    } else {
+        double u = 0.5 + 0.5 * sin(boss_time * 2.1 + boss_santa_shot_n * 1.3);
+        ty = (r + 32) + u * fmax(0, screen_h - 2 * (r + 32));
+    }
+    double tx = screen_w > sx + 80 ? screen_w : sx + 320;
+    double dx = tx - sx;
+    double dy = ty - sy;
+    double d = sqrt(dx * dx + dy * dy);
+    if (d < 0.001) {
+        dx = 1;
+        dy = 0;
+        d = 1;
+    }
+    double ux = dx / d;
+    double uy = dy / d;
+    double i = 0;
+    while (i < BOSS_PROJ_N) {
+        if (boss_proj_life[(int)i] <= 0) {
+            boss_proj_x[(int)i] = sx;
+            boss_proj_y[(int)i] = sy;
+            boss_proj_vx[(int)i] = ux * boss_projectile_speed;
+            boss_proj_vy[(int)i] = uy * boss_projectile_speed;
+            boss_proj_life[(int)i] = 4.0;
+            boss_proj_hit[(int)i] = 0;
+            boss_proj_ball[(int)i] = 0;
+            boss_proj_bx[(int)i] = sx;
+            boss_proj_by[(int)i] = sy;
+            boss_shoot_t = 0.22;
+            boss_santa_shot_n = boss_santa_shot_n + 1;
+            ability_snd(SNOWFLAKE_SOUND);
+            return;
+        }
+        i = i + 1;
+    }
+}
+
 static void boss_tick_projectiles(void) {
+    double santa_dodge = boss_is_santa_dodge();
     double i = 0;
     while (i < BOSS_PROJ_N) {
         if (boss_proj_life[(int)i] > 0) {
             boss_proj_life[(int)i] = boss_proj_life[(int)i] - dt;
             if (boss_proj_life[(int)i] <= 0) {
                 boss_proj_life[(int)i] = 0;
+            } else if (santa_dodge == 1) {
+                double r = BOSS_SANTA_FLAKE_RADIUS;
+                boss_proj_x[(int)i] = boss_proj_x[(int)i] + boss_proj_vx[(int)i] * dt;
+                boss_proj_y[(int)i] = boss_proj_y[(int)i] + boss_proj_vy[(int)i] * dt;
+                if (boss_proj_x[(int)i] > screen_w + r + 32 ||
+                    boss_proj_y[(int)i] < -r - 32 ||
+                    boss_proj_y[(int)i] > screen_h + r + 32) {
+                    boss_proj_life[(int)i] = 0;
+                } else if (boss_proj_hit[(int)i] == 0 &&
+                           dist(boss_proj_x[(int)i], boss_proj_y[(int)i], player->x, player->y) < player_half() + r) {
+                    boss_proj_hit[(int)i] = 1;
+                    boss_proj_life[(int)i] = 0;
+                    if (revive_prot <= 0) {
+                        if (take_damage_at(boss_projectile_damage, boss_proj_x[(int)i], boss_proj_y[(int)i]) == 1) {
+                            return;
+                        }
+                    }
+                }
             } else {
                 double r = boss_proj_radius;
                 double bounced = 0;
@@ -502,6 +582,29 @@ static void boss_tick(void) {
         if (boss_shoot_t < 0) {
             boss_shoot_t = 0;
         }
+    }
+    if (boss_is_santa_dodge() == 1) {
+        enemy->x = enemy_half() + 24;
+        enemy->y = screen_h * 0.5;
+        enemy->angle = 0;
+        double left = BOSS_SANTA_SURVIVE_TIME - boss_time;
+        enemy->max_hp = BOSS_SANTA_SURVIVE_TIME;
+        enemy->hp = left > 0 ? left : 0;
+        if (left <= BOSS_SANTA_SURVIVE_TIME * 0.5 && boss_stage < 1) {
+            boss_stage = 1;
+            ds_log("Grounds 2 Santa phase 2 started");
+        }
+        if (left <= 0) {
+            finish_game(1);
+            return;
+        }
+        boss_shot_t = boss_shot_t - dt;
+        if (boss_shot_t <= 0) {
+            boss_santa_fire();
+            boss_shot_t = boss_interval();
+        }
+        boss_tick_projectiles();
+        return;
     }
     /* The one boss has two stages: past half of its HP it enrages. */
     double frac = 1;

@@ -41,6 +41,18 @@ static void update_boss_stage(void) {
         }
     }
     move_player();
+    if (boss_is_santa_dodge() == 1) {
+        double min_x = screen_w * 0.5 + player_half();
+        double max_x = fmax(min_x, screen_w - player_half());
+        double min_y = player_half();
+        double max_y = fmax(min_y, screen_h - player_half());
+        player->x = clamp(player->x, min_x, max_x);
+        player->y = clamp(player->y, min_y, max_y);
+        player->angle = pi;
+        update_dust();
+        boss_tick();
+        return;
+    }
     codecracker_tick_solo();
     if (finished != 0) {
         return;
@@ -149,6 +161,11 @@ static void draw_boss_stage(void) {
     draw_battle_hud_bar(screen_w - w - 20, 20, w, 28, enemy->hp, enemy->max_hp, boss_level_color(boss_level), 0);
     {
         const char *bname = boss_name_of(boss_level);
+        if (boss_is_santa_dodge() == 1) {
+            double secs = ceil(fmax(0, enemy->hp));
+            const char *suf = language == 1 ? " с" : " s";
+            bname = ds_concat(ds_concat(ds_concat(bname, " · "), ds_num_to_string(secs)), suf);
+        }
         double bsc = fit_text_scale(bname, w, 0.55);
         uint32_t bcol = boss_stage >= 1 ? 0xFFFF4040u : boss_level_color(boss_level);
         text_scaled(bname, screen_w - w - 20 + w - text_ink_width(bname) * bsc, 54, bcol, bsc);

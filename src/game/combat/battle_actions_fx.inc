@@ -65,6 +65,9 @@ static double ultimate_visual_busy(void) {
 }
 
 static void fire_punch(void) {
+    if (boss_is_santa_dodge() == 1) {
+        return;
+    }
     if (dash_active > 0 || quick_dash_t > 0 || player_stun > 0 || player_block == 1) {
         return;
     }
@@ -107,6 +110,7 @@ static void start_dash_now(void) {
 
 static void fire_quick_dash(void) {
     double jm;
+    if (boss_is_santa_dodge() == 1) return;
     if (player_class == CLASS_RUBY && ruby_stone_t > 0) return;
     if (finished != 0 || quick_dash_t > 0 || quick_dash_cd > 0 || player_stun > 0 || player_freeze > 0 ||
         player_grabbed() == 1 || plates_lock_me == 1 || astra_locked() == 1 || player_block == 1) {
@@ -138,6 +142,7 @@ static void fire_quick_dash(void) {
 
 /* Sideways relative to the fighter's facing, independent of class dashes. */
 static void fire_dodge(int side) {
+    if (boss_is_santa_dodge() == 1) return;
     if ((side != -1 && side != 1) || finished != 0 || player->hp <= 0 ||
         (game_state == ST_ONLINE && online_ready != 1) || (side < 0 ? dodge_left_cd : dodge_right_cd) > 0 ||
         quick_dash_t > 0 || dash_active > 0 || player_stun > 0 || player_freeze > 0 ||
@@ -164,6 +169,10 @@ static void fire_dodge(int side) {
 static void start_super_effect_now(void);
 
 static void fire_super(void) {
+    if (boss_is_santa_dodge() == 1) {
+        queued_super = 0;
+        return;
+    }
     if (player_class == CLASS_RUBY) {
         if (ruby_allowed() != 1 || finished != 0 || super_cd > 0 || ruby_stone_t > 0 ||
             player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || quick_dash_t > 0) return;
