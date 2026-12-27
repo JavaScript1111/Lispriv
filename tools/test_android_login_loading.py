@@ -73,10 +73,18 @@ int main(void) {
         nanosleep(&pause_time, NULL);
     }
     assert(!login_auth_busy());
-    assert(login_status == 10);
-    assert(str_eq(login_error_text(), tr_login_pin2_error()) == 1);
-    assert(stub_logout_calls > 0);
+    /* The account has an extra password: a matching password now moves to
+     * stage 2 instead of failing or entering. The session stays alive. */
+    assert(login_status == 0 && login_stage == 2);
     assert(login_job_pass[0] == 0);
+    /* A wrong or empty extra password stays on stage 2 with error 10. */
+    login_do();
+    assert(login_status == 10 && login_stage == 2);
+    assert(str_eq(login_error_text(), tr_login_pin2_error()) == 1);
+    /* Back to stage 1, then a network failure is reported as before. */
+    net_logout();
+    login_stage = 1;
+    login_status = 0;
     test_auth_result = NET_ERROR;
     login_do();
     for (int i = 0; i < 300 && login_auth_busy(); ++i) {
@@ -84,16 +92,20 @@ int main(void) {
         nanosleep(&pause_time, NULL);
     }
     assert(!login_auth_busy());
-    assert(login_status == NET_ERROR);
+    assert(login_status == NET_ERROR && login_stage == 1);
+    /* Password matches again -> stage 2; the correct extra password enters. */
     test_auth_result = NET_LOGIN_OK;
-    login_pin2 = "extra-password";
     login_do();
     for (int i = 0; i < 300 && login_auth_busy(); ++i) {
         game_update();
         nanosleep(&pause_time, NULL);
     }
     assert(!login_auth_busy());
-    assert(login_status == 0);
+    assert(login_status == 0 && login_stage == 2);
+    keyboard_hide();
+    login_pin2 = "extra-password";
+    login_do();
+    assert(login_status == 0 && login_stage == 1);
     puts("Android login remains responsive and handles missing PIN, network failure, and success");
     return 0;
 }

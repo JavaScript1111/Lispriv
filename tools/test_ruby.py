@@ -24,7 +24,7 @@ int main(void) {
            (death_killer_sprite_half() + death_victim_sprite_half() - DEATH_STRIKE_OVERLAP) * 1.10) < 1e-8);
     death_reset();
     stub_login_status = 2; stub_local_profile = 0;
-    snprintf(stub_login_nick, sizeof(stub_login_nick), "qwertyuiopaj1234");
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "qwertyuiopajcb");
     assert(!ruby_allowed() && !class_visible(CLASS_RUBY));
     pick_class(CLASS_RUBY); assert(player_class != CLASS_RUBY);
     snprintf(stub_login_nick, sizeof(stub_login_nick), "Dimasi4ek229");

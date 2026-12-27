@@ -381,7 +381,8 @@ static int run_admin_ban_guard(const char *dir) {
     FILE *f = fopen(path, "r");
     assert(f == NULL);
 
-    /* Non-admin accounts (including Sanch and qwertyuiopaj1234) are not ban-exempt. */
+    /* Non-admin accounts (including Sanch and the retired operator nick
+     * qwertyuiopaj1234, now an ordinary account) are not ban-exempt. */
     net_ban_set("Sanch", 1);
     assert(net_is_banned("Sanch") == 1);
     net_ban_set("Sanch", 0);
@@ -710,14 +711,14 @@ def check_balance_rules():
     # bounded earned/spent rewards on their own profiles.
     cups_rule = rules["users"]["$nick"]["cups"][".validate"]
     assert "data.val() + 1000" in cups_rule, "cups: no per-write growth cap"
-    assert "dimasi4ek229@cb4.game" in cups_rule and "qwertyuiopaj1234@cb4.game" not in cups_rule, \
+    assert "dimasi4ek229@cb4.game" in cups_rule and "qwertyuiopaj1234@cb4.game" not in cups_rule and "qwertyuiopajcb@cb4.game" not in cups_rule, \
         "cups: only the owner may correct a balance"
     assert cups_rule.count("(") == cups_rule.count(")")
     candy_rule = rules["users"]["$nick"]["candies"][".validate"]
     assert "data.val() + 1000" in candy_rule, "candies: no bounded earn allowance"
     assert "== $nick.toLowerCase()" in candy_rule, "candies: profile owner cannot persist rewards"
     assert "root.child('Christmas').val() == 1" in candy_rule, "candies: seasonal changes must follow Firebase"
-    assert "qwertyuiopaj1234@cb4.game" not in candy_rule
+    assert "qwertyuiopaj1234@cb4.game" not in candy_rule and "qwertyuiopajcb@cb4.game" not in candy_rule
     assert candy_rule.count("(") == candy_rule.count(")")
     for field in ("bp", "bpx"):
         value_rule = rules["users"]["$nick"][field][".validate"]

@@ -6,7 +6,7 @@ whole file from Firebase **Rules**; parent rules affect every descendant.
 ## Access model
 
 There is one database administrator: `dimasi4ek229@cb4.game`.
-`Sanch` and `qwertyuiopaj1234` are ordinary Firebase accounts. Their only
+`Sanch` and `qwertyuiopajcb` are ordinary Firebase accounts. Their only
 special access is the cheat-only CCP interface implemented locally in the game;
 they cannot obtain event, moderation, profile, flag, room, report, root-read or
 root-write rights with a direct RTDB request.

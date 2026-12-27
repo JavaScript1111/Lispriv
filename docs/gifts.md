@@ -18,7 +18,7 @@ The shop sells five ordinary stickers; the emerald is the most expensive
 For the gift admin account (`Dimasi4ek229`, the only `admin_gifts_allowed()`)
 ordinary stickers are free: `gifts.inc` writes only the counter and does not
 touch `cups`; the Buy button is never grey for this account. That does not
-open the removed `pumpkin_cube` gift. `qwertyuiopaj1234` is an ordinary
+open the removed `pumpkin_cube` gift. `qwertyuiopajcb` is an ordinary
 Firebase account: he pays full price and has neither the CCP Gifts tab nor a
 server-side gift-management exception.
 

@@ -135,7 +135,15 @@ static void draw_boss_stage(void) {
     draw_screen_fx();
     double w = screen_w / 4;
     draw_battle_hud_bar(20, 20, w, 28, player->hp, player->max_hp, 0x7ED321, 0);
-    draw_battle_hud_bar(screen_w - w - 20, 20, w, 28, enemy->hp, enemy->max_hp, 0xE94560, 0);
+    /* The enemy bar carries the boss signature color and name; enraged
+     * (past half HP) the name turns alarm red. */
+    draw_battle_hud_bar(screen_w - w - 20, 20, w, 28, enemy->hp, enemy->max_hp, boss_level_color(boss_level), 0);
+    {
+        const char *bname = boss_name_of(boss_level);
+        double bsc = fit_text_scale(bname, w, 0.55);
+        uint32_t bcol = boss_stage >= 1 ? 0xFFFF4040u : boss_level_color(boss_level);
+        text_scaled(bname, screen_w - w - 20 + w - text_ink_width(bname) * bsc, 54, bcol, bsc);
+    }
     draw_controls();
     draw_hurt_flash();
     draw_battle_back();

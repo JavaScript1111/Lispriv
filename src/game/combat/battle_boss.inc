@@ -1,15 +1,28 @@
 /* Boss fight core logic for the Grounds levels (offline, not online).
- * Every Grounds level is its own boss character with a signature ability
- * (see battle_boss_ability.inc), and beating a boss unlocks the next one.
- * The shared boss kit: the boss shoots at the place where the player stood
- * 2 seconds ago; shots bounce off walls and every bounce leaves a laser
- * that hurts on crossing and fades after 3 seconds (up to 10 at once).
- * Punches cost the boss its big HP pool; past half of it the boss enrages
- * (stage 2): faster shots, longer lasers, double damage. */
+ * Every Grounds level is its own boss character (battle_boss_ability.inc):
+ * own HP pool, fire pattern, movement style and signature ability, and
+ * beating a boss unlocks the next one. The shared boss kit: shots are
+ * aimed at the place where the player stood boss_aim_delay seconds ago
+ * (each boss has its own delay), shots bounce off walls and every bounce
+ * leaves a laser that hurts on crossing and fades (boss_laser_life). Past
+ * half of its HP a boss enrages (stage 2): faster shots, longer lasers,
+ * more damage, and its enraged fire pattern replaces the normal one. */
 
 #define BOSS_HIST_N 300
-#define BOSS_PROJ_N 4
-#define BOSS_LASER_N 10
+#define BOSS_PROJ_N 16
+#define BOSS_LASER_N 14
+
+/* Fire patterns (boss_fire_mode / boss_fire_mode_enraged). */
+#define BOSS_FIRE_SINGLE 0
+#define BOSS_FIRE_SPREAD 1
+#define BOSS_FIRE_BURST 2
+#define BOSS_FIRE_RADIAL 3
+
+/* Movement styles (boss_move_mode). */
+#define BOSS_MOVE_CHASE 0
+#define BOSS_MOVE_KITE 1
+#define BOSS_MOVE_ORBIT 2
+#define BOSS_MOVE_ZIGZAG 3
 
 static double boss_time;
 static double boss_shot_t;
@@ -20,6 +33,9 @@ static double boss_dash_t;
 static double boss_dash_hit;
 static double boss_overclock_t;
 static double boss_shield_t;
+/* Burst volley leftovers: shots still owed by the current burst. */
+static double boss_burst_left;
+static double boss_burst_t;
 static double boss_hist_x[BOSS_HIST_N];
 static double boss_hist_y[BOSS_HIST_N];
 static double boss_hist_t[BOSS_HIST_N];
@@ -43,8 +59,23 @@ static double boss_laser_n;
 
 static double boss_is_active(void) { return boss_active; }
 
-/* The levels are named Grounds 1..6, one boss per level. */
+/* The levels are named Grounds 1..8, one boss per level. */
 static const char *boss_level_name(double n) { return ds_concat("Grounds ", ds_num_to_string(n)); }
+
+/* Active fire pattern and volley size: enrage swaps both at half HP. */
+static double boss_fire_mode_now(void) {
+    if (boss_stage >= 1) {
+        return boss_fire_mode_enraged;
+    }
+    return boss_fire_mode;
+}
+
+static double boss_volley_now(void) {
+    if (boss_stage >= 1) {
+        return boss_volley_n_enraged;
+    }
+    return boss_volley_n;
+}
 
 /* Enraged past half HP: faster shots, longer lasers, double damage. */
 static double boss_interval(void) {
@@ -102,6 +133,8 @@ static void boss_clear(void) {
     boss_dash_hit = 0;
     boss_overclock_t = 0;
     boss_shield_t = 0;
+    boss_burst_left = 0;
+    boss_burst_t = 0;
     egrab_parry_t = 0;
 }
 
@@ -124,6 +157,8 @@ static void boss_clear_after_finish(void) {
     boss_dash_hit = 0;
     boss_overclock_t = 0;
     boss_shield_t = 0;
+    boss_burst_left = 0;
+    boss_burst_t = 0;
     egrab_parry_t = 0;
 }
 
@@ -135,6 +170,8 @@ static void boss_init(void) {
     boss_active = 1;
     boss_shot_t = 1.0;
     boss_setup_level();
+    /* The profile may resize this boss; keep hitbox scale in sync. */
+    enemy_scale = boss_scale;
     enemy_level = 0;
     enemy->max_hp = boss_hp_now();
     enemy->hp = boss_hp_now();
@@ -159,7 +196,7 @@ static void boss_init(void) {
     player->x = screen_w / 2;
     player->y = screen_h - 120;
     player_vel_reset();
-    ds_log("%s started, boss hp %g", boss_level_name(boss_level), boss_hp_now());
+    ds_log("%s (%s) started, boss hp %g", boss_level_name(boss_level), boss_name_of(boss_level), boss_hp_now());
 }
 
 static void boss_cleanup(void) {
@@ -232,7 +269,29 @@ static void boss_spawn_laser(double x1, double y1, double x2, double y2) {
     boss_laser_n = n + 1;
 }
 
-static void boss_fire(void) {
+/* Spawn one flying shot along a unit direction; pool full means no shot. */
+static double boss_spawn_proj(double dx, double dy, double speed) {
+    double i = 0;
+    while (i < BOSS_PROJ_N) {
+        if (boss_proj_life[(int)i] <= 0) {
+            boss_proj_x[(int)i] = enemy->x + dx * 40;
+            boss_proj_y[(int)i] = enemy->y + dy * 40;
+            boss_proj_vx[(int)i] = dx * speed;
+            boss_proj_vy[(int)i] = dy * speed;
+            boss_proj_life[(int)i] = boss_projectile_life;
+            boss_proj_hit[(int)i] = 0;
+            boss_proj_ball[(int)i] = 0;
+            boss_proj_bx[(int)i] = boss_proj_x[(int)i];
+            boss_proj_by[(int)i] = boss_proj_y[(int)i];
+            return 1;
+        }
+        i = i + 1;
+    }
+    return 0;
+}
+
+/* Direction toward the spot the player stood boss_aim_delay seconds ago. */
+static double boss_aim_angle(void) {
     double ax = player->x;
     double ay = player->y;
     boss_aim_point(&ax, &ay);
@@ -249,27 +308,80 @@ static void boss_fire(void) {
         dy = 0;
         d = 1;
     }
-    dx = dx / d;
-    dy = dy / d;
-    enemy->angle = atan2(dy, dx);
-    double i = 0;
-    while (i < BOSS_PROJ_N) {
-        if (boss_proj_life[(int)i] <= 0) {
-            boss_proj_x[(int)i] = enemy->x + dx * 40;
-            boss_proj_y[(int)i] = enemy->y + dy * 40;
-            boss_proj_vx[(int)i] = dx * boss_projectile_speed;
-            boss_proj_vy[(int)i] = dy * boss_projectile_speed;
-            boss_proj_life[(int)i] = boss_projectile_life;
-            boss_proj_hit[(int)i] = 0;
-            boss_proj_ball[(int)i] = 0;
-            boss_proj_bx[(int)i] = boss_proj_x[(int)i];
-            boss_proj_by[(int)i] = boss_proj_y[(int)i];
-            boss_shoot_t = 0.25;
-            ds_log("boss shot at old player position");
-            return;
-        }
-        i = i + 1;
+    return atan2(dy, dx);
+}
+
+/* One aimed shot at the given angle (also used for burst follow-ups, which
+ * re-aim every round instead of freezing the first angle). */
+static void boss_fire_one(double ang, double speed) {
+    if (boss_spawn_proj(cos(ang), sin(ang), speed) == 1) {
+        boss_shoot_t = 0.25;
+        ds_log("boss shot at old player position");
     }
+}
+
+/* Fire the current pattern. Spread/radial volleys leave in the same frame;
+ * burst leaves the remaining rounds to boss_tick_burst. */
+static void boss_fire(void) {
+    double ang = boss_aim_angle();
+    double mode = boss_fire_mode_now();
+    double n = boss_volley_now();
+    double i = 0;
+    enemy->angle = ang;
+    if (mode == BOSS_FIRE_RADIAL) {
+        /* Rotating start angle: every volley crosses the arena differently. */
+        double start = boss_time * 0.9;
+        double speed = boss_projectile_speed * boss_radial_speed_mult;
+        double spawned = 0;
+        while (i < n) {
+            double a = start + i * 2 * pi / n;
+            if (boss_spawn_proj(cos(a), sin(a), speed) == 1) {
+                spawned = 1;
+            }
+            i = i + 1;
+        }
+        if (spawned == 1) {
+            boss_shoot_t = 0.25;
+            ds_log("boss radial volley");
+        }
+        return;
+    }
+    if (mode == BOSS_FIRE_SPREAD) {
+        double spawned = 0;
+        while (i < n) {
+            double a = ang + (i - (n - 1) / 2) * boss_spread_step;
+            if (boss_spawn_proj(cos(a), sin(a), boss_projectile_speed) == 1) {
+                spawned = 1;
+            }
+            i = i + 1;
+        }
+        if (spawned == 1) {
+            boss_shoot_t = 0.25;
+            ds_log("boss spread volley");
+        }
+        return;
+    }
+    if (mode == BOSS_FIRE_BURST) {
+        boss_fire_one(ang, boss_projectile_speed);
+        boss_burst_left = n - 1;
+        boss_burst_t = boss_burst_gap;
+        return;
+    }
+    boss_fire_one(ang, boss_projectile_speed);
+}
+
+/* Burst follow-up rounds, each re-aimed at a fresh old position. */
+static void boss_tick_burst(void) {
+    if (boss_burst_left <= 0) {
+        return;
+    }
+    boss_burst_t = boss_burst_t - dt;
+    if (boss_burst_t > 0) {
+        return;
+    }
+    boss_burst_left = boss_burst_left - 1;
+    boss_burst_t = boss_burst_gap;
+    boss_fire_one(boss_aim_angle(), boss_projectile_speed);
 }
 
 /* Ability and hazard ticks live in battle_boss_ability.inc. */
@@ -282,8 +394,11 @@ static void boss_tick_projectiles(void) {
             if (boss_proj_life[(int)i] <= 0) {
                 boss_proj_life[(int)i] = 0;
             } else {
-                double r = 10;
+                double r = boss_proj_radius;
                 double bounced = 0;
+                if (r <= 0) {
+                    r = 10;
+                }
                 if (boss_proj_ball[(int)i] == 1) {
                     r = boss_ball_radius;
                 }
@@ -418,12 +533,45 @@ static void boss_tick(void) {
             enemy->stun = 0;
         }
     }
-    /* The boss slowly walks toward the player. */
+    /* Movement style per boss: chase, keep-distance kite, orbit strafing or
+     * a zigzag rush. The boss always faces the player. */
     double dx = player->x - enemy->x;
     double dy = player->y - enemy->y;
     double d = sqrt(dx * dx + dy * dy);
     if (d > 0.001) {
         enemy->angle = atan2(dy, dx);
+    }
+    double ux = 1;
+    double uy = 0;
+    if (d > 0.001) {
+        ux = dx / d;
+        uy = dy / d;
+    }
+    /* Perpendicular unit vector (-uy, ux). */
+    double mvx = ux;
+    double mvy = uy;
+    if (boss_move_mode == BOSS_MOVE_KITE) {
+        double t = clamp((d - boss_pref_dist) / 140, -1, 1);
+        double strafe = sin(boss_time * 0.9) * 0.7;
+        mvx = ux * t - uy * strafe;
+        mvy = uy * t + ux * strafe;
+    } else if (boss_move_mode == BOSS_MOVE_ORBIT) {
+        double t = clamp((d - boss_pref_dist) / 180, -1, 1) * 0.7;
+        double dir = sin(boss_time * 0.5235987756) >= 0 ? 1 : -1;
+        mvx = ux * t - uy * dir;
+        mvy = uy * t + ux * dir;
+    } else if (boss_move_mode == BOSS_MOVE_ZIGZAG) {
+        double sway = sin(boss_time * 3.1) * 0.75;
+        mvx = ux - uy * sway;
+        mvy = uy + ux * sway;
+    }
+    double ml = sqrt(mvx * mvx + mvy * mvy);
+    if (ml > 0.001) {
+        mvx = mvx / ml;
+        mvy = mvy / ml;
+    } else {
+        mvx = 0;
+        mvy = 0;
     }
     double spd = boss_speed * CUBE_SPEED_MULT;
     if (boss_dash_t > 0) {
@@ -438,9 +586,9 @@ static void boss_tick(void) {
     if (enemy->stun > 0 || punch_enemy_push_left > 0) {
         spd = 0;
     }
-    if (d > 1 && spd > 0) {
-        enemy->x = enemy->x + dx / d * spd * dt;
-        enemy->y = enemy->y + dy / d * spd * dt;
+    if (spd > 0 && ml > 0.001) {
+        enemy->x = enemy->x + mvx * spd * dt;
+        enemy->y = enemy->y + mvy * spd * dt;
         if (enemy->x < enemy_half()) {
             enemy->x = enemy_half();
         }
@@ -463,6 +611,7 @@ static void boss_tick(void) {
     if (finished != 0) {
         return;
     }
+    boss_tick_burst();
     boss_tick_ability();
     tick_enemy_gift();
     if (finished != 0) {
