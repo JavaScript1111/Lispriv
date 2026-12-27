@@ -166,13 +166,23 @@ static int pc_read_chunked(int fd, int (*sink)(void *, const char *, size_t), vo
     }
 }
 
+static int pc_hdr_clean(const char *s) {
+    if (!s)
+        return 1;
+    for (; *s; s++) {
+        if (*s == '\r' || *s == '\n')
+            return 0;
+    }
+    return 1;
+}
+
 static int pc_http_request(const char *method, PcUrl *u, const char *body, char *out, size_t cap, const char *header,
                            const char *value, const char *override_method, char *etag, size_t etag_cap) {
     int fd, code = 0;
     char req[8192];
     char hdrs[4096];
     long content_length = -1;
-    int chunked = 0, off;
+    int chunked = 0, off, w;
     size_t body_len = body && *body ? strlen(body) : 0;
     PcOutBuf sinkbuf;
 
@@ -180,21 +190,41 @@ static int pc_http_request(const char *method, PcUrl *u, const char *body, char 
         out[0] = '\0';
     if (etag && etag_cap)
         etag[0] = '\0';
+    if (!pc_hdr_clean(method) || !pc_hdr_clean(u->path) || !pc_hdr_clean(u->host) ||
+        !pc_hdr_clean(header) || !pc_hdr_clean(value) || !pc_hdr_clean(override_method))
+        return 0;
     fd = pc_sock_connect(u);
     if (fd < 0)
         return 0;
     off = snprintf(req, sizeof(req),
                    "%s %s HTTP/1.1\r\nHost: %s\r\nConnection: close\r\nContent-Type: application/json\r\n", method,
                    u->path, u->host);
-    if (header && value && *header)
-        off += snprintf(req + off, sizeof(req) - (size_t)off, "%s: %s\r\n", header, value);
-    if (override_method)
-        off += snprintf(req + off, sizeof(req) - (size_t)off, "X-HTTP-Method-Override: %s\r\n", override_method);
-    off += snprintf(req + off, sizeof(req) - (size_t)off, "Content-Length: %u\r\n\r\n", (unsigned)body_len);
     if (off <= 0 || (size_t)off >= sizeof(req)) {
         ds_log_err("http: request too long for %s%s", u->host, u->path);
         goto done;
     }
+    if (header && value && *header) {
+        w = snprintf(req + off, sizeof(req) - (size_t)off, "%s: %s\r\n", header, value);
+        if (w < 0 || (size_t)w >= sizeof(req) - (size_t)off) {
+            ds_log_err("http: request header too long for %s%s", u->host, u->path);
+            goto done;
+        }
+        off += w;
+    }
+    if (override_method) {
+        w = snprintf(req + off, sizeof(req) - (size_t)off, "X-HTTP-Method-Override: %s\r\n", override_method);
+        if (w < 0 || (size_t)w >= sizeof(req) - (size_t)off) {
+            ds_log_err("http: request override too long for %s%s", u->host, u->path);
+            goto done;
+        }
+        off += w;
+    }
+    w = snprintf(req + off, sizeof(req) - (size_t)off, "Content-Length: %u\r\n\r\n", (unsigned)body_len);
+    if (w < 0 || (size_t)w >= sizeof(req) - (size_t)off) {
+        ds_log_err("http: request too long for %s%s", u->host, u->path);
+        goto done;
+    }
+    off += w;
     if (!pc_send_all(fd, req, (size_t)off)) {
         ds_log_err("http: send failed for %s%s", u->host, u->path);
         goto done;

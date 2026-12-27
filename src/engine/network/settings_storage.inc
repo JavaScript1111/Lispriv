@@ -129,30 +129,39 @@ static void pin2_vault_upsert_locked(const char *nick, int hash, int cleared, co
 static void pin2_vault_write_file_locked(char *out_buf, size_t out_cap, int *has_entries) {
     size_t off = 0;
     int ver = st.pin2_file_version > PIN2_FORMAT_VERSION ? st.pin2_file_version : PIN2_FORMAT_VERSION;
-    int i, count = 0;
+    int i, count = 0, w;
     if (!out_buf || out_cap == 0)
         return;
     out_buf[0] = 0;
-    off += (size_t)snprintf(out_buf + off, out_cap - off, "version %d\n", ver);
+    w = snprintf(out_buf + off, out_cap - off, "version %d\n", ver);
+    if (w < 0 || (size_t)w >= out_cap - off)
+        return;
+    off += (size_t)w;
     for (i = 0; i < st.pin2_vault_n && off + 80 < out_cap; i++) {
         const Pin2VaultEntry *e = &st.pin2_vault[i];
         if (!e->nick_lower[0])
             continue;
         count++;
         if (e->extra[0]) {
-            off += (size_t)snprintf(out_buf + off, out_cap - off, "account %s %s %d %d %s\n",
-                                    e->nick_lower, e->nick_exact[0] ? e->nick_exact : e->nick_lower,
-                                    e->hash, e->cleared, e->extra);
+            w = snprintf(out_buf + off, out_cap - off, "account %s %s %d %d %s\n",
+                         e->nick_lower, e->nick_exact[0] ? e->nick_exact : e->nick_lower,
+                         e->hash, e->cleared, e->extra);
         } else {
-            off += (size_t)snprintf(out_buf + off, out_cap - off, "account %s %s %d %d\n",
-                                    e->nick_lower, e->nick_exact[0] ? e->nick_exact : e->nick_lower,
-                                    e->hash, e->cleared);
+            w = snprintf(out_buf + off, out_cap - off, "account %s %s %d %d\n",
+                         e->nick_lower, e->nick_exact[0] ? e->nick_exact : e->nick_lower,
+                         e->hash, e->cleared);
         }
+        if (w < 0 || (size_t)w >= out_cap - off)
+            break;
+        off += (size_t)w;
     }
     for (i = 0; i < st.pin2_future_line_n && off + 132 < out_cap; i++) {
         if (st.pin2_future_lines[i][0]) {
             count++;
-            off += (size_t)snprintf(out_buf + off, out_cap - off, "%s\n", st.pin2_future_lines[i]);
+            w = snprintf(out_buf + off, out_cap - off, "%s\n", st.pin2_future_lines[i]);
+            if (w < 0 || (size_t)w >= out_cap - off)
+                break;
+            off += (size_t)w;
         }
     }
     if (has_entries)

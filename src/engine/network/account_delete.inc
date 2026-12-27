@@ -150,6 +150,7 @@ void net_delete_account(const char *password) {
         ds_thread_detach(t);
         return;
     }
+    memset(s_acct_del_pass, 0, sizeof(s_acct_del_pass));
     s_acct_del_status = 3;
 }
 

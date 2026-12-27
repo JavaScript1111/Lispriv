@@ -22,14 +22,16 @@ static unsigned int zip_u32(const unsigned char *p) {
 static int zip_find(const unsigned char *zip, int zip_len, const char *name, int *method, int *csize, int *usize,
                     int *out_lho) {
     const unsigned char *cd = 0;
-    int cd_len = 0, i, name_len, p;
-    if (!zip || zip_len < 22)
+    unsigned int cd_len = 0, p;
+    int i;
+    size_t name_len;
+    if (!zip || !name || zip_len < 22)
         return 0;
     for (i = zip_len - 22; i >= 0; i--) {
         if (zip_u32(zip + i) == 0x06054b50u) {
-            cd_len = (int)zip_u32(zip + i + 12);
-            p = (int)zip_u32(zip + i + 16);
-            if (p >= 0 && cd_len >= 0 && p + cd_len <= zip_len) {
+            cd_len = zip_u32(zip + i + 12);
+            p = zip_u32(zip + i + 16);
+            if (p <= (unsigned int)zip_len && cd_len <= (unsigned int)zip_len - p) {
                 cd = zip + p;
                 break;
             }
@@ -37,34 +39,36 @@ static int zip_find(const unsigned char *zip, int zip_len, const char *name, int
     }
     if (!cd)
         return 0;
-    name_len = (int)strlen(name);
+    name_len = strlen(name);
     p = 0;
-    while (p + 46 <= cd_len) {
-        int nl, el, cl, lho_off, m, cs, us;
+    while (cd_len - p >= 46) {
+        unsigned int nl, el, cl, lho_off, m, cs, us;
         if (zip_u32(cd + p) != 0x02014b50u)
             return 0;
         nl = zip_u16(cd + p + 28);
         el = zip_u16(cd + p + 30);
         cl = zip_u16(cd + p + 32);
         m = zip_u16(cd + p + 10);
-        cs = (int)zip_u32(cd + p + 20);
-        us = (int)zip_u32(cd + p + 24);
-        lho_off = (int)zip_u32(cd + p + 42);
-        if (nl == name_len && p + 46 + nl <= cd_len && memcmp(cd + p + 46, name, (size_t)nl) == 0) {
+        cs = zip_u32(cd + p + 20);
+        us = zip_u32(cd + p + 24);
+        lho_off = zip_u32(cd + p + 42);
+        if (nl == name_len && cd_len - p - 46 >= nl && memcmp(cd + p + 46, name, nl) == 0) {
             if (m != 0 && m != 8)
                 return 0;
-            if (cs < 0 || us < 0 || lho_off < 0 || lho_off + 30 > zip_len)
+            if (cs > (unsigned int)zip_len || us > 0x7FFFFFFFu || lho_off > (unsigned int)zip_len - 30)
                 return 0;
             if (method)
-                *method = m;
+                *method = (int)m;
             if (csize)
-                *csize = cs;
+                *csize = (int)cs;
             if (usize)
-                *usize = us;
+                *usize = (int)us;
             if (out_lho)
-                *out_lho = lho_off;
+                *out_lho = (int)lho_off;
             return 1;
         }
+        if (cd_len - p - 46 < nl + el + cl)
+            return 0;
         p += 46 + nl + el + cl;
     }
     return 0;
@@ -72,20 +76,26 @@ static int zip_find(const unsigned char *zip, int zip_len, const char *name, int
 
 /* Extract one entry into `out`. Returns the byte count, or -1. */
 static int zip_extract(const unsigned char *zip, int zip_len, const char *name, unsigned char *out, int cap) {
-    int method = 0, csize = 0, usize = 0, lho = 0, nl, el, start;
+    int method = 0, csize = 0, usize = 0, lho = 0;
+    unsigned int nl, el, start;
+    if (!zip || !name || !out || zip_len < 22 || cap < 0)
+        return -1;
     if (!zip_find(zip, zip_len, name, &method, &csize, &usize, &lho))
         return -1;
-    if (usize > cap)
+    if (usize < 0 || usize > cap || csize < 0 || lho < 0 || (unsigned int)lho > (unsigned int)zip_len - 30)
         return -1;
     nl = zip_u16(zip + lho + 26);
     el = zip_u16(zip + lho + 28);
-    start = lho + 30 + nl + el;
-    if (start < 0 || start + csize > zip_len)
+    if ((unsigned int)zip_len - (unsigned int)lho - 30 < nl + el)
+        return -1;
+    start = (unsigned int)lho + 30 + nl + el;
+    if ((unsigned int)csize > (unsigned int)zip_len - start)
         return -1;
     if (method == 0) {
         if (csize != usize)
             return -1;
-        memcpy(out, zip + start, (size_t)usize);
+        if (usize > 0)
+            memcpy(out, zip + start, (size_t)usize);
         return usize;
     }
     return zip_inflate(zip + start, csize, out, cap);
@@ -94,14 +104,15 @@ static int zip_extract(const unsigned char *zip, int zip_len, const char *name, 
 /* Copy entry names (newline separated) into `dst`. Returns the number of names. */
 static int zip_list(const unsigned char *zip, int zip_len, char *dst, int cap) {
     const unsigned char *cd = 0;
-    int cd_len = 0, i, p, n = 0, used = 0;
-    if (!zip || zip_len < 22)
+    unsigned int cd_len = 0, p;
+    int i, n = 0, used = 0;
+    if (!zip || !dst || zip_len < 22 || cap <= 0)
         return 0;
     for (i = zip_len - 22; i >= 0; i--) {
         if (zip_u32(zip + i) == 0x06054b50u) {
-            cd_len = (int)zip_u32(zip + i + 12);
-            p = (int)zip_u32(zip + i + 16);
-            if (p >= 0 && cd_len >= 0 && p + cd_len <= zip_len) {
+            cd_len = zip_u32(zip + i + 12);
+            p = zip_u32(zip + i + 16);
+            if (p <= (unsigned int)zip_len && cd_len <= (unsigned int)zip_len - p) {
                 cd = zip + p;
                 break;
             }
@@ -110,21 +121,33 @@ static int zip_list(const unsigned char *zip, int zip_len, char *dst, int cap) {
     if (!cd)
         return 0;
     p = 0;
-    while (p + 46 <= cd_len) {
-        int nl, el, cl, j;
+    while (cd_len - p >= 46) {
+        unsigned int nl, el, cl, j;
+        int bad = 0;
         if (zip_u32(cd + p) != 0x02014b50u)
             break;
         nl = zip_u16(cd + p + 28);
         el = zip_u16(cd + p + 30);
         cl = zip_u16(cd + p + 32);
-        if (nl <= 0 || nl >= ZIP_MAX_NAME || p + 46 + nl > cd_len)
+        if (nl == 0 || nl >= ZIP_MAX_NAME || cd_len - p - 46 < nl)
             break;
-        if (used + nl + 2 >= cap)
+        if (used + (int)nl + 2 >= cap)
             break;
-        for (j = 0; j < nl; j++)
-            dst[used++] = (char)cd[p + 46 + j];
-        dst[used++] = '\n';
-        n++;
+        for (j = 0; j < nl; j++) {
+            unsigned char c = cd[p + 46 + j];
+            if (c < 0x20 || c == 0x7F || c == '\\' || c == ':') {
+                bad = 1;
+                break;
+            }
+        }
+        if (!bad) {
+            for (j = 0; j < nl; j++)
+                dst[used++] = (char)cd[p + 46 + j];
+            dst[used++] = '\n';
+            n++;
+        }
+        if (cd_len - p - 46 < nl + el + cl)
+            break;
         p += 46 + nl + el + cl;
     }
     if (used < cap)

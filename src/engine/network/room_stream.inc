@@ -76,9 +76,18 @@ static void sse_dispatch_players_ctx(SseParser *sp, char *cache, size_t cache_ca
         }
     } else {
         /* Convert SSE slot path/data payload into an object patch. */
-        char patch[RESP];
+        char patch[RESP], eslot[64];
         const char *slot = path + 1;
-        int w = snprintf(patch, sizeof(patch), "{\"%s\":", slot);
+        size_t slen = strlen(slot), si;
+        if (slen == 0 || slen >= 32)
+            return;
+        for (si = 0; si < slen; si++) {
+            char c = slot[si];
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-'))
+                return;
+        }
+        json_escape(slot, eslot, sizeof(eslot));
+        int w = snprintf(patch, sizeof(patch), "{\"%s\":", eslot);
         size_t n = (size_t)(dend - data);
         if (w < 0 || (size_t)w + n + 2 >= sizeof(patch))
             return;

@@ -284,6 +284,8 @@ int net_fs_home(char *dst, size_t cap) {
 }
 #else
 #include <dirent.h>
+#include <fcntl.h>
+#include <limits.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -359,33 +361,52 @@ int net_packs_exists(const char *rel) {
 
 int net_packs_write(const char *rel, const void *data, int len) {
     char path[512];
-    FILE *f;
-    int wrote;
+    int fd;
+    size_t off = 0, total;
     if (len < 0 || !data)
         return 0;
     if (!packs_path(rel, path, sizeof(path), 1))
         return 0;
-    f = fopen(path, "wb");
-    if (!f)
+#ifdef O_NOFOLLOW
+    fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0644);
+#else
+    fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+#endif
+    if (fd < 0)
         return 0;
-    wrote = (int)fwrite(data, 1, (size_t)len, f);
-    fclose(f);
-    return wrote == len;
+    total = (size_t)len;
+    while (off < total) {
+        ssize_t n = write(fd, (const char *)data + off, total - off);
+        if (n <= 0) {
+            close(fd);
+            return 0;
+        }
+        off += (size_t)n;
+    }
+    return close(fd) == 0;
 }
 
 int net_packs_read(const char *rel, void *buf, int cap) {
     char path[512];
-    FILE *f;
-    int got;
+    int fd, got = 0;
     if (!buf || cap <= 0)
         return -1;
     if (!packs_path(rel, path, sizeof(path), 0))
         return -1;
-    f = fopen(path, "rb");
-    if (!f)
+#ifdef O_NOFOLLOW
+    fd = open(path, O_RDONLY | O_NOFOLLOW);
+#else
+    fd = open(path, O_RDONLY);
+#endif
+    if (fd < 0)
         return -1;
-    got = (int)fread(buf, 1, (size_t)cap, f);
-    fclose(f);
+    while (got < cap) {
+        ssize_t n = read(fd, (char *)buf + got, (size_t)(cap - got));
+        if (n <= 0)
+            break;
+        got += (int)n;
+    }
+    close(fd);
     return got;
 }
 
@@ -394,7 +415,7 @@ int net_packs_size(const char *rel) {
     struct stat st;
     if (!packs_path(rel, path, sizeof(path), 0))
         return -1;
-    if (stat(path, &st) != 0 || !S_ISREG(st.st_mode))
+    if (lstat(path, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0 || st.st_size > (off_t)INT_MAX)
         return -1;
     return (int)st.st_size;
 }
@@ -433,7 +454,7 @@ int net_packs_remove(const char *rel) {
     struct stat st;
     if (!packs_path(rel, path, sizeof(path), 0))
         return 0;
-    if (stat(path, &st) != 0)
+    if (lstat(path, &st) != 0)
         return 0;
     if (S_ISDIR(st.st_mode)) {
         DIR *d = opendir(path);
@@ -469,10 +490,13 @@ int net_fs_list(const char *dir, char *out, int cap) {
         struct stat st;
         int len = (int)strlen(e->d_name);
         int is_dir = 0;
+        int fn;
         if (e->d_name[0] == '.' || len <= 0)
             continue;
-        snprintf(full, sizeof(full), "%s/%s", dir, e->d_name);
-        if (stat(full, &st) == 0 && S_ISDIR(st.st_mode))
+        fn = snprintf(full, sizeof(full), "%s/%s", dir, e->d_name);
+        if (fn < 0 || (size_t)fn >= sizeof(full))
+            continue;
+        if (lstat(full, &st) == 0 && S_ISDIR(st.st_mode))
             is_dir = 1;
         if (used + len + 3 >= cap)
             break;

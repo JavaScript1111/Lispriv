@@ -32,7 +32,7 @@ static int pass_json_str(const char *json, char *out, size_t cap) {
 static int pass_legacy_match(const char *nick, const char *old_pass) {
     char url[URL], resp[512], got[64];
     int code;
-    if (!net.base[0] || !nick || !*nick)
+    if (!net.base[0] || !nick_valid(nick))
         return -1;
     snprintf(url, sizeof(url), "%s/users/%s/pass.json", net.base, nick);
     code = fb_http("GET", url, NULL, resp, sizeof(resp));
@@ -46,7 +46,7 @@ static int pass_legacy_match(const char *nick, const char *old_pass) {
 }
 
 static int pass_change_firebase(const char *nick, const char *old_pass, const char *new_pass) {
-    char url[FB_URL_MAX], body[512], resp[2048], epass[192], idt[FB_ID_MAX], rt[FB_REFRESH_MAX];
+    char url[FB_URL_MAX], body[1024], resp[2048], epass[192], jpass[384], jidt[FB_ID_MAX * 2], idt[FB_ID_MAX], rt[FB_REFRESH_MAX];
     int code, r, no_such = 0;
     r = fb_verify_current_pass_ex(nick, old_pass, &no_such);
     if (r == 1 && no_such) {
@@ -62,9 +62,13 @@ static int pass_change_firebase(const char *nick, const char *old_pass, const ch
     if (!idt[0])
         return 7;
     snprintf(epass, sizeof(epass), "%s%s", new_pass, net_pass_suffix());
-    fb_auth_endpoint(url, sizeof(url), "/v1/accounts:update");
-    snprintf(body, sizeof(body), "{\"idToken\":\"%s\",\"password\":\"%s\",\"returnSecureToken\":true}", idt, epass);
+    json_escape(epass, jpass, sizeof(jpass));
     memset(epass, 0, sizeof(epass));
+    json_escape(idt, jidt, sizeof(jidt));
+    fb_auth_endpoint(url, sizeof(url), "/v1/accounts:update");
+    snprintf(body, sizeof(body), "{\"idToken\":\"%s\",\"password\":\"%s\",\"returnSecureToken\":true}", jidt, jpass);
+    memset(jpass, 0, sizeof(jpass));
+    memset(jidt, 0, sizeof(jidt));
     code = http("POST", url, body, resp, sizeof(resp));
     memset(body, 0, sizeof(body));
     if (code == 0)
@@ -88,16 +92,23 @@ static int pass_change_firebase(const char *nick, const char *old_pass, const ch
 }
 
 static int pass_change_legacy(const char *nick, const char *old_pass, const char *new_pass) {
-    char url[URL], body[BODY];
-    int match = pass_legacy_match(nick, old_pass);
+    char url[URL], body[BODY], epass[128];
+    int match, code;
+    if (!nick_valid(nick))
+        return 3;
+    match = pass_legacy_match(nick, old_pass);
     if (match < 0)
         return 7;
     if (match == 0)
         return 4;
+    json_escape(new_pass ? new_pass : "", epass, sizeof(epass));
     snprintf(url, sizeof(url), "%s/users/%s.json", net.base, nick);
-    snprintf(body, sizeof(body), "{\"pass\":\"%s\"}", new_pass);
+    snprintf(body, sizeof(body), "{\"pass\":\"%s\"}", epass);
+    memset(epass, 0, sizeof(epass));
     net_seal_body(body, sizeof(body));
-    return fb_http("PATCH", url, body, NULL, 0) == 200 ? 2 : 3;
+    code = fb_http("PATCH", url, body, NULL, 0);
+    memset(body, 0, sizeof(body));
+    return code == 200 ? 2 : 3;
 }
 
 static void *pass_change_job(void *arg) {

@@ -10,19 +10,25 @@ static int fb_refresh_token_now(void) {
     snprintf(rt, sizeof(rt), "%s", fb.refresh_token);
     ds_mutex_unlock(fb.lock);
     if (rt[0]) {
+        char ert[FB_REFRESH_MAX * 2];
+        json_escape(rt, ert, sizeof(ert));
         fb_auth_endpoint(url, sizeof(url), "/v1/token");
-        snprintf(body, sizeof(body), "{\"grant_type\":\"refresh_token\",\"refresh_token\":\"%s\"}", rt);
+        snprintf(body, sizeof(body), "{\"grant_type\":\"refresh_token\",\"refresh_token\":\"%s\"}", ert);
+        memset(ert, 0, sizeof(ert));
         code = http("POST", url, body, resp, sizeof(resp));
+        memset(body, 0, sizeof(body));
         if (code == 200 && strstr(resp, "id_token")) {
             char idt[FB_ID_MAX], nrt[FB_REFRESH_MAX];
             strv(resp, "id_token", idt, sizeof(idt));
             strv(resp, "refresh_token", nrt, sizeof(nrt));
             if (idt[0]) {
                 fb_store_tokens(idt, nrt[0] ? nrt : rt, num(resp, "expires_in", 3600));
+                memset(rt, 0, sizeof(rt));
                 return 1;
             }
         }
     }
+    memset(rt, 0, sizeof(rt));
     /* Re-sign in using cached credentials if refresh token is missing or expired. */
     if (!rt[0] || code == 400 || code == 401) {
         lg_lock();
@@ -133,7 +139,7 @@ static int fb_err_is(const char *resp, const char *code_name) {
 
 /* Migrate account password from legacy suffix to NET_PASS_SECRET. */
 static void fb_update_password(const char *pass) {
-    char url[FB_URL_MAX], body[512], resp[2048], epass[192], idt[FB_ID_MAX], rt[FB_REFRESH_MAX];
+    char url[FB_URL_MAX], body[1024], resp[2048], epass[192], jpass[384], jidt[FB_ID_MAX * 2], idt[FB_ID_MAX], rt[FB_REFRESH_MAX];
     int code;
     if (!pass || !*pass || !fb_enabled())
         return;
@@ -141,9 +147,15 @@ static void fb_update_password(const char *pass) {
     if (!idt[0])
         return;
     snprintf(epass, sizeof(epass), "%s%s", pass, net_pass_suffix());
+    json_escape(epass, jpass, sizeof(jpass));
+    memset(epass, 0, sizeof(epass));
+    json_escape(idt, jidt, sizeof(jidt));
     fb_auth_endpoint(url, sizeof(url), "/v1/accounts:update");
-    snprintf(body, sizeof(body), "{\"idToken\":\"%s\",\"password\":\"%s\",\"returnSecureToken\":true}", idt, epass);
+    snprintf(body, sizeof(body), "{\"idToken\":\"%s\",\"password\":\"%s\",\"returnSecureToken\":true}", jidt, jpass);
+    memset(jpass, 0, sizeof(jpass));
+    memset(jidt, 0, sizeof(jidt));
     code = http("POST", url, body, resp, sizeof(resp));
+    memset(body, 0, sizeof(body));
     if (code != 200) {
         if (net_log_ok())
             LOGERR("firebase auth: password update HTTP %d %.160s", code, resp);
@@ -160,13 +172,17 @@ static void fb_update_password(const char *pass) {
 
 /* Attempt Firebase sign-in: 0 success, 1 invalid credentials, 2 network/server error. */
 static int fb_try_sign_in(const char *email, const char *epass, int *no_such_account) {
-    char url[FB_URL_MAX], body[512], resp[2048], idt[FB_ID_MAX], rt[FB_REFRESH_MAX];
+    char url[FB_URL_MAX], body[768], resp[2048], jemail[192], jpass[384], idt[FB_ID_MAX], rt[FB_REFRESH_MAX];
     int code;
     if (no_such_account)
         *no_such_account = 0;
+    json_escape(email ? email : "", jemail, sizeof(jemail));
+    json_escape(epass ? epass : "", jpass, sizeof(jpass));
     fb_auth_endpoint(url, sizeof(url), "/v1/accounts:signInWithPassword");
-    snprintf(body, sizeof(body), "{\"email\":\"%s\",\"password\":\"%s\",\"returnSecureToken\":true}", email, epass);
+    snprintf(body, sizeof(body), "{\"email\":\"%s\",\"password\":\"%s\",\"returnSecureToken\":true}", jemail, jpass);
+    memset(jpass, 0, sizeof(jpass));
     code = http("POST", url, body, resp, sizeof(resp));
+    memset(body, 0, sizeof(body));
     idt[0] = 0;
     rt[0] = 0;
     if (code == 200)
@@ -216,8 +232,8 @@ static int fb_verify_current_pass(const char *nick, const char *pass) {
 }
 
 static int fb_sign_in(const char *nick, const char *pass, int *registered) {
-    char url[FB_URL_MAX], body[512], resp[2048];
-    char email[96], epass[192], idt[FB_ID_MAX], rt[FB_REFRESH_MAX];
+    char url[FB_URL_MAX], body[768], resp[2048];
+    char email[96], jemail[192], epass[192], jpass[384], idt[FB_ID_MAX], rt[FB_REFRESH_MAX];
     int code, state, no_such_account = 0;
     if (registered)
         *registered = 0;
@@ -229,8 +245,13 @@ static int fb_sign_in(const char *nick, const char *pass, int *registered) {
     fb_email_of(nick, email, sizeof(email));
     fb_auth_endpoint(url, sizeof(url), "/v1/accounts:signUp");
     snprintf(epass, sizeof(epass), "%s%s", pass, net_pass_suffix());
-    snprintf(body, sizeof(body), "{\"email\":\"%s\",\"password\":\"%s\",\"returnSecureToken\":true}", email, epass);
+    json_escape(email, jemail, sizeof(jemail));
+    json_escape(epass, jpass, sizeof(jpass));
+    memset(epass, 0, sizeof(epass));
+    snprintf(body, sizeof(body), "{\"email\":\"%s\",\"password\":\"%s\",\"returnSecureToken\":true}", jemail, jpass);
+    memset(jpass, 0, sizeof(jpass));
     code = http("POST", url, body, resp, sizeof(resp));
+    memset(body, 0, sizeof(body));
     idt[0] = 0;
     rt[0] = 0;
     if (code == 200)
@@ -265,8 +286,9 @@ static int put_default_user(const char *req_url, const char *nick, const char *p
              "\"codecracker_level\":0,\"codecracker_levels\":0,\"izum_level\":0,\"izum_levels\":0,"
              "\"bp\":0,\"azum_skin\":0,\"wheel_spins\":0,\"wheel_wins\":0,"
              "\"rank0\":0,\"rank1\":0,\"rank2\":0,\"rank3\":0,\"rank4\":0,\"rank6\":0,\"rank7\":0,"
-             "\"ach_flags\":0,\"ach_revives\":0%s%s}",
-             enick, fb_enabled() ? "" : ",\"pass\":\"", fb_enabled() ? "" : epass);
+             "\"ach_flags\":0,\"ach_revives\":0%s%s%s}",
+             enick, fb_enabled() ? "" : ",\"pass\":\"", fb_enabled() ? "" : epass, fb_enabled() ? "" : "\"");
+    memset(epass, 0, sizeof(epass));
     net_seal_body(body, sizeof(body));
     return fb_http("PUT", req_url, body, NULL, 0);
 }

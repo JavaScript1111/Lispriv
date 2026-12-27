@@ -253,14 +253,15 @@ static void *room_prep_job(void *arg) {
         } else if (code != 200 && code != 404) {
             room_prep_set(5);
         } else {
-            char body[BODY];
+            char body[BODY], eowner[LOGIN_NICK_MAX * 2 + 4];
             room_pass_hash(job->pass, ph, sizeof(ph));
             lg_lock();
             snprintf(owner, sizeof(owner), "%s", lg.session_nick);
             lg_unlock();
             if (!owner[0])
                 snprintf(owner, sizeof(owner), "%s", "player");
-            snprintf(body, sizeof(body), "{\"owner\":\"%s\",\"ph\":\"%s\",\"w\":\"%s\"}", owner,
+            json_escape(owner, eowner, sizeof(eowner));
+            snprintf(body, sizeof(body), "{\"owner\":\"%s\",\"ph\":\"%s\",\"w\":\"%s\"}", eowner,
                      job->pass[0] ? ph : "", net_write_secret());
             code = fb_http("PUT", url, body, NULL, 0);
             if (code == 200) {
@@ -284,6 +285,7 @@ static void *room_prep_job(void *arg) {
             room_prep_set(5);
         }
     }
+    memset(job->pass, 0, sizeof(job->pass));
     free(job);
     return NULL;
 }
