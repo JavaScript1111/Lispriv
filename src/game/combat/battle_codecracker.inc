@@ -46,8 +46,14 @@ static double codecracker_of_slot(double slot) {
     return arr_get(remotes, slot * remote_fields + 10) == CLASS_CODECRACKER;
 }
 
+/* Keep touch reach wider than separate_fighters()'s 24 px visual buffer
+ * so Overclock contact damage can actually land in solo, online, and bosses. */
+static double codecracker_touch_reach(double other_half) {
+    return fmax(player->size * 2, player_half() + other_half + 36);
+}
+
 static double codecracker_touching(double x, double y) {
-    return dist(player->x, player->y, x, y) < player->size * 2;
+    return dist(player->x, player->y, x, y) < codecracker_touch_reach(player_half());
 }
 
 static void codecracker_heal(void) {
@@ -73,7 +79,8 @@ static void codecracker_tick_solo(void) {
     if (codecracker_super_active() == 0 || finished != 0 || enemy->hp <= 0) {
         return;
     }
-    if (codecracker_touch_cd_left > 0 || codecracker_touching(enemy->x, enemy->y) == 0) {
+    if (codecracker_touch_cd_left > 0 ||
+        dist(player->x, player->y, enemy->x, enemy->y) >= codecracker_touch_reach(enemy_half())) {
         return;
     }
     codecracker_touch_cd_left = codecracker_touch_cd;
@@ -110,7 +117,7 @@ static void enemy_codecracker_tick(void) {
     if (finished != 0 || player->hp <= 0 || revive_prot > 0 || enemy_codecracker_touch_cd > 0) {
         return;
     }
-    if (dist(enemy->x, enemy->y, player->x, player->y) >= enemy->size + player->size) {
+    if (dist(enemy->x, enemy->y, player->x, player->y) >= codecracker_touch_reach(enemy_half())) {
         return;
     }
     enemy_codecracker_touch_cd = enemy_codecracker_touch_interval;

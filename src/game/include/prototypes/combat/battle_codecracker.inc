@@ -1,6 +1,7 @@
 static void codecracker_refresh(void);
 static double codecracker_on(void);
 static double codecracker_of_slot(double slot);
+static double codecracker_touch_reach(double other_half);
 static double codecracker_touching(double x, double y);
 static void codecracker_heal(void);
 static double codecracker_super_active(void);

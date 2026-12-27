@@ -135,7 +135,7 @@ static void boss_setup_level(void) {
     boss_ability_kind = boss_ability_kind_of(boss_level);
     boss_display_name = boss_name_of(boss_level);
     /* Grounds 1 "Brute": the tutorial boss. Plain aimed shots and a simple
-     * chase; enraged he opens a three-shot spread for the first time. */
+     * chase; stays single-shot even when enraged. */
     boss_hp = 100;
     boss_speed = 55;
     boss_scale = 2.3;
@@ -176,7 +176,21 @@ static void boss_setup_level(void) {
     boss_laser_core = 0xFFFF8080;
     boss_proj_glow = 0x55FF2020;
     boss_proj_core = 0xFFFF6060;
-    if (boss_level == 2) {
+    if (boss_level <= 1) {
+        /* Brute is the introductory boss: keep him approachable and single-shot
+         * even when enraged instead of fanning three projectiles. */
+        boss_hp = 70;
+        boss_speed = 42;
+        boss_shot_interval = 2.6;
+        boss_enrage_interval = 2.2;
+        boss_projectile_speed = 250;
+        boss_laser_damage = 1;
+        boss_laser_life = 2.2;
+        boss_enrage_laser_life = 2.6;
+        boss_enrage_damage_mult = 1.0;
+        boss_fire_mode_enraged = BOSS_FIRE_SINGLE;
+        boss_volley_n_enraged = 1;
+    } else if (boss_level == 2) {
         /* Ded Moroz, the sniper: fragile, keeps his distance and aims at a
          * fresh position (0.9s of history), so standing where he aimed last
          * second is no longer safe. Snow bombs stay his signature. */

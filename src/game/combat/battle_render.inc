@@ -271,6 +271,10 @@ static void award_battle_result(double result) {
         ds_log("lose: no cups taken away, a cheat was used in this battle");
         return;
     }
+    if (game_state == ST_BOSS && boss_level == 1) {
+        ds_log("lose: Brute boss battle, cups unchanged");
+        return;
+    }
     if (online == 1) {
         ds_log("lose: online battle, cups unchanged");
         return;

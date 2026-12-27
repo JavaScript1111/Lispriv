@@ -169,9 +169,10 @@ static void draw_impact_particles(void) {
     }
 }
 
-/* Three ordinary punches, independent of buffs, is an approximate critical HP. */
+/* Three ordinary punches, capped at 30% of max HP so fragile classes like
+ * Azum (10 HP) do not trigger a red screen near full health. */
 static double player_critical_hp(void) {
-    return player && player->max_hp > 0 ? fmin(player->max_hp, 3 * punch_damage) : 0;
+    return player && player->max_hp > 0 ? fmin(player->max_hp * 0.3, 3 * punch_damage) : 0;
 }
 static double player_low_hp_amount(void) {
     if (game_state != ST_SOLO && game_state != ST_ONLINE && game_state != ST_BOSS) return 0;

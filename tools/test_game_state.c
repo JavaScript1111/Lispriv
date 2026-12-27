@@ -12117,15 +12117,43 @@ int main(void) {
         assert(t_dir == 1 && t_target == ST_BOSS && boss_level == 1);
         finish_transition();
         assert(game_state == ST_BOSS && boss_is_active() == 1);
-        assert(boss_hp >= 100 && fabs(enemy->hp - boss_hp) < 1e-9);
-        assert(fabs(boss_shot_interval - 2.2) < 1e-9 && fabs(boss_aim_delay - 2.0) < 1e-9 && boss_max_lasers == 8);
-        /* Grounds 1 is the plain brute: shared kit only, aimed single shots,
-         * plain chase; his enraged phase opens the first spread volley. */
+        assert(boss_hp == 70 && fabs(enemy->hp - boss_hp) < 1e-9);
+        assert(fabs(boss_shot_interval - 2.6) < 1e-9 && fabs(boss_aim_delay - 2.0) < 1e-9 && boss_max_lasers == 8);
+        /* Grounds 1 is the plain brute: shared kit only, aimed single shots
+         * even when enraged, plain chase, and reduced damage. */
         assert(boss_ability_kind == BOSS_ABILITY_NONE && enemy_class == CLASS_ORDINARY);
         assert(strcmp(boss_idle_tex, BOSS_TEX) == 0 && strcmp(boss_punch_tex, BOSS_PUNCH_TEX) == 0);
-        assert(boss_fire_mode == BOSS_FIRE_SINGLE && boss_fire_mode_enraged == BOSS_FIRE_SPREAD);
-        assert(boss_move_mode == BOSS_MOVE_CHASE && boss_volley_n_enraged == 3);
+        assert(boss_fire_mode == BOSS_FIRE_SINGLE && boss_fire_mode_enraged == BOSS_FIRE_SINGLE);
+        assert(boss_move_mode == BOSS_MOVE_CHASE && boss_volley_n_enraged == 1);
+        assert(boss_laser_damage == 1 && fabs(boss_enrage_damage_mult - 1.0) < 1e-9);
         assert(strcmp(boss_name_of(1), "Громила") == 0 && strcmp(boss_display_name, "Громила") == 0);
+        /* CodeCracker Overclock must reach across separate_fighters()'s 24 px gap. */
+        assert(codecracker_touch_reach(enemy_half()) > player_half() + enemy_half() + 24);
+        /* Losing to Brute does not deduct cups. */
+        {
+            double saved_cups = cups;
+            double saved_awarded = cups_awarded;
+            cups = 50;
+            cups_awarded = 0;
+            award_battle_result(0);
+            assert(fabs(cups - 50) < 1e-9);
+            cups = saved_cups;
+            cups_awarded = saved_awarded;
+        }
+        /* Azum (10 HP) must not get a red low-HP screen at full or 60% HP. */
+        {
+            double saved_max = player->max_hp;
+            double saved_hp = player->hp;
+            player->max_hp = azum_hp;
+            player->hp = azum_hp;
+            assert(fabs(player_low_hp_amount()) < 1e-9);
+            player->hp = azum_hp * 0.6;
+            assert(fabs(player_low_hp_amount()) < 1e-9);
+            player->hp = azum_hp * 0.3;
+            assert(fabs(player_low_hp_amount() - 1.0) < 1e-9);
+            player->max_hp = saved_max;
+            player->hp = saved_hp;
+        }
 
         /* The battle back button returns to the levels screen and restores
          * the ordinary enemy scale for the next solo battle. */
@@ -12554,8 +12582,7 @@ int main(void) {
         }
         boss_cleanup();
 
-        /* Enrage swaps the pattern: the Brute's single shots become a
-         * three-shot spread once he drops under half HP. */
+        /* Brute stays single-shot even after dropping under half HP. */
         boss_level = 1;
         boss_init();
         boss_clear();
@@ -12577,7 +12604,7 @@ int main(void) {
                 }
                 j = j + 1;
             }
-            assert(active == 3);
+            assert(active == 1);
         }
         boss_cleanup();
 
