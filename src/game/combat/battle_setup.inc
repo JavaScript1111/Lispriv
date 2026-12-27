@@ -1,4 +1,9 @@
 static void reset_battle(void) {
+    impact_reset();
+    if (player_class == CLASS_RUBY && ruby_allowed() != 1) {
+        player_class = CLASS_ORDINARY;
+        sync_selected_class();
+    }
     /* "Damage x5" is a temporary CCP test switch, not a combat loadout.
      * Leaving it armed after a prior admin-panel experiment turned a normal
      * 1.5-damage punch into 7.5 (capped at 5), which is close to half of a
@@ -48,7 +53,13 @@ static void reset_battle(void) {
     enemy->react = 0;
     enemy->speed_var = 1;
     enemy->aim_err = 0;
-    enemy->hesit = 0;
+    enemy->plan = 0;
+    enemy->plan_time = 0;
+    enemy->attack_pressure = 0;
+    enemy->player_attack_seen = 0;
+    enemy->player_attack_age = 0;
+    enemy->dodge_x = 0;
+    enemy->dodge_y = 0;
     enemy_reset_class_state();
     finished = 0;
     finish_t = 0;
@@ -110,6 +121,8 @@ static void reset_battle(void) {
     dash_cd = 0;
     dash_travel = 0;
     enemy_dash_travel = 0;
+    dodge_left_cd = 0; dodge_right_cd = 0; dodge_invuln = 0;
+    dodge_slider_id = -1; dodge_slider_start = dodge_slider_offset = 0; dodge_slider_fired = 0;
     quick_dash_t = 0;
     quick_dash_dx = 1;
     quick_dash_dy = 0;
@@ -207,18 +220,19 @@ static void reset_battle(void) {
         arr_push(codecracker_touch_cds, 0);
         cci = cci + 1;
     }
-    joy.x = 130;
-    joy.y = screen_h - 150;
+    /* Keep the stick away from the left dodge on narrow landscapes. */
+    joy.x = screen_w < 700 ? 70 : 130;
+    joy.y = screen_h - (screen_w < 700 ? 65 : 150);
     joy.r = 70;
-    /* Punch and dash stay 60 px; both class supers are 51 px (15% smaller)
-     * and form the top row of a clear four-button grid. */
+    /* Keep dodge buttons level with and left of punch and reserve a gap
+     * between the upper abilities for the seasonal snowball. */
     atk_x = screen_w - 132;
     atk_y = screen_h - 138;
     blk_x = screen_w - 270;
     blk_y = screen_h - 138;
-    atk2_x = screen_w - 132;
+    atk2_x = screen_w - 76;
     atk2_y = screen_h - 270;
-    atk3_x = screen_w - 248;
+    atk3_x = screen_w - 324;
     atk3_y = screen_h - 270;
     drop_joy();
     arr_clear(remotes);

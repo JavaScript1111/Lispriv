@@ -54,6 +54,10 @@ double atk2_y;
 double atk3_x;
 double atk3_y;
 double joy_id;
+/* Run uses a separate finger from the movement joystick. */
+double dodge_left_cd, dodge_right_cd, dodge_invuln;
+double dodge_slider_id, dodge_slider_start, dodge_slider_offset;
+int dodge_slider_fired;
 double blk_x;
 double blk_y;
 double blk_id;
@@ -136,6 +140,8 @@ double dash_travel;
 double enemy_dash_travel;
 /* Player's short universal dash and its follow-up movement boost. */
 double quick_dash_t;
+double santa_back_active, santa_back_hit;
+double enemy_santa_back_active, enemy_santa_back_hit;
 double quick_dash_dx;
 double quick_dash_dy;
 double quick_dash_cd;

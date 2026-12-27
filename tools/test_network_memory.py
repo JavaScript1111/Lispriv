@@ -19,6 +19,13 @@ int __android_log_print(int prio, const char *tag, const char *fmt, ...) {
     (void)prio; (void)tag; (void)fmt; return 0;
 }
 void ds_console_log(int error, const char *fmt, ...) { (void)error; (void)fmt; }
+static void check_rate(void) {
+    net_rate_next = 0;
+    for (int i = 0; i < NET_RATE_BURST; ++i) assert(net_rate_reserve(100000) == 0);
+    assert(net_rate_reserve(100000) == NET_RATE_INTERVAL_MS);
+    assert(net_rate_reserve(100000) == 2 * NET_RATE_INTERVAL_MS);
+    assert(net_rate_reserve(200000) == 0); /* budget refills after idle */
+}
 static void check_strings(void) {
     char *tiny = malloc(1);
     assert(tiny);
@@ -315,9 +322,23 @@ static void check_stream(void) {
     assert(fabs(net.players[0].x - 0.75) < 1e-9);
     net.run = 0;
 }
+static void check_room_diagnostics(void) {
+    Actor a = {0}, b = {0};
+    a.x = 0.5; b.x = 0.50000001;
+    assert(actor_same(&a, &b));
+    b.x = 0.501; assert(!actor_same(&a, &b));
+    b = a; b.punch = 1; assert(!actor_same(&a, &b));
+    net.status = NET_PLAYING; net.write_done_at = 0;
+    assert(net_write_latency_ms() == -1);
+    net.write_ms = 123; net.write_done_at = now_ms();
+    assert(net_write_latency_ms() == 123);
+    net.write_done_at = now_ms() - 9000; assert(net_write_latency_ms() == -1);
+    net.status = NET_OFFLINE; net.write_done_at = now_ms(); assert(net_write_latency_ms() == -1);
+}
 int main(int argc, char **argv) {
     assert(argc == 2);
-    if (!strcmp(argv[1], "strings")) check_strings();
+    if (!strcmp(argv[1], "roomdiag")) check_room_diagnostics();
+    else if (!strcmp(argv[1], "strings")) check_strings();
     else if (!strcmp(argv[1], "leaderboard")) check_leaderboard();
     else if (!strcmp(argv[1], "numbers")) check_numbers();
     else if (!strcmp(argv[1], "profile")) check_profile();
@@ -332,6 +353,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[1], "gifts")) check_gifts();
     else if (!strcmp(argv[1], "unescape")) check_unescape();
     else if (!strcmp(argv[1], "brokenchat")) check_broken_chat();
+    else if (!strcmp(argv[1], "rate")) check_rate();
     else return 2;
     printf("network memory: %s OK\n", argv[1]);
     return 0;
@@ -359,8 +381,8 @@ def main():
             str(temp / "test.c"), "-lm", "-lpthread", "-o", str(binary),
         ], check=True)
         failed = False
-        for name in ("strings", "leaderboard", "numbers", "profile", "expiry", "progress", "truncation",
-                     "fuzz", "merge", "stream", "passwd", "bpx", "gifts", "unescape", "brokenchat"):
+        for name in ("roomdiag", "strings", "leaderboard", "numbers", "profile", "expiry", "progress", "truncation",
+                     "fuzz", "merge", "stream", "passwd", "bpx", "gifts", "unescape", "brokenchat", "rate"):
             try:
                 result = subprocess.run([str(binary), name], cwd=temp, capture_output=True, text=True, timeout=5)
                 print(result.stdout, end="")

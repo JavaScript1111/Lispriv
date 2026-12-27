@@ -108,6 +108,8 @@ static int chat_keep = 20;
 static struct {
     DSThread thread, rthread, sthread;
     long long stream_live_at;
+    long long write_done_at;
+    double write_ms;
     int stream_active;
     DSMutex lock;
     JavaVM *vm;
@@ -216,7 +218,7 @@ static Progress pg = {.lock = DS_MUTEX_INIT};
 #define BP_MAX 12
 #define SKIN_MAX 3
 
-#define SKIN_FLAGS_MAX 2047
+#define SKIN_FLAGS_MAX 4095
 
 static int skin_of_class_flags(int flags, int cls) {
     if (cls == 1) return ((flags >> 10) & 1) ? 3 : (((flags >> 8) & 1) ? 2 : (flags & 1));
@@ -224,7 +226,8 @@ static int skin_of_class_flags(int flags, int cls) {
     if (cls == 4) return (flags >> 2) & 1;
     if (cls == 2) return (flags >> 6) & 1;
     if (cls == 0) return ((flags >> 9) & 1) ? 2 : ((flags >> 5) & 1);
-    if (cls == 6 || cls == 7) return 0;
+    if (cls == 6) return (flags >> 11) & 1;
+    if (cls == 7) return 0;
     return flags & 1;
 }
 #define SKIN_OF_CLASS(flags, cls) skin_of_class_flags((flags), (cls))
@@ -309,6 +312,10 @@ static void progress_read(void);
 static void class_ranks_read(void);
 static void class_ranks_write_snapshot(const int ranks[8]);
 static void class_ranks_merge_cloud(const char *json);
+static void void_progress_read(int *owned, int *selected);
+static void ruby_progress_read(int *level, int *unlocked);
+static int ruby_progress_owner(const char *nick);
+static void strv(const char *json, const char *path, char *out, size_t cap);
 static void achievements_read(void);
 int codecracker_merge_local(int local_owned, int local_level, int local_unlocked);
 int izum_merge_local(int local_owned, int local_level, int local_unlocked);
@@ -330,6 +337,29 @@ static int http(const char *method, const char *url, const char *body, char *out
 static void *http_delete_job(void *arg);
 static void room_slot_delete_async(int slot);
 static void sleep_ms(int ms);
+
+/* Per-process outgoing request budget. This is client-side pacing, not a
+ * security boundary: server-side limits still require server enforcement.
+ * Slots are reserved under a separate lock; waiting never holds a game lock. */
+#define NET_RATE_INTERVAL_MS 17
+#define NET_RATE_BURST 12
+static DSMutex net_rate_lock = DS_MUTEX_INIT;
+static long long net_rate_next;
+static int net_rate_reserve(long long now) {
+    long long earliest = now - (NET_RATE_BURST - 1) * NET_RATE_INTERVAL_MS;
+    long long delay;
+    if (net_rate_next < earliest || net_rate_next == 0) net_rate_next = earliest;
+    delay = net_rate_next > now ? net_rate_next - now : 0;
+    net_rate_next += NET_RATE_INTERVAL_MS;
+    return delay > INT_MAX ? INT_MAX : (int)delay;
+}
+static void net_rate_wait(void) {
+    int delay;
+    ds_mutex_lock(net_rate_lock);
+    delay = net_rate_reserve(now_ms());
+    ds_mutex_unlock(net_rate_lock);
+    if (delay > 0) sleep_ms(delay);
+}
 
 #define PROGRESS_DIRTY_FILE "progress.dirty"
 static void cloud_dirty_set(int on) {

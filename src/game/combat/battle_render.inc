@@ -321,6 +321,9 @@ static void draw_player_shadow_layer(void) {
     double py = player->y + sin(pang) * sh;
     double alpha = death_fade_of(FLOOK_ME) * death_killer_fade_of(FLOOK_ME);
     death_collapse_pose(FLOOK_ME, &px, &py, &pang);
+    if (santa_back_active && quick_dash_t > 0)
+        pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
+    pang = fighter_loutka_draw_angle(FLOOK_ME, fighter_look_of(FLOOK_ME), pang);
     draw_fighter_shadow(px, py, pang, fighter_look_of(FLOOK_ME),
                         fighter_pose_of(FLOOK_ME, death_strike_pose(FLOOK_ME, player_visual_punching())), alpha);
 }
@@ -331,6 +334,9 @@ static void draw_player_hitbox_layer(void) {
     }
     if (aim_a > 0) {
         draw_punch_box(punch->x, punch->y, punch->dx, punch->dy, punch_reach, punch_width, aim_a);
+    }
+    if (ruby_push_t > 0 && player_class == CLASS_RUBY) {
+        draw_hit_circle(ruby_push_x, ruby_push_y, RUBY_PUSH_RADIUS, 1);
     }
 }
 
@@ -371,19 +377,24 @@ static void draw_player_body_layer(void) {
     double py = player->y + sin(pang) * sh;
     double alpha = death_fade_of(FLOOK_ME) * death_killer_fade_of(FLOOK_ME);
     death_collapse_pose(FLOOK_ME, &px, &py, &pang);
+    if (santa_back_active && quick_dash_t > 0)
+        pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
+    double draw_angle = fighter_loutka_draw_angle(FLOOK_ME, look, pang);
     if (look != LOOK_NONE && alpha >= 1) {
         draw_motion_ghosts(px, py, mb_dx, mb_dy, fighter_sprite_half(player_scale),
-                           fighter_sprite_scale(player_scale), look_tex(look, punching), sprite_a(pang));
+                           fighter_sprite_scale(player_scale), look_tex(look, punching), sprite_a(draw_angle));
     }
     if (((dash_active > 0 && dash_windup_t <= 0 && death_active() == 0) ||
          death_local_dash_trail_visible() == 1) && look != LOOK_NONE && alpha >= 1) {
         draw_dash_cube_trail(px, py, pang, look, punching, player_scale);
     }
-    draw_fighter_body_stretched(px, py, pang, look, punching, alpha, punch_visual_stretch());
-    double self_tint = codecracker_tint_local();
-    draw_fighter_tint(px, py, pang, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
+    draw_fighter_body_stretched(px, py, draw_angle, look, punching, alpha, punch_visual_stretch());
+    double self_tint = player_class == CLASS_RUBY ? (ruby_stone_t > 0 ? 0x70A0A0A0 : 0x70D82040) : codecracker_tint_local();
+    draw_fighter_tint(px, py, draw_angle, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
     draw_guard(player->x, player->y, player->angle, player_block * alpha, player_scale);
     draw_purple_guard(player->x, player->y, player_purple_guard_visible() * alpha, player_scale);
+    if (player_class == CLASS_RUBY && ruby_stone_t > 0)
+        ring(player->x, player->y, 38 * player_scale, 5, 0xCCAAAAAA);
 }
 
 static double enemy_pale_tint(void) {
@@ -424,6 +435,9 @@ static void draw_enemy_shadow(void) {
     double ey = enemy->y + sin(eang) * esh;
     double alpha = death_fade_of(FLOOK_BOT) * death_killer_fade_of(FLOOK_BOT);
     death_collapse_pose(FLOOK_BOT, &ex, &ey, &eang);
+    if (enemy_santa_back_active && enemy_quick_dash_t > 0)
+        eang += (1 - enemy_quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
+    eang = fighter_loutka_draw_angle(FLOOK_BOT, look, eang);
     double sx = ex - shadow_off;
     double sy = ey + shadow_off;
     if (look == LOOK_NONE) {
@@ -445,6 +459,45 @@ static void draw_enemy_hitbox(void) {
     }
 }
 
+/* A short straight-line estimate from currently observed motion, not a
+ * promise of the bot's next decision or a remote player's future input. */
+static double enemy_path_endpoint(double x, double y, double vx, double vy, double half,
+                                  double *out_x, double *out_y) {
+    double speed = sqrt(vx * vx + vy * vy);
+    if (!isfinite(speed) || speed < 8 || !isfinite(x) || !isfinite(y)) return 0;
+    double distance = clamp(speed * 0.35, 45, 160);
+    *out_x = clamp(x + vx / speed * distance, half, battle_world_w() - half);
+    *out_y = clamp(y + vy / speed * distance, half, battle_world_h() - half);
+    if (game_state == ST_SOLO) {
+        double sx=x, sy=y;
+        ice_move_enemy_body(&sx, &sy, half, *out_x, *out_y);
+        *out_x=sx; *out_y=sy;
+    }
+    return dist(x, y, *out_x, *out_y) >= 5 ? 1 : 0;
+}
+
+static void draw_enemy_path(double x, double y, double vx, double vy, double half) {
+    double tx, ty;
+    if (admin_cheat_enemy_path() != 1 || finished != 0 || death_active() == 1 ||
+        enemy_path_endpoint(x, y, vx, vy, half, &tx, &ty) == 0) return;
+    double length = dist(x, y, tx, ty), ux = (tx-x)/length, uy = (ty-y)/length;
+    double start = fmin(half + 6, length * 0.5);
+    uint32_t col = 0xE0FFD35Au;
+    line(x+ux*start, y+uy*start, tx, ty, 3, col);
+    line(tx, ty, tx-ux*12-uy*7, ty-uy*12+ux*7, 3, col);
+    line(tx, ty, tx-ux*12+uy*7, ty-uy*12-ux*7, 3, col);
+}
+
+static void draw_solo_enemy_path(void) {
+    double vx=enemy->mvx, vy=enemy->mvy;
+    if (enemy_dash_active > 0) {
+        vx=enemy_dash_dx*azum_dash_speed; vy=enemy_dash_dy*azum_dash_speed;
+    } else if (enemy_quick_dash_t > 0) {
+        vx=enemy_quick_dash_dx*quick_dash_speed; vy=enemy_quick_dash_dy*quick_dash_speed;
+    }
+    if (enemy->hp > 0) draw_enemy_path(enemy->x, enemy->y, vx, vy, enemy_half());
+}
+
 static void draw_enemy_body(void) {
     double ehw = fighter_sprite_half(enemy_scale);
     double es = fighter_sprite_scale(enemy_scale);
@@ -464,10 +517,13 @@ static void draw_enemy_body(void) {
     double ey = enemy->y + sin(eang) * esh;
     double alpha = death_fade_of(FLOOK_BOT) * death_killer_fade_of(FLOOK_BOT);
     death_collapse_pose(FLOOK_BOT, &ex, &ey, &eang);
+    if (enemy_santa_back_active && enemy_quick_dash_t > 0)
+        eang += (1 - enemy_quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
+    double draw_angle = fighter_loutka_draw_angle(FLOOK_BOT, look, eang);
     if (look != LOOK_NONE && alpha >= 1) {
-        draw_motion_ghosts(ex, ey, mb_edx, mb_edy, ehw, es, look_tex(look, punching), sprite_a(eang));
+        draw_motion_ghosts(ex, ey, mb_edx, mb_edy, ehw, es, look_tex(look, punching), sprite_a(draw_angle));
     }
-    if (((((enemy_dash_active > 0 && enemy_dash_windup_t <= 0) || enemy_quick_dash_t > 0) &&
+    if (((((enemy_dash_active > 0 && enemy_dash_windup_t <= 0) || enemy_quick_dash_t > 0 || enemy->state == 4) &&
           death_active() == 0) || death_enemy_dash_trail_visible() == 1) &&
         look != LOOK_NONE && alpha >= 1) {
         draw_dash_cube_trail(ex, ey, eang, look, punching, enemy_scale);
@@ -481,20 +537,20 @@ static void draw_enemy_body(void) {
         const char *art = look_tex(look, punching);
         if (alpha >= 1) {
             if (enemy_stretch > 0.0001) {
-                tex_stretch(ex - enemy_half_x, ey - enemy_half_y, art, sprite_a(eang),
+                tex_stretch(ex - enemy_half_x, ey - enemy_half_y, art, sprite_a(draw_angle),
                             enemy_cross_scale, enemy_forward_scale);
             } else {
-                tex(ex - ehw, ey - ehw, art, sprite_a(eang), es);
+                tex(ex - ehw, ey - ehw, art, sprite_a(draw_angle), es);
             }
             /* Use the exact same directional-light path and strength as the
              * local and online fighters. */
-            draw_fighter_sunlight(ex, ey, ehw, art, sprite_a(eang), es, look);
+            draw_fighter_sunlight(ex, ey, ehw, art, sprite_a(draw_angle), es, look);
         } else {
             /* The shared death collapse fades the fallen fighter out. */
-            tex_alpha(ex - ehw, ey - ehw, art, sprite_a(eang), es, alpha);
+            tex_alpha(ex - ehw, ey - ehw, art, sprite_a(draw_angle), es, alpha);
         }
     }
-    draw_fighter_tint(ex, ey, eang, look, punching, enemy_scale, death_tint_alpha(enemy_pale_tint(), alpha));
+    draw_fighter_tint(ex, ey, draw_angle, look, punching, enemy_scale, death_tint_alpha(enemy_pale_tint(), alpha));
     if (alpha > 0) {
         draw_purple_guard(enemy->x, enemy->y, (enemy_class == CLASS_IZUM && egrab_parry_t > 0) * alpha, enemy_scale);
     }
@@ -560,15 +616,16 @@ static void draw_super_pad(double cx, double cy, uint32_t col, const char *label
  * the same positions, colours, opacity, font, scales, cooldown labels and
  * class availability as this path, so the live presentation stays stable. */
 static void recording_show_native_controls(void) {
-    float state[35] = {0};
-    const char *labels[5] = {"", "", "", "", ""};
+    float state[40] = {0};
+    const char *labels[6] = {"", "", "", "", "", ""};
     char packed[320];
     double visible = ui_battle_controls_scale();
-    double punch_on = class_is_astra(player_class) == 0;
+    double punch_on = 1;
     double super_on = class_has_super(player_class) == 1 &&
                       (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS);
     const char *punch_label = punch_cd > 0 ? ds_num_to_string(floor(punch_cd + 0.999)) : tr_punch();
-    const char *dash_label = quick_dash_cd > 0 ? ds_num_to_string(floor(quick_dash_cd + 0.999)) : tr_quick_dash();
+    const char *left_dash_label = dodge_left_cd > 0 ? ds_num_to_string(ceil(dodge_left_cd)) : "<";
+    const char *right_dash_label = dodge_right_cd > 0 ? ds_num_to_string(ceil(dodge_right_cd)) : ">";
     const char *first_label = "";
     const char *second_label = "";
     double first_left = super_cd;
@@ -576,10 +633,11 @@ static void recording_show_native_controls(void) {
     double first_disabled = 0;
     double second_disabled = 0;
     double punch_scale = punch_cd > 0 ? 0.92 : 0.55;
-    double dash_scale = quick_dash_cd > 0 ? 0.92 : 0.48;
+    double dash_scale = 0.75;
     double first_scale = 0;
     double second_scale = 0;
-    double christmas_scale = christmas_cooldown_left() > 0 ? 0.95 : 0.55;
+    double christmas_scale = christmas_cooldown_left() > 0 ? 0.95 :
+        fit_text_scale(tr_snowball(), christmas_pad_r() * 1.65, 0.55);
 
     if (super_on == 1) {
         first_label = super_label_for(player_class, 1);
@@ -626,11 +684,11 @@ static void recording_show_native_controls(void) {
         state[10] = (float)0xE94560u;
         labels[0] = punch_label;
     }
-    state[11] = (float)ui_battle_control_x(blk_x);
-    state[12] = (float)blk_y;
-    state[13] = (float)(battle_pad_r() * visible);
-    state[14] = (float)0x1671A8u;
-    labels[1] = dash_label;
+    state[11] = (float)ui_battle_control_x(dodge_pad_x(-1));
+    state[12] = (float)dodge_pad_y();
+    state[13] = (float)(dodge_pad_r() * visible);
+    state[14] = (float)dodge_slider_offset;
+    labels[1] = left_dash_label;
     if (super_on == 1) {
         state[15] = (float)ui_battle_control_x(atk2_x);
         state[16] = (float)atk2_y;
@@ -659,8 +717,14 @@ static void recording_show_native_controls(void) {
     state[32] = (float)(second_scale * visible);
     state[33] = (float)(christmas_scale * visible);
     state[34] = (float)visible;
-    snprintf(packed, sizeof(packed), "%s\n%s\n%s\n%s\n%s", labels[0], labels[1], labels[2], labels[3], labels[4]);
-    ds_recording_controls(state, 35, packed);
+    state[35] = (float)ui_battle_control_x(dodge_pad_x(1));
+    state[36] = (float)dodge_pad_y();
+    state[37] = (float)(dodge_pad_r() * visible);
+    state[38] = 0;
+    state[39] = (float)(dash_scale * visible);
+    labels[5] = right_dash_label;
+    snprintf(packed, sizeof(packed), "%s\n%s\n%s\n%s\n%s\n%s", labels[0], labels[1], labels[2], labels[3], labels[4], labels[5]);
+    ds_recording_controls(state, 40, packed);
     recording_native_controls_visible = 1;
 }
 
@@ -669,9 +733,7 @@ static void draw_controls(void) {
      * remains visible on the phone but is excluded from the resulting video. */
     if (recording_clean_view() == 1) {
         recording_show_native_controls();
-        /* Back remains an ordinary game control: only the joystick and action
-         * pads are private to the player's secure layer. */
-        draw_battle_back();
+        /* Back is drawn after the hurt flash by each battle screen. */
         return;
     }
     recording_hide_native_controls();
@@ -679,6 +741,7 @@ static void draw_controls(void) {
     double alpha = ui_battle_controls_alpha();
     double joy_x = ui_battle_control_x(joy.x);
     if (visible > 0.001 && alpha > 0.001) {
+        circle(joy_x, joy.y, joy.r * visible, ui_alpha_color(0x000000u, alpha * 0.20));
         ring(joy_x, joy.y, joy.r * visible, 4 * visible, ui_alpha_color(0x000000u, alpha));
         circle(joy_x + joy.ox * visible, joy.y + joy.oy * visible, 34 * visible, ui_alpha_color(0x000000u, alpha));
     }
@@ -688,22 +751,24 @@ static void draw_controls(void) {
         punch_label = ds_num_to_string(floor(punch_cd + 0.999));
         punch_label_scale = 0.92;
     }
-    /* Astra has no ordinary punch; her attacks come only from the shield and
-     * its unlocked counterattack. Other classes punch immediately on press. */
-    if (class_is_astra(player_class) == 0) {
-        draw_pad(atk_x, atk_y, battle_pad_r(), 0xE94560, punch_label, punch_label_scale);
-    }
+    /* Every class, including Astra, keeps the basic attack available. */
+    draw_pad(atk_x, atk_y, battle_pad_r(), 0xE94560, punch_label, punch_label_scale);
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
-        const char *dash_label = tr_quick_dash();
-        /* Dash readiness and its short speed boost must not recolour the pad:
-         * colour identifies the action, while the timer identifies cooldown. */
-        uint32_t dash_col = 0x1671A8;
-        double dash_scale = 0.48;
-        if (quick_dash_cd > 0) {
-            dash_label = ds_num_to_string(floor(quick_dash_cd + 0.999));
-            dash_scale = 0.92;
+        const char *left_label = dodge_left_cd > 0 ? ds_num_to_string(ceil(dodge_left_cd)) : "<";
+        const char *right_label = dodge_right_cd > 0 ? ds_num_to_string(ceil(dodge_right_cd)) : ">";
+        double left = ui_battle_control_x(dodge_pad_x(-1));
+        double right = ui_battle_control_x(dodge_pad_x(1));
+        double y = dodge_pad_y(), h = 60 * visible;
+        double x = left - 34 * visible, w = right - left + 68 * visible;
+        uint32_t black = ui_alpha_color(0x000000u, alpha);
+        uint32_t background = ui_alpha_color(0x000000u, alpha * 0.20);
+        if (visible > 0.001 && alpha > 0.001) {
+            roundrect(x, y - h / 2, w, h, h / 2, background);
+            roundrect_outline(x, y - h / 2, w, h, h / 2, 3 * visible, black);
+            text_in_box(left_label, x, y - h / 2, 56 * visible, h, black, 0.65 * visible);
+            text_in_box(right_label, x + w - 56 * visible, y - h / 2, 56 * visible, h, black, 0.65 * visible);
+            circle((left + right) / 2 + dodge_slider_offset, y, 20 * visible, black);
         }
-        draw_pad(blk_x, blk_y, battle_pad_r(), dash_col, dash_label, dash_scale);
     }
     if (class_has_super(player_class) == 1 &&
         (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS)) {
@@ -738,7 +803,6 @@ static void draw_controls(void) {
         draw_super_pad(atk3_x, atk3_y, second_col, second, second_left, second_disabled);
     }
     draw_christmas_pad();
-    draw_battle_back();
 }
 
 #define RESULT_CURTAIN 0xCC1A1A2E
@@ -806,6 +870,7 @@ static void draw_game(void) {
     battle_camera_begin();
     draw_player_hitbox_layer();
     draw_enemy_hitbox();
+    draw_solo_enemy_path();
     draw_ability_hitboxes();
     draw_gift();
     draw_boom();
@@ -829,6 +894,7 @@ static void draw_game(void) {
     draw_status_aura(enemy->x, enemy->y, enemy->size, poison_rgb, poison_rim, poison_a * enemy_death_alpha);
     draw_status_aura(enemy->x, enemy->y, enemy->size, stun_rgb, stun_rim, stun_a * enemy_death_alpha);
     draw_azum_revive_fx();
+    draw_impact_particles();
     battle_camera_end();
     draw_snow();
         draw_screen_fx();
@@ -836,7 +902,19 @@ static void draw_game(void) {
     draw_battle_hud_bar(20, 20, w, 28, player->hp, player->max_hp, 0x7ED321, 0);
     draw_battle_hud_bar(screen_w - w - 20, 20, w, 28, enemy->hp, enemy->max_hp, 0xE94560, 0);
     draw_controls();
+    if (game_state == ST_ONLINE) {
+        char label[96];
+        double ms = net_write_latency_ms();
+        if (net_status() != NET_PLAYING)
+            snprintf(label, sizeof(label), "Firebase: connecting");
+        else if (ms < 0)
+            snprintf(label, sizeof(label), "Firebase: -- ms / %s", net_receive_stream_live() ? "stream" : "poll");
+        else
+            snprintf(label, sizeof(label), "Firebase write: %.0f ms / %s", ms, net_receive_stream_live() ? "stream" : "poll");
+        text_scaled(label, 20, 54, 0xFFFFFFFFu, 0.42);
+    }
     draw_hurt_flash();
+    draw_battle_back();
     draw_fps_meter();
     draw_hacker_event();
     if (finished == 1) {

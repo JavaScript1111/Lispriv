@@ -234,6 +234,9 @@ static void draw_online(void) {
                 sya = ry + sin(ra) * rsh;
             }
             death_collapse_pose(FLOOK_REMOTE + i, &sxa, &sya, &ra);
+            if (arr_get(remotes, b + 10) == CLASS_SANTA && remote_dash_get(i, DASH_ACTIVE) == 1)
+                ra += (1 - remote_dash_get(i, DASH_TIME_LEFT) / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
+            ra = fighter_loutka_draw_angle(FLOOK_REMOTE + i, fighter_look_of(FLOOK_REMOTE + i), ra);
             draw_fighter_shadow(sxa, sya, ra, fighter_look_of(FLOOK_REMOTE + i),
                                 fighter_pose_of(FLOOK_REMOTE + i, death_strike_pose(FLOOK_REMOTE + i, punching)),
                                 salpha);
@@ -247,9 +250,16 @@ static void draw_online(void) {
         while (i < max_players) {
             rb = i * punch_fields;
             if (arr_get(rpunch_a, i) > 0) {
-                draw_punch_box(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
-                               arr_get(remote_punches, rb + 3), arr_get(remote_punches, rb + 4), punch_reach,
-                               punch_width, arr_get(rpunch_a, i));
+                double ruby_push = arr_get(remote_punches, rb + 6) == 1 &&
+                                   arr_get(remotes, i * remote_fields + 10) == CLASS_RUBY;
+                if (ruby_push) {
+                    draw_hit_circle(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
+                                    RUBY_PUSH_RADIUS, arr_get(rpunch_a, i));
+                } else {
+                    draw_punch_box(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
+                                   arr_get(remote_punches, rb + 3), arr_get(remote_punches, rb + 4),
+                                   punch_reach, punch_width, arr_get(rpunch_a, i));
+                }
             }
             i = i + 1;
         }
@@ -302,6 +312,8 @@ static void draw_online(void) {
                 /* The remote killer walks the last step toward the victim. */
                 death_killer_pose(&rx, &ry, &ra);
             }
+            if (i != net_slot() && i >= 0 && i < 8 && arr_get(remotes, b + 5) == 1)
+                draw_enemy_path(rx, ry, rpred_vx[(int)i], rpred_vy[(int)i], player_half());
             draw_codecracker_fx_slot(i, rx, ry, ra);
             double rsh = death_active() == 1 ? 0 : astra_strike_shift(remote_grab_get(i, GRAB_ACTIVE) == 1, remote_grab_get(i, GRAB_T));
             double bxa = rx + cos(ra) * rsh;
@@ -309,15 +321,20 @@ static void draw_online(void) {
             double balpha = death_fade_of(FLOOK_REMOTE + i) * death_killer_fade_of(FLOOK_REMOTE + i);
             death_collapse_pose(FLOOK_REMOTE + i, &bxa, &bya, &ra);
             double bpose = fighter_pose_of(FLOOK_REMOTE + i, death_strike_pose(FLOOK_REMOTE + i, punching));
+            if (arr_get(remotes, b + 10) == CLASS_SANTA && remote_dash_get(i, DASH_ACTIVE) == 1)
+                ra += (1 - remote_dash_get(i, DASH_TIME_LEFT) / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
+            double draw_angle = fighter_loutka_draw_angle(FLOOK_REMOTE + i, fighter_look_of(FLOOK_REMOTE + i), ra);
             double remote_stretch = 0;
             if (death_active() == 0 && arr_get(remote_punches, rb) > 0 && punch_time > 0.001) {
                 remote_stretch = punch_visual_stretch_for(arr_get(remote_punches, rb + 6),
                                                            arr_get(remote_punches, rb + 5) / punch_time);
             }
-            draw_fighter_body_stretched(bxa, bya, ra, fighter_look_of(FLOOK_REMOTE + i), bpose, balpha,
+            draw_fighter_body_stretched(bxa, bya, draw_angle, fighter_look_of(FLOOK_REMOTE + i), bpose, balpha,
                                         remote_stretch);
-            double remote_tint = codecracker_tint_slot(i);
-            draw_fighter_tint(bxa, bya, ra, fighter_look_of(FLOOK_REMOTE + i), bpose, player_scale,
+            double remote_tint = arr_get(remotes, b + 10) == CLASS_RUBY
+                                     ? (net_player_codecracker_super(i) == 1 ? 0x70A0A0A0 : 0x70D82040)
+                                     : codecracker_tint_slot(i);
+            draw_fighter_tint(bxa, bya, draw_angle, fighter_look_of(FLOOK_REMOTE + i), bpose, player_scale,
                               death_tint_alpha(remote_tint, balpha));
             if (finished == 0) {
                 draw_guard(rx, ry, ra, net_player_block(i) * balpha, player_scale);
@@ -341,6 +358,7 @@ static void draw_online(void) {
     draw_status_aura(player->x, player->y, player->size, poison_rgb, poison_rim, ppoison_a * death_killer_fade_of(FLOOK_ME));
     draw_status_aura(player->x, player->y, player->size, stun_rgb, stun_rim, pstun_a * death_killer_fade_of(FLOOK_ME));
     draw_azum_revive_fx();
+    draw_impact_particles();
     battle_camera_end();
     draw_snow();
     draw_screen_fx();
@@ -348,10 +366,17 @@ static void draw_online(void) {
     draw_battle_hud_bar(20, 20, w, 28, player->hp, player->max_hp, 0x7ED321, 0);
     draw_controls();
     draw_hurt_flash();
+    draw_battle_back();
     draw_fps_meter();
     /* Chat is part of the normal game presentation and must not disappear
      * from the phone when the in-game recorder starts. */
     draw_chat();
+    if (net_status() != NET_PLAYING && finished == 0) {
+        const char *message = net_status() == NET_FULL ? (language == 1 ? "Комната заполнена" : "Room is full") :
+                              net_status() == NET_ERROR ? (language == 1 ? "Ошибка подключения" : "Connection error") :
+                              (language == 1 ? "Подключение..." : "Connecting...");
+        ctext_scaled(message, screen_h * 0.22, 0xFFFFFFFFu, 0.7);
+    }
     draw_plates_hud();
     draw_hacker_event();
     draw_alone_wait();
@@ -383,7 +408,10 @@ static void joy_touch(double x, double y, double action, double id) {
         if (joy_id != -1) {
             return;
         }
-        if (sqrt((x - joy.x) * (x - joy.x) + (y - joy.y) * (y - joy.y)) > 150) {
+        /* Shrink only the generous stick touch margin on narrow layouts;
+         * never let it extend into either dodge's actual touch circle. */
+        double joy_hit_r = fmin(150, fmax(0, dist(joy.x, joy.y, dodge_pad_x(-1), dodge_pad_y()) - dodge_pad_r() - 1));
+        if (sqrt((x - joy.x) * (x - joy.x) + (y - joy.y) * (y - joy.y)) > joy_hit_r) {
             return;
         }
         joy_id = id;
@@ -423,6 +451,29 @@ static void joy_touch(double x, double y, double action, double id) {
 #define BATTLE_CTRL_RESULT 2
 
 static void touch_game(double x, double y, double action, double id) {
+    /* The slider retains its finger even outside its original bounds. */
+    if (id == dodge_slider_id && dodge_slider_id != -1) {
+        if (action == 1 || action == 3 || finished != 0 || death_active() == 1 ||
+            battle_intro_active() == 1 || (game_state == ST_ONLINE && chat_open == 1)) {
+            dodge_slider_id = -1;
+            dodge_slider_offset = 0;
+            dodge_slider_fired = 0;
+        } else if (action == 2) {
+            double scale = ui_battle_controls_scale();
+            dodge_slider_offset = clamp(x - dodge_slider_start, -38 * scale, 38 * scale);
+            if (!dodge_slider_fired && scale > 0.001 && fabs(dodge_slider_offset) >= 20 * scale) {
+                dodge_slider_fired = 1; /* one attempt per gesture, including cooldown */
+                fire_dodge(dodge_slider_offset < 0 ? -1 : 1);
+            }
+        }
+        return;
+    }
+    /* Chat owns its close button even though it occupies the same position as
+     * the battle exit. Closing it must never leave the online room. */
+    if (game_state == ST_ONLINE && chat_open == 1) {
+        (void)touch_chat(x, y, action, id);
+        return;
+    }
     /* The shared death animation owns the round: no combat input and no
      * tap-to-return until the collapse delivered the result. */
     if (death_active() == 1) {
@@ -459,8 +510,7 @@ static void touch_game(double x, double y, double action, double id) {
         drop_joy();
         return;
     }
-    /* Keep battle exit ahead of chat routing: chat controls share the global
-     * press table and must never swallow the Back button's release. */
+    /* When chat is closed this is the battle exit. */
     if (battle_back_hit(x, y) == 1) {
         if (action == 0) {
             ui_act_claim(BATTLE_CTRL_BACK, id);
@@ -497,20 +547,26 @@ static void touch_game(double x, double y, double action, double id) {
         christmas_pad_throw(x, y);
         return;
     }
-    /* Dispatch combat pad touches: punch, both class supers and quick dash all
-     * fire on press. ebuC has two direct pads rather than a mode toggle. */
+    /* The dodge slider captures a finger; attacks and supers fire on press. */
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
         double pr = battle_pad_r() * ui_battle_controls_scale();
         double sr = battle_super_pad_r() * ui_battle_controls_scale();
         double dp = dist(x, y, ui_battle_control_x(atk_x), atk_y);
         double dsu = class_has_super(player_class) == 1 ? dist(x, y, ui_battle_control_x(atk2_x), atk2_y) : 1e9;
         double dsu2 = class_has_super(player_class) == 1 ? dist(x, y, ui_battle_control_x(atk3_x), atk3_y) : 1e9;
-        double db = dist(x, y, ui_battle_control_x(blk_x), blk_y);
+        double scale = ui_battle_controls_scale();
+        double left = ui_battle_control_x(dodge_pad_x(-1));
+        double right = ui_battle_control_x(dodge_pad_x(1));
+        double dodge_r = dodge_pad_r() * scale;
         if (pr <= 0.001 || sr <= 0.001) {
             return;
         }
-        if (action == 0 && db <= pr && db <= dp) {
-            fire_quick_dash();
+        if (action == 0 && dodge_slider_id == -1 && x >= left - dodge_r && x <= right + dodge_r &&
+            fabs(y - dodge_pad_y()) <= dodge_r) {
+            dodge_slider_id = id;
+            dodge_slider_start = x;
+            dodge_slider_offset = 0;
+            dodge_slider_fired = 0;
             return;
         }
         if (class_has_super(player_class) == 1 && action == 0 && dsu <= sr &&

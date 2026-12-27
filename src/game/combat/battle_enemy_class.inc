@@ -27,6 +27,7 @@ static void enemy_reset_class_state(void) {
     enemy_dash_x0 = 0;
     enemy_dash_y0 = 0;
     enemy_quick_dash_t = 0;
+    enemy_santa_back_active = 0; enemy_santa_back_hit = 0;
     enemy_quick_dash_cd = 0;
     enemy_quick_dash_dx = 1;
     enemy_quick_dash_dy = 0;
@@ -36,6 +37,15 @@ static void enemy_reset_class_state(void) {
         enemy->pvx = 0;
         enemy->pvy = 0;
         enemy->seen = 0;
+        enemy->plan = 0;
+        enemy->plan_time = 0;
+        enemy->attack_pressure = 0;
+        enemy->player_attack_seen = 0;
+        enemy->player_attack_age = 0;
+        enemy->attack_clock = -1; enemy->attack_interval = 0;
+        enemy->attack_samples = 0; enemy->attack_prediction_used = 0;
+        enemy->dodge_x = 0;
+        enemy->dodge_y = 0;
     }
     enemy_grab_clear();
     egrab_x = 0;
@@ -68,7 +78,8 @@ static double enemy_pick_random_skin(double cls) {
     if (cls == CLASS_CODECRACKER) {
         return SKIN_NORMAL;
     }
-    if (rand() % 4 == 0 && look_ready(class_look(cls, SKIN_SPECIAL)) == 1) {
+    if (rand() % 4 == 0 && skin_valid_for_class(cls, SKIN_SPECIAL) == 1 &&
+        look_ready(class_look(cls, SKIN_SPECIAL)) == 1) {
         return SKIN_SPECIAL;
     }
     return SKIN_NORMAL;
@@ -100,7 +111,8 @@ static void enemy_pick_random_class(void) {
     enemy_skin = enemy_pick_random_skin(enemy_class);
     enemy_codecracker_t = 0;
     enemy_codecracker_touch_cd = 0;
-    enemy_level = 0;
+    /* Levels are the same 0..max_level scale used by the player's classes. */
+    enemy_level = rand() % ((int)max_level + 1);
     enemy_revived = 0;
     enemy_revive_prot = 0;
     enemy_super_cd = enemy_first_super_min + (rand() % 100) / 100.0 * (enemy_first_super_max - enemy_first_super_min);
@@ -124,7 +136,7 @@ static void enemy_pick_random_class(void) {
         enemy->max_hp = enemy->max_hp * ORDINARY_ENEMY_HP_BONUS;
     }
     enemy->hp = enemy->max_hp;
-    ds_log("enemy class %g hp %g", enemy_class, enemy->max_hp);
+    ds_log("enemy class %g level %g hp %g", enemy_class, enemy_level, enemy->max_hp);
 }
 
 static double enemy_izum_reroll(void) {
@@ -138,7 +150,7 @@ static double enemy_izum_reroll(void) {
     }
     enemy_izum_ability = next;
     enemy_izum_reroll_cd = izum_reroll_cd_time;
-    ability_snd(REROLL_SOUND);
+    ability_snd(enemy_skin == SKIN_SPECIAL ? "void_reroll.wav" : REROLL_SOUND);
     ds_log("enemy Izum reroll -> %g", enemy_izum_ability);
     return 1;
 }
@@ -155,6 +167,7 @@ static double enemy_apply_damage(double dmg) {
         return 1;
     }
     dmg = dmg * weak_hit_damage_mult();
+    if (enemy_class == CLASS_SANTA && enemy_santa_back_active && enemy_quick_dash_t > 0) dmg *= 1.10;
     dmg = dmg * admin_cheat_damage_mult();
     if (enemy_revive_prot > 0) {
         dmg_from_k = 0;
@@ -167,6 +180,8 @@ static double enemy_apply_damage(double dmg) {
         }
         return 0;
     }
+    double impact_sx = dmg_from_k ? dmg_from_x : enemy->x - cos(enemy->angle);
+    double impact_sy = dmg_from_k ? dmg_from_y : enemy->y - sin(enemy->angle);
     dmg_from_k = 0;
     if (enemy_class == CLASS_EBUC || enemy_class == CLASS_IZUM) {
         dmg = enemy_shield_absorb(dmg);
@@ -174,6 +189,7 @@ static double enemy_apply_damage(double dmg) {
     if (dmg > max_hit_damage) {
         dmg = max_hit_damage;
     }
+    if (dmg > 0 && death_punch_context == 1) impact_emit(enemy->x, enemy->y, impact_sx, impact_sy, enemy->angle, enemy_scale, player_scale, -1, -2);
     enemy->hp = enemy->hp - dmg;
     if (enemy->hp < 0) {
         enemy->hp = 0;

@@ -213,26 +213,9 @@ static double ui_battle_control_x(double x) {
     return x;
 }
 
-/* All button helpers converge here, so liquid glass applies globally rather
- * than only restyling the Settings screen. The pane remains colour-aware for
- * disabled, pressed, and themed controls while its actual body is sampled
- * from the already-rendered backdrop. */
-static void button_face_radius(double x, double y, double w, double h, double radius, double col) {
-    if (liquid_glass == 1) {
-        uint32_t tint = (uint32_t)col;
-        double face_alpha = (double)((tint >> 24) & 255u) / 255.0;
-        if (face_alpha <= 0)
-            face_alpha = 1;
-        roundrect(x + 1, y + 3, w, h, radius,
-                  ui_alpha_color(RGB(0,0,0), 0.20 * face_alpha));
-        ds_gfx_glass((float)x, (float)y, (float)w, (float)h, (float)radius, tint);
-        return;
-    }
-    cb_button_gradient(x, y, w, h, radius, col);
-}
-
+/* Buttons use the gradient face alone; panels retain their own framing. */
 static void button_face(double x, double y, double w, double h, double col) {
-    button_face_radius(x, y, w, h, btn_radius, col);
+    cb_button_gradient(x, y, w, h, btn_radius, col);
 }
 
 static void button(const char *label, double x, double y, double w, double h) {
@@ -245,14 +228,15 @@ static void button_fixed(const char *label, double x, double y, double w, double
     double fade = ui_button_transition_scale();
     if (fade <= 0.001) return;
     double p = button_press_k(mx, y, w, h);
-    double s = fade;
+    double s = fade * press_button_scale(mx, y, w, h);
     double bx = mx + w * (1 - s) / 2;
     double by = y + h * (1 - s) / 2;
     double bw = w * s;
     double bh = h * s;
-    uint32_t col = (uint32_t)shade(face, 1 - PRESS_SHADE * p);
+    uint32_t col = (uint32_t)blend_color(face, RGB(255,255,255), 0.05 * p);
     button_face(bx, by, bw, bh, ui_alpha_color(col, fade));
-    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)shade(text_color, 1 - PRESS_SHADE * p), fade), s);
+    press_button_glow(mx, y, w, h, bx, by, bw, bh, btn_radius, fade);
+    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)text_color, fade), s);
 }
 
 /* Draw disabled button without press animation. */
@@ -285,13 +269,14 @@ static void button_scaled_color(const char *label, double x, double y, double w,
     double fade = ui_button_transition_scale();
     if (fade <= 0.001) return;
     double p = button_press_k(mx, y, w, h);
-    double s = fade;
+    double s = fade * press_button_scale(mx, y, w, h);
     double bx = mx + w * (1 - s) / 2;
     double by = y + h * (1 - s) / 2;
     double bw = w * s;
     double bh = h * s;
-    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)shade(ui_purple, 1 - PRESS_SHADE * p), fade));
-    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)shade(color, 1 - PRESS_SHADE * p), fade), scale * s);
+    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)blend_color(ui_purple, RGB(255,255,255), 0.05 * p), fade));
+    press_button_glow(mx, y, w, h, bx, by, bw, bh, btn_radius, fade);
+    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)color, fade), scale * s);
 }
 
 /* A control inside a fixed card retains the card's resting bounds. */
@@ -300,13 +285,14 @@ static void button_scaled_card(const char *label, double x, double y, double w, 
     double fade = ui_button_transition_scale();
     if (fade <= 0.001) return;
     double p = button_press_k(x, y, w, h);
-    double s = fade;
+    double s = fade * press_button_scale(x, y, w, h);
     double bx = x + w * (1 - s) / 2;
     double by = y + h * (1 - s) / 2;
     double bw = w * s;
     double bh = h * s;
-    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)shade(ui_purple, 1 - PRESS_SHADE * p), fade));
-    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)shade(color, 1 - PRESS_SHADE * p), fade), scale * s);
+    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)blend_color(ui_purple, RGB(255,255,255), 0.05 * p), fade));
+    press_button_glow(x, y, w, h, bx, by, bw, bh, btn_radius, fade);
+    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)color, fade), scale * s);
 }
 
 /* Draw scaled button with custom face color. */
@@ -315,13 +301,14 @@ static void button_scaled_face(const char *label, double x, double y, double w, 
     double fade = ui_button_transition_scale();
     if (fade <= 0.001) return;
     double p = button_press_k(mx, y, w, h);
-    double s = fade;
+    double s = fade * press_button_scale(mx, y, w, h);
     double bx = mx + w * (1 - s) / 2;
     double by = y + h * (1 - s) / 2;
     double bw = w * s;
     double bh = h * s;
-    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)shade(face, 1 - PRESS_SHADE * p), fade));
-    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)shade(text_color, 1 - PRESS_SHADE * p), fade), scale * s);
+    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)blend_color(face, RGB(255,255,255), 0.05 * p), fade));
+    press_button_glow(mx, y, w, h, bx, by, bw, bh, btn_radius, fade);
+    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)text_color, fade), scale * s);
 }
 
 static void roundrect_outline(double x, double y, double w, double h, double rad, double t, uint32_t c) {
@@ -395,19 +382,20 @@ static void battle_button(const char *label, double x, double y, double w, doubl
         return;
     }
     p = button_press_k(x, y, w, h);
-    s = ui_battle_controls_scale();
+    s = ui_battle_controls_scale() * press_button_scale(x, y, w, h);
     bx = x + w * (1 - s) / 2;
     by = y + h * (1 - s) / 2;
     bw = w * s;
     bh = h * s;
-    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)shade(face, 1 - PRESS_SHADE * p), alpha));
+    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)blend_color(face, RGB(255,255,255), 0.05 * p), alpha));
+    press_button_glow(x, y, w, h, bx, by, bw, bh, btn_radius, alpha);
     text_in_box(label, bx, by, bw, bh,
-                ui_alpha_color((uint32_t)shade(text_color, 1 - PRESS_SHADE * p), alpha), s);
+                ui_alpha_color((uint32_t)text_color, alpha), s);
 }
 
 static void draw_battle_back(void) {
-    battle_button(tr_back(), battle_back_x(), battle_back_y(), btn_w, btn_h,
-                  finished != 0 ? result_face_color() : ui_purple);
+    /* Identical menu button, independent of battle-pad opacity settings. */
+    button(tr_back(), battle_back_x(), battle_back_y(), btn_w, btn_h);
 }
 
 static double battle_back_hit(double x, double y) { return hit_button(x, y, battle_back_x(), battle_back_y(), btn_w, btn_h); }

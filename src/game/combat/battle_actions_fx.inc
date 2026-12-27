@@ -5,6 +5,7 @@ static double punch_damage_multiplier(void) {
 /* Ordinary punches are immediate and always use the same damage, lunge and
  * knockback. Holding the attack control never changes the hit. */
 static void start_punch_now(void) {
+    astra_cancel_parry_for_punch();
     punch->x = player->x;
     punch->y = player->y;
     punch->dx = cos(player->angle);
@@ -14,7 +15,7 @@ static void start_punch_now(void) {
     punch->hit = 0;
     punch_left = punch_time;
     punch_cd = player_class == CLASS_ORDINARY ? punch_cooldown * 0.80 : punch_cooldown;
-    punch_lunge_total = punch_lunge_distance;
+    punch_lunge_total = player_class == CLASS_RUBY && ruby_stone_t > 0 ? 0 : punch_lunge_distance;
     punch_lunge_left = punch_lunge_total;
     punch_lunge_t = 0;
     queued_punch = 0;
@@ -64,11 +65,6 @@ static double ultimate_visual_busy(void) {
 }
 
 static void fire_punch(void) {
-    /* Astra attacks only through her shield-unlocked counterattack. */
-    if (class_is_astra(player_class) == 1) {
-        queued_punch = 0;
-        return;
-    }
     if (dash_active > 0 || quick_dash_t > 0 || player_stun > 0 || player_block == 1) {
         return;
     }
@@ -111,6 +107,7 @@ static void start_dash_now(void) {
 
 static void fire_quick_dash(void) {
     double jm;
+    if (player_class == CLASS_RUBY && ruby_stone_t > 0) return;
     if (finished != 0 || quick_dash_t > 0 || quick_dash_cd > 0 || player_stun > 0 || player_freeze > 0 ||
         player_grabbed() == 1 || plates_lock_me == 1 || astra_locked() == 1 || player_block == 1) {
         return;
@@ -139,9 +136,44 @@ static void fire_quick_dash(void) {
     dash_snd();
 }
 
+/* Sideways relative to the fighter's facing, independent of class dashes. */
+static void fire_dodge(int side) {
+    if ((side != -1 && side != 1) || finished != 0 || player->hp <= 0 ||
+        (game_state == ST_ONLINE && online_ready != 1) || (side < 0 ? dodge_left_cd : dodge_right_cd) > 0 ||
+        quick_dash_t > 0 || dash_active > 0 || player_stun > 0 || player_freeze > 0 ||
+        player_grabbed() == 1 || plates_lock_me == 1 || astra_locked() == 1 ||
+        astra_parry_active() == 1 || player_block == 1 || pthrow_t > 0 ||
+        punch_player_push_left > 0 || (player_class == CLASS_RUBY && ruby_stone_t > 0)) return;
+    quick_dash_dx = -side * sin(player->angle);
+    quick_dash_dy = side * cos(player->angle);
+    quick_dash_t = DODGE_TIME;
+    quick_dash_boost_t = 0;
+    quick_dash_boost_suppressed = 1;
+    if (side < 0) dodge_left_cd = DODGE_COOLDOWN;
+    else dodge_right_cd = DODGE_COOLDOWN;
+    dodge_invuln = DODGE_TIME;
+    /* The existing source-specific protection gates prevent secondary effects
+     * (poison, grab, knockback), not only HP loss, while evading. */
+    revive_prot = fmax(revive_prot, DODGE_TIME);
+    punch_lunge_left = punch_lunge_total = 0;
+    punch->active = 0; punch->hit = 0; punch_left = 0; queued_punch = 0;
+    player_vel_reset();
+    dash_snd();
+}
+
 static void start_super_effect_now(void);
 
 static void fire_super(void) {
+    if (player_class == CLASS_RUBY) {
+        if (ruby_allowed() != 1 || finished != 0 || super_cd > 0 || ruby_stone_t > 0 ||
+            player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || quick_dash_t > 0) return;
+        ruby_stone_t = 4;
+        punch_lunge_left = 0;
+        player_vel_reset();
+        super_cd = admin_cheat_nocd() == 1 ? 0 : (player_level >= 3 ? 10 : 12);
+        return;
+    }
+
     if (player_grabbed() == 1 || quick_dash_t > 0) {
         queued_super = 0;
         return;
@@ -201,7 +233,7 @@ static void fire_super(void) {
         }
         queued_super = 0;
         codecracker_super_t = codecracker_super_time;
-        ability_snd(OVERCLOCK_SOUND);
+        ability_snd(current_skin() == SKIN_PUPPET ? "puppet_strings.wav" : OVERCLOCK_SOUND);
                 return;
     }
     if (player_class != 2 && player_class != 3) {

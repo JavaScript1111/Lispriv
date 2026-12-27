@@ -36,7 +36,7 @@ static int push_state(PushCache *pc, unsigned gen) {
     snprintf(url, sizeof(url), "%s/rooms/%s/players/%d.json", base, room, slot);
     snprintf(body, sizeof(body),
              "{\"uid\":\"%s\",\"nick\":\"%s\",\"x\":%.5f,\"y\":%.5f,\"angle\":%.5f,\"hp\":%.2f,\"alive\":%.0f,\"seq\":%"
-             "lu,\"px\":%.5f,\"py\":%.5f,\"pdx\":%.5f,\"pdy\":%.5f,\"punch\":%.0f,\"sx\":%.5f,\"sy\":%.5f,\"sdx\":%.5f,"
+             "lu,\"px\":%.5f,\"py\":%.5f,\"pdx\":%.5f,\"pdy\":%.5f,\"punch\":%.1f,\"sx\":%.5f,\"sy\":%.5f,\"sdx\":%.5f,"
              "\"sdy\":%.5f,\"snow\":%.0f,\"stx\":%.5f,\"sty\":%.5f,\"sthp\":%.0f,\"s2x\":%.5f,\"s2y\":%.5f,\"s2hp\":%."
              "0f,\"s3x\":%.5f,\"s3y\":%.5f,\"s3hp\":%.0f,\"station\":%.0f,\"dax\":%.5f,\"day\":%.5f,\"dadx\":%.5f,"
              "\"dady\":%.5f,\"dash\":%.0f,\"gbx\":%.5f,\"gby\":%.5f,\"gbdx\":%.5f,\"gbdy\":%.5f,\"grab\":%.0f,\"uzx\":%"
@@ -55,7 +55,15 @@ static int push_state(PushCache *pc, unsigned gen) {
              clamp01(a.xball_x), clamp01(a.xball_y), clamp11(a.xball_dx), clamp11(a.xball_dy), safe(a.xball),
              safe(a.cls), safe(a.level), safe(a.skin));
     net_seal_body(body, sizeof(body));
+    long long started = now_ms();
     int c = fb_http("PUT", url, body, NULL, 0);
+    long long completed = now_ms();
+    lock();
+    if (net_gen_ok(gen) && c == 200) {
+        net.write_ms = (double)(completed - started);
+        net.write_done_at = completed;
+    }
+    unlock();
     if (c != 200 && net_log_ok())
         LOGERR("push state: HTTP %d", c);
     if (c == 200) {
@@ -96,7 +104,7 @@ static int pull_event(char *resp, size_t cap, char *etag, size_t etag_cap) {
     return pull_etag_node(url, resp, cap, etag, etag_cap, "event");
 }
 
-static void parse_and_store_event(const char *json, unsigned gen) {
+static int parse_and_store_event(const char *json, unsigned gen) {
     int ev;
     long long at;
     if (!json || !*json || !strncmp(json, "null", 4)) {
@@ -114,10 +122,18 @@ static void parse_and_store_event(const char *json, unsigned gen) {
     if (ev > 7) ev = 7;
     if (at <= 0) at = wall_ms();
     lock();
-    if (!net_gen_ok(gen) || now_ms() < event_local_until_ms ||
-        at < (net.event_pending_at > net.event_at ? net.event_pending_at : net.event_at)) {
+    if (!net_gen_ok(gen)) {
         unlock();
-        return;
+        return 1;
+    }
+    if (now_ms() < event_local_until_ms) {
+        /* Retry this body after the local hold instead of caching its ETag. */
+        unlock();
+        return 0;
+    }
+    if (at < (net.event_pending_at > net.event_at ? net.event_pending_at : net.event_at)) {
+        unlock();
+        return 1;
     }
     if (at > wall_ms()) {
         net.event_pending = ev;
@@ -128,6 +144,7 @@ static void parse_and_store_event(const char *json, unsigned gen) {
         net.event_pending_at = 0;
     }
     unlock();
+    return 1;
 }
 
 static void parse_and_store_banner(const char *json, unsigned gen) {

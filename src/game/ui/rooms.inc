@@ -228,7 +228,8 @@ static void draw_rooms(void) {
                 ctext_scaled(tr_rooms_no_match(), rooms_list_y() + 10, text_color, 0.55);
             } else {
                 rooms_scroll = clamp(rooms_scroll, 0, rooms_scroll_max());
-                ds_gfx_scissor(rooms_x() - 4, rooms_list_y() - 2, rooms_w() + 8, rooms_view_h() + 4);
+                /* Clip vertically, but leave room horizontally for the pressed scale and glow. */
+                ds_gfx_scissor(0, rooms_list_y() - 2, screen_w, rooms_view_h() + 4);
                 double i = 0;
                 while (i < count) {
                     double ry = rooms_row_y(i);
@@ -262,6 +263,11 @@ static void draw_rooms(void) {
     }
     if (str_len(rooms_msg) > 0) ctext_scaled(rooms_msg, screen_h - 96, RGB(255,96,96), 0.55);
     draw_back();
+    if (rooms_waiting != 0) {
+        /* The async create/join worker owns the form until it completes. */
+        rect(0, 0, screen_w, screen_h, 0xB0000000u);
+        ctext_scaled(tr_rooms_loading(), screen_h * 0.48, 0xFFFFFFFFu, 0.8);
+    }
 }
 
 #include "rooms_touch.inc"

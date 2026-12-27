@@ -93,12 +93,9 @@ void keyboard_tick(uint64_t now_ms);
 void keyboard_cancel_repeat(void);
 void rect(float x, float y, float w, float h, uint32_t color);
 void roundrect(float x, float y, float w, float h, float r, uint32_t color);
-/* Draw a rounded pane from a real blurred snapshot of the scene behind it. */
-void ds_gfx_glass(float x, float y, float w, float h, float r, uint32_t tint);
-void ds_graphics_set_liquid_glass(int enabled);
-int ds_graphics_liquid_glass(void);
 /* Draw rounded vertical gradient button fill. */
 void cb_button_gradient(float x, float y, float w, float h, float r, uint32_t color);
+void cb_button_glow(float x, float y, float w, float h, float r, float px, float py, float alpha);
 
 void rect_rot(float x, float y, float w, float h, float angle, uint32_t color);
 void circle(float x, float y, float r, uint32_t color);
@@ -201,6 +198,11 @@ void ds_recording_controls(const float *values, int count, const char *labels);
 int ds_graphics_init(AAssetManager *assets, ANativeWindow *window);
 int ds_graphics_begin_frame(Buffer *buffer);
 void ds_graphics_end_frame(void);
+/* True only when the most recent frame contained draw geometry and Vulkan
+ * accepted it for presentation. Startup UI must not disappear on submission
+ * attempts that leave the native surface black. */
+int ds_graphics_frame_presented(void);
+void ds_graphics_note_startup_timeout(void);
 void ds_graphics_cancel_frame(void);
 
 void ds_graphics_window_lost(void);

@@ -34,7 +34,9 @@ static double take_damage(double dmg) {
     /* Incoming online attacks are gated at their named remote source, where
      * the shared slot role is available. Environment and Solo damage continue
      * through this common local mitigation gateway unchanged. */
+    if (dodge_invuln > 0 || (player_class == CLASS_RUBY && ruby_stone_t > 0)) { dmg_from_k = 0; return 0; }
     dmg = dmg * weak_hit_damage_mult();
+    if (player_class == CLASS_SANTA && santa_back_active && quick_dash_t > 0) dmg *= 1.10;
     if (astra_parry_active() == 1) {
         dmg_from_k = 0;
         if (dmg > 0) {
@@ -59,6 +61,8 @@ static double take_damage(double dmg) {
             block_success_t = 0.75;
         }
     }
+    double impact_sx = dmg_from_k ? dmg_from_x : player->x - cos(player->angle);
+    double impact_sy = dmg_from_k ? dmg_from_y : player->y - sin(player->angle);
     dmg_from_k = 0;
     if (codecracker_super_active() == 1) {
         /* Apply CodeCracker's Overclock reduction, including a borrowed cast. */
@@ -75,6 +79,9 @@ static double take_damage(double dmg) {
         real = max_hit_damage;
     }
     if (real > 0) {
+        if (death_punch_context == 1) impact_emit(player->x, player->y, impact_sx, impact_sy, player->angle, player_scale,
+                                                       game_state == ST_SOLO || game_state == ST_BOSS ? enemy_scale : player_scale,
+                                                       game_state == ST_ONLINE ? (death_punch_remote_slot >= 0 ? (int)death_punch_remote_slot : -3) : -2, -1);
         player_hurt_a = 1;
     }
     player->hp = clamp(player->hp - real, 0, player->max_hp);

@@ -79,20 +79,21 @@ static void draw_lobby(void) {
 
 static void draw_modes(void) {
     screen_fill();
-    button(tr_back(), menu_x(), modes_row(0), menu_btn_w(), btn_h);
-    button(tr_solo(), menu_x(), modes_row(1), menu_btn_w(), btn_h);
-    button(tr_online(), menu_x(), modes_row(2), menu_btn_w(), btn_h);
-    button(tr_top(), menu_x(), modes_row(3), menu_btn_w(), btn_h);
+    button(tr_back(), menu_x(), modes_row(0), menu_btn_w(), modes_btn_h());
+    button(tr_solo(), menu_x(), modes_row(1), menu_btn_w(), modes_btn_h());
+    button(tr_online(), menu_x(), modes_row(2), menu_btn_w(), modes_btn_h());
+    button(tr_top(), menu_x(), modes_row(3), menu_btn_w(), modes_btn_h());
     /* The theme switch lives here, behind the Play button, where the old winter
      * toggle used to be. A locked New Year theme stays in the cycle but is
      * drawn grey: it is selected, yet the game keeps the ordinary look. */
     if (active_theme_mode() == 1 && winter_theme_on() == 0) {
-        button_disabled_scaled(tr_theme_label(), menu_x(), modes_row(4), menu_btn_w(), btn_h,
+        button_disabled_scaled(tr_theme_label(), menu_x(), modes_row(4), menu_btn_w(), modes_btn_h(),
                                fit_text_scale(tr_theme_label(), menu_btn_w() - 24, 0.8));
     } else {
-        button_scaled(tr_theme_label(), menu_x(), modes_row(4), menu_btn_w(), btn_h,
+        button_scaled(tr_theme_label(), menu_x(), modes_row(4), menu_btn_w(), modes_btn_h(),
                       fit_text_scale(tr_theme_label(), menu_btn_w() - 24, 0.8));
     }
+    button("Grounds", menu_x(), modes_row(5), menu_btn_w(), modes_btn_h());
     /* The promo code lives in the bottom-right corner, out of the column. */
     button(tr_promo(), promo_corner_x(), promo_corner_y(), promo_corner_w(), btn_h);
 }
@@ -118,13 +119,9 @@ static void draw_settings(void) {
                   fit_text_scale(volume, settings_volume_label_w() - 12, 0.68));
     button_scaled("+", settings_volume_plus_x(), vy, side, vh, fit_text_scale("+", side - 8, 0.8));
 
-    const char *glass = tr_liquid_glass_toggle();
-    button_scaled(glass, menu_x(), settings_row_y(5), menu_btn_w(), settings_btn_h(),
-                  fit_text_scale(glass, menu_btn_w() - 24, 0.76));
-
     /* UST is replaced by the built-in Android video recorder. */
     const char *record = recording_settings_label();
-    button_scaled(record, menu_x(), settings_row_y(6), menu_btn_w(), settings_btn_h(),
+    button_scaled(record, menu_x(), settings_row_y(5), menu_btn_w(), settings_btn_h(),
                   fit_text_scale(record, menu_btn_w() - 24, 0.76));
 }
 
@@ -160,6 +157,8 @@ static void draw_class_card(double vi) {
     if (player_class == cls && class_owned_of(cls) == 1) {
         selected = 1;
     }
+    /* Claim the nested select button before its enclosing swipe card. */
+    (void)button_press_k(x + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h * 1.05);
     double p = button_press_k(x, top, w, class_card_h);
     uint32_t tc = shade(text_color, 1 - PRESS_SHADE * p);
     card_state(x, top, w, class_card_h, selected, 0, 1 - PRESS_SHADE * p);
@@ -177,10 +176,10 @@ static void draw_class_card(double vi) {
                   class_level_y(), tc, 0.45);
     if (flash_sale_active == 1 && class_owned_of(cls) == 0) {
         /* A discounted price is red, so the sale is visible at a glance. */
-        button_scaled_card(class_pick_label(cls), x + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h,
+        button_scaled_card(class_pick_label(cls), x + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h * 1.05,
                            0.55, RGB(255,48,48));
     } else {
-        button_scaled_card(class_pick_label(cls), x + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h,
+        button_scaled_card(class_pick_label(cls), x + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h * 1.05,
                            0.55, text_color);
     }
 }
@@ -290,13 +289,26 @@ static void draw_skin_card(double index) {
     if (current_skin() == skin) {
         selected = 1;
     }
-    /* The Meme skin gets a slightly smaller card than the other Azum skins. */
+    /* Claim the select pill before the containing card. */
+    double pill_w = w * 0.72;
+    double pill_x = x + (w - pill_w) / 2;
+    double pill_y = top + (skin_status_y() - skins_top() - 5) * card_scale;
+    double pill_h = 34 * card_scale;
+    if (locked == 0) (void)button_press_k(pill_x, pill_y, pill_w, pill_h);
     double p = button_press_k(x, top, w, h);
     card_state(x, top, w, h, selected, locked, 1 - PRESS_SHADE * p);
     double sprite = 50 * skin_preview_scale() * card_scale;
     double sx = x + (w - sprite) / 2;
     double preview_y = top + (skin_preview_y() - skins_top()) * card_scale;
-    draw_class_render(player_class, skin, sx, preview_y, sprite);
+    /* Only use dedicated art belonging to this exact class/skin pair.
+     * Other skins fall back to their own fighter, never another skin's art. */
+    if (skin == SKIN_NORMAL || (player_class == CLASS_AZUM && (skin == SKIN_MEME || skin == SKIN_ZOMBIE)) ||
+        (player_class == CLASS_EBUC && skin == SKIN_SPECIAL) ||
+        (player_class == CLASS_ASTRA && (skin == SKIN_SPECIAL || skin == SKIN_ASTRA_ARCTIC))) {
+        draw_class_render(player_class, skin, sx, preview_y, sprite);
+    } else {
+        draw_card_look(card_look(player_class, skin), sx, preview_y, sprite / 50);
+    }
     uint32_t c = shade(panel_text(locked), 1 - PRESS_SHADE * p);
     const char *status = skin_hint_for(player_class, skin);
     if (locked == 0) {
@@ -308,8 +320,13 @@ static void draw_skin_card(double index) {
     const char *name = skin_name_of(skin);
     double name_y = top + (skin_name_y() - skins_top()) * card_scale;
     double status_y = top + (skin_status_y() - skins_top()) * card_scale;
-    centered_text(name, x, w, name_y, c, fit_text_scale(name, w - 10 * card_scale, 0.8 * card_scale));
-    centered_text(status, x, w, status_y, c, fit_text_scale(status, w - 10 * card_scale, 0.45 * card_scale));
+    centered_text(name, x, w, name_y, c, fit_text_scale(name, w - 10 * card_scale, 0.72 * card_scale));
+    if (locked == 0) {
+        button_scaled_card(status, pill_x, pill_y, pill_w, pill_h,
+                           fit_text_scale(status, pill_w - 8, 0.45 * card_scale), text_color);
+    } else {
+        centered_text(status, x, w, status_y, c, fit_text_scale(status, w - 10 * card_scale, 0.45 * card_scale));
+    }
 }
 
 static void draw_skins(void) {
@@ -320,7 +337,7 @@ static void draw_skins(void) {
         skin = skin + 1;
     }
     skin_msg_t = tick_down(skin_msg_t);
-    draw_msg(tr_skins_note_for(player_class), skins_msg_y(), skin_msg_t);
+    draw_msg(tr_skins_note_for(skin_msg_class, skin_msg_skin), skins_msg_y(), skin_msg_t);
     draw_back();
 }
 
@@ -498,6 +515,16 @@ static void draw_leaderboard_profile(void) {
     double level = net_leaderboard_level(i);
     double rank = clamp(floor(net_leaderboard_rank_xp(i) / 6), 0, 100);
     const char *nick = net_leaderboard_nick(i);
+    if (cls != floor(cls)) cls = CLASS_ORDINARY;
+    else cls = floor(cls);
+    if (skin != floor(skin)) skin = SKIN_NORMAL;
+    else skin = floor(skin);
+    if (cls == 5) cls = CLASS_ASTRA; /* legacy Astra ID */
+    if (class_id_valid(cls) != 1) cls = CLASS_ORDINARY;
+    if (skin_valid_for_class(cls, skin) != 1 ||
+        (cls == CLASS_AZUM && skin == SKIN_MEME && meme_skin_nick(nick) != 1)) {
+        skin = SKIN_NORMAL;
+    }
     const char *time_s = leaderboard_playtime_text(net_leaderboard_playtime(i));
     uint32_t edge = RGB(177, 128, 255);
     uint32_t panel_bg = RGB(35, 25, 61);

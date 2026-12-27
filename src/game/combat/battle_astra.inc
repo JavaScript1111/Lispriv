@@ -1,6 +1,6 @@
 /* Astra purple parry shield and stun counter-strike. */
 
-#define ASTRA_PARRY_TIME 0.7
+#define ASTRA_PARRY_TIME 0.5
 #define ASTRA_STRIKE_UNLOCK_DELAY 0.42
 #define ASTRA_STRIKE_WINDOW 0.85
 #define ASTRA_GRAB_WINDOW ASTRA_STRIKE_WINDOW
@@ -75,6 +75,22 @@ static double astra_parry_active(void) {
         return 1;
     }
     return 0;
+}
+
+/* A basic attack is always available to Astra.  If it is pressed while her
+ * shield is up, end the parry first so one input cannot attack and block at
+ * the same time or publish a stale shield pose online. */
+static void astra_cancel_parry_for_punch(void) {
+    double had_parry;
+    if (class_is_astra(player_class) == 0) return;
+    had_parry = astra_parry_t > 0;
+    astra_parry_t = 0;
+    astra_parry_blocked = 0;
+    astra_parry_hit_t = 0;
+    astra_parry_hit_fresh = 0;
+    if (had_parry == 1 && astra_strike_unlock_t <= 0 && astra_grab_ready_t <= 0 && astra_state == 0) {
+        astra_cd = fmax(astra_cd, astra_grab_miss_cd);
+    }
 }
 
 static void start_astra_parry_now(void) {

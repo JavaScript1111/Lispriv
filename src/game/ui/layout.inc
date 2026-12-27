@@ -147,11 +147,11 @@ static double class_desc_y(void) { return classes_top() + 181; }
 
 static double class_level_y(void) { return classes_top() + 205; }
 
-static double class_pick_inset(void) { return 24; }
+static double class_pick_inset(void) { return (classes_card_w() - (classes_card_w() - 48) * 1.05) / 2; }
 
 static double class_pick_w(void) { return classes_card_w() - 2 * class_pick_inset(); }
 
-static double class_pick_y(void) { return classes_top() + class_card_h - class_pick_h - class_pick_pad; }
+static double class_pick_y(void) { return classes_top() + class_card_h - class_pick_h * 1.05 - class_pick_pad; }
 
 static double hit_class_card(double px, double py, double vi) {
     return hit_button(px, py, classes_card_x(vi), classes_top(), classes_card_w(), class_card_h);
@@ -159,7 +159,7 @@ static double hit_class_card(double px, double py, double vi) {
 
 /* Test whether point hits the buy/select pill inside shop card `vi`. */
 static double hit_class_pill(double px, double py, double vi) {
-    return hit_button(px, py, classes_card_x(vi) + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h);
+    return hit_button(px, py, classes_card_x(vi) + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h * 1.05);
 }
 
 static double classes_swipe_zone(double px, double py) {
@@ -186,7 +186,7 @@ static double skins_btn_x(void) { return screen_w / 2 + class_action_gap / 2; }
 
 static double class_has_skins(double cls) {
     return cls == CLASS_ORDINARY || cls == CLASS_AZUM || cls == CLASS_SANTA || cls == CLASS_EBUC ||
-           cls == CLASS_ASTRA;
+           cls == CLASS_ASTRA || cls == CLASS_CODECRACKER;
 }
 
 static double skins_btn_visible(void) { return class_has_skins(player_class); }
@@ -223,19 +223,24 @@ static double hit_level_row(double px, double py, double n) {
 static double skins_card_gap_fit(void) {
     double count = skin_count_for(player_class);
     double available = screen_w - 2 * screen_margin;
+    if (count <= 0) return 0;
     if (skin_card_w * count + skin_card_gap * (count - 1) <= available) return skin_card_gap;
     return 8;
 }
 
 static double skins_card_w_fit(void) {
     double count = skin_count_for(player_class);
-    double gap = skins_card_gap_fit();
-    double available = screen_w - 2 * screen_margin - gap * (count - 1);
+    double gap;
+    double available;
+    if (count <= 0) return skin_card_w;
+    gap = skins_card_gap_fit();
+    available = screen_w - 2 * screen_margin - gap * (count - 1);
     return fmin(skin_card_w, fmax(48, available / count));
 }
 
 static double skins_total_w(void) {
     double count = skin_count_for(player_class);
+    if (count <= 0) return 0;
     return skins_card_w_fit() * count + skins_card_gap_fit() * (count - 1);
 }
 
@@ -245,13 +250,13 @@ static double skins_card_x(double i) {
 
 static double skins_top(void) { return content_top() + 30; }
 
-static double skin_card_scale(double skin) { return skin == SKIN_MEME ? 0.9 : 1.0; }
+static double skin_card_scale(double skin) { return player_class == CLASS_AZUM && skin == SKIN_MEME ? 0.9 : 1.0; }
 
 static double skin_preview_scale(void) { return fmin(1.8, (skins_card_w_fit() - 12) / 50); }
 
 static double skin_preview_y(void) { return skins_top() + 16; }
 
-static double skin_name_y(void) { return skins_top() + 118; }
+static double skin_name_y(void) { return skins_top() + 113; }
 
 static double skin_status_y(void) { return skins_top() + 146; }
 
@@ -328,12 +333,23 @@ static double hit_login_btn(double px, double py) {
     return hit_button(px, py, login_btn_x(), login_btn_y(), login_btn_w, btn_h);
 }
 
-static double modes_top(void) { return screen_h / 2 - (modes_rows * btn_h + (modes_rows - 1) * btn_gap) / 2; }
+/* Keep the original five rows in place where they fit. On short screens,
+ * shrink the rows and reserve space below them for the promo button. */
+static double modes_btn_h(void) {
+    return fmin(btn_h, fmax(24, (screen_h - 2 * screen_margin - btn_h - modes_rows * btn_gap) / modes_rows));
+}
+static double modes_stride(void) { return modes_btn_h() + btn_gap; }
+static double modes_top(void) {
+    double original = screen_h / 2 - (5 * btn_h + 4 * btn_gap) / 2;
+    double max_top = screen_h - screen_margin - btn_h - btn_gap -
+                     ((modes_rows - 1) * modes_stride() + modes_btn_h());
+    return fmax(screen_margin, fmin(original, max_top));
+}
 
-static double modes_row(double i) { return modes_top() + i * menu_stride(); }
+static double modes_row(double i) { return modes_top() + i * modes_stride(); }
 
 static double hit_modes_row(double px, double py, double i) {
-    return hit_button(px, py, menu_x(), modes_row(i), menu_btn_w(), btn_h);
+    return hit_button(px, py, menu_x(), modes_row(i), menu_btn_w(), modes_btn_h());
 }
 
 /* Promo code: its own button in the bottom right corner of the modes screen. */

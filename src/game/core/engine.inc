@@ -194,6 +194,7 @@ static void update_music(void) {
 }
 
 static void logic_update(void) {
+    tick_visual_animation_clock();
     update_recording();
     if (net_login_status() == NET_LOGIN_OK) net_playtime_tick(dt);
     update_warning();
@@ -226,6 +227,7 @@ static void logic_update(void) {
             }
         }
     }
+    if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) impact_tick();
     if (game_state == ST_SOLO) {
         update_game();
     } else if (game_state == ST_BOSS) {
@@ -335,8 +337,8 @@ static void logic_draw(void) {
     /* Recording never changes live moderation/admin presentation. */
     admin_draw();
     draw_recording_overlay();
-    /* Clear unclaimed touch-press points at end of frame. */
-    press_points_clear();
+    /* Claimed touches remain held across draw frames until up/cancel. */
+    press_points_clear_unclaimed();
 }
 
 /* Post an exit notification on half of app exits. */
@@ -458,12 +460,15 @@ static double logic_back(void) {
 }
 
 static void logic_touch(double x, double y, double action, double id) {
+    if (action == 3 && id < 0) press_points_clear();
     if (recording_touch(x, y, action, id) == 1) return;
     /* Queue touch-down coordinates for button press animations; ignore drag-over. */
     if (action == 0) {
         press_points_add(x, y, id);
     } else if (action == 1 || action == 3) {
         press_points_drop(id);
+    } else if (action == 2) {
+        press_points_move(x, y, id);
     }
     /* Route touch to admin orb and panel first. */
     if (admin_touch(x, y, action, id) == 1) {

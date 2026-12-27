@@ -52,9 +52,14 @@ def main() -> int:
         "return recording_phase == RECORDING_ACTIVE || recording_phase == RECORDING_STOPPING;",
         "recording state",
     )
-    require(battle, "ds_recording_controls(state, 35, packed);", "control mirror")
+    require(battle, "ds_recording_controls(state, 40, packed);", "control mirror")
     require(battle, "state[27] = (float)ui_battle_controls_alpha();", "control opacity")
     require(battle, "state[28] = (float)ds_gfx_winter_font();", "control font")
+    overlay = java.split("private class RecordingControlsView", 1)[-1].split("private EditText chatEditor", 1)[0]
+    if overlay.count("Math.round(controlAlpha() * 0.20f) << 24") != 2:
+        raise AssertionError("secure controls must mirror both translucent black backgrounds")
+    slider = overlay.split("// Match the translucent black dodge slider", 1)[-1]
+    forbid(slider, "| 0x00ffffff", "dodge slider background")
     require(battle, "draw_battle_back();", "Back control")
 
     # Recording must not hide chat or moderation UI from the player.

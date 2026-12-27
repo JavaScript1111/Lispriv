@@ -51,7 +51,6 @@ static void update_boss_stage(void) {
     follow_punch();
     ball_tick();
     christmas_tick();
-    autoblock_tick();
     ball_fade_tick();
     super_cd = tick_down(super_cd);
     if (admin_cheat_nocd() == 1) {
@@ -131,6 +130,7 @@ static void draw_boss_stage(void) {
     draw_status_aura(enemy->x, enemy->y, enemy->size, poison_rgb, poison_rim, poison_a * boss_death_alpha);
     draw_status_aura(enemy->x, enemy->y, enemy->size, stun_rgb, stun_rim, stun_a * boss_death_alpha);
     draw_azum_revive_fx();
+    draw_impact_particles();
     draw_snow();
     draw_screen_fx();
     double w = screen_w / 4;
@@ -138,6 +138,7 @@ static void draw_boss_stage(void) {
     draw_battle_hud_bar(screen_w - w - 20, 20, w, 28, enemy->hp, enemy->max_hp, 0xE94560, 0);
     draw_controls();
     draw_hurt_flash();
+    draw_battle_back();
     draw_fps_meter();
     if (finished == 1) {
         draw_result(tr_victory());

@@ -69,7 +69,8 @@ static double fighter_region_sx[8], fighter_region_sw[8], fighter_region_ox[8];
 static double adm_last_circle_r;
 static double adm_last_circle_x, adm_last_circle_y;
 static int adm_circle_n;
-static uint32_t adm_circle_colors[32];
+static uint32_t adm_circle_colors[512];
+static double adm_circle_xs[512], adm_circle_ys[512], adm_circle_rs[512];
 static void adm_record_color(uint32_t c) {
     if (adm_color_n < ADM_COLOR_MAX)
         adm_colors[adm_color_n++] = c;
@@ -689,6 +690,7 @@ int snd_play(const char *name) {
     }
     return 1;
 }
+static int lobby_winter_playing = 0;
 static int ambient_playing = 0;
 static double ambient_vol = 0;
 static const char *ambient_current_track = NULL; /* set by snd_loop */
@@ -703,6 +705,8 @@ int snd_loop(const char *name) {
     if (name && LOBBY_MUSIC && strcmp(name, LOBBY_MUSIC) == 0) {
         lobby_playing = 1;
     }
+    if (name && LOBBY_MUSIC_WINTER && strcmp(name, LOBBY_MUSIC_WINTER) == 0)
+        lobby_winter_playing = 1;
     if (name && WINTER_JINGLE && strcmp(name, WINTER_JINGLE) == 0) {
         winter_playing = 1;
         winter_loop_calls++;
@@ -725,6 +729,8 @@ int snd_loop(const char *name) {
 int snd_playing(const char *name) {
     if (name && LOBBY_MUSIC && strcmp(name, LOBBY_MUSIC) == 0)
         return lobby_playing;
+    if (name && LOBBY_MUSIC_WINTER && strcmp(name, LOBBY_MUSIC_WINTER) == 0)
+        return lobby_winter_playing;
     if (name && WINTER_JINGLE && strcmp(name, WINTER_JINGLE) == 0)
         return winter_playing;
     if (name && strcmp(name, DISCO_MUSIC) == 0) return disco_playing;
@@ -736,6 +742,8 @@ int snd_playing(const char *name) {
 void snd_stop(const char *name) {
     if (name && LOBBY_MUSIC && strcmp(name, LOBBY_MUSIC) == 0)
         lobby_playing = 0;
+    if (name && LOBBY_MUSIC_WINTER && strcmp(name, LOBBY_MUSIC_WINTER) == 0)
+        lobby_winter_playing = 0;
     if (name && WINTER_JINGLE && strcmp(name, WINTER_JINGLE) == 0)
         winter_playing = 0;
     if (name && strcmp(name, DISCO_MUSIC) == 0) disco_playing = 0;
@@ -790,6 +798,7 @@ static float stub_text_scale;
 static char stub_watch_name[32];
 static float stub_watch_x;
 static float stub_watch_y;
+static float stub_watch_scale;
 static int stub_watch_hit;
 static void text_watch(const char *name) {
     snprintf(stub_watch_name, sizeof(stub_watch_name), "%s", name ? name : "");
@@ -802,6 +811,7 @@ void text_scaled(const char *s, float x, float y, uint32_t c, float scale) {
     if (stub_watch_name[0] && s && strstr(s, stub_watch_name)) {
         stub_watch_x = x;
         stub_watch_y = y;
+        stub_watch_scale = scale;
         stub_watch_hit = 1;
     }
     adm_record_text(s);
@@ -888,14 +898,19 @@ void circle(float x, float y, float r, uint32_t color) {
     adm_last_circle_r = r;
     adm_last_circle_x = x;
     adm_last_circle_y = y;
-    if (adm_circle_n < (int)(sizeof(adm_circle_colors) / sizeof(adm_circle_colors[0])))
+    if (adm_circle_n < (int)(sizeof(adm_circle_colors) / sizeof(adm_circle_colors[0]))) {
+        adm_circle_xs[adm_circle_n] = x; adm_circle_ys[adm_circle_n] = y; adm_circle_rs[adm_circle_n] = r;
         adm_circle_colors[adm_circle_n++] = color;
+    }
     adm_record_color(color);
 }
 /* The gradient buttons live in C++ (src/game/cpp/ui_fx.cpp); the state test
  * never draws them, so a stub keeps the host link self-contained. */
-void ds_gfx_glass(float x, float y, float w, float h, float rad, uint32_t tint) {
-    (void)x; (void)y; (void)w; (void)h; (void)rad; (void)tint;
+static int stub_glow_n;
+static double stub_glow_x, stub_glow_y, stub_glow_alpha;
+void cb_button_glow(float x, float y, float w, float h, float rad, float px, float py, float alpha) {
+    (void)x; (void)y; (void)w; (void)h; (void)rad; (void)alpha;
+    stub_glow_n++; stub_glow_x = px; stub_glow_y = py; stub_glow_alpha = alpha;
 }
 void cb_button_gradient(float x, float y, float w, float h, float rad, uint32_t color) {
     (void)rad;
@@ -1072,6 +1087,14 @@ void net_save_codecracker(double owned, double level, double levels_unlocked) {
     (void)levels_unlocked;
 }
 static double stub_last_izum;
+static double stub_void_owned, stub_void_selected;
+double net_load_void_owned(void) { return stub_void_owned; }
+double net_load_void_selected(void) { return stub_void_selected; }
+void net_save_void_skin(double o, double s) { stub_void_owned = o; stub_void_selected = s; }
+static double stub_ruby_level, stub_ruby_unlocked;
+double net_load_ruby_level(void) { return stub_ruby_level; }
+double net_load_ruby_levels_unlocked(void) { return stub_ruby_unlocked; }
+void net_save_ruby_levels(double l, double u) { stub_ruby_level = l; stub_ruby_unlocked = u; }
 double net_load_izum(void) { return 0; }
 double net_load_izum_level(void) { return 0; }
 double net_load_izum_levels_unlocked(void) { return 0; }
@@ -1126,13 +1149,6 @@ static double stub_graphics_mode_saved;
 static int stub_graphics_quality = -1;
 double net_load_graphics_mode(void) { return stub_graphics_mode_load; }
 void net_save_graphics_mode(double mode) { stub_graphics_mode_saved = mode; }
-static double stub_glass_mode_load;
-static double stub_glass_mode_saved = -1;
-static int stub_glass_rendering = -1;
-double net_load_glass_mode(void) { return stub_glass_mode_load; }
-void net_save_glass_mode(double on) { stub_glass_mode_saved = on; }
-void ds_graphics_set_liquid_glass(int enabled) { stub_glass_rendering = enabled ? 1 : 0; }
-int ds_graphics_liquid_glass(void) { return stub_glass_rendering; }
 void ds_graphics_set_quality_mode(int mode) { stub_graphics_quality = mode; }
 int ds_graphics_quality_mode(void) { return stub_graphics_quality; }
 static int stub_recording_supported = 1;
@@ -2843,6 +2859,19 @@ static void test_battle_intro(void) {
     adm_reset_log();
     draw_battle_intro();
     assert(adm_has_text("Cubic Survival") == 1 && adm_has_text("3") == 1);
+    /* Countdown glyphs stay fully opaque from their first frame; only the
+     * curtain fades, preventing a perceived pre-battle flash. */
+    {
+        int stable_title = 0, stable_number = 0;
+        for (int ci = 0; ci < adm_color_n; ci++) {
+            uint32_t c = adm_colors[ci];
+            if ((c & 0x00FFFFFFu) == 0x00EAF5FFu && (c >> 24) == 0xFFu)
+                stable_title = 1;
+            if ((c & 0x00FFFFFFu) == 0x00FFFFFFu && (c >> 24) == 0xFFu)
+                stable_number = 1;
+        }
+        assert(stable_title == 1 && stable_number == 1);
+    }
     assert(battle_intro_tick() == 1 && battle_intro_active() == 1);
     assert(battle_intro_tick() == 1 && battle_intro_active() == 1);
     /* The last countdown tick immediately enters gameplay. Returning 1 here
@@ -2896,7 +2925,7 @@ static void test_battle_intro(void) {
     player_class = CLASS_ORDINARY;
     cheat_speed = 0;
     assert(fabs(CUBE_SPEED_MULT - 1.32) < 1e-9);
-    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT) < 1e-9);
+    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount())) < 1e-9);
 
     game_state = saved_state;
     player_class = saved_player_class;
@@ -2919,80 +2948,23 @@ static void test_battle_intro(void) {
     puts("battle intro: 3-2-1, matchup titles, Eclipse theme, and 20 percent speed OK");
 }
 
-/* The old held block control is now a small push followed by exactly 1.5 s of
- * faster walking. It uses the same touch route on phone and PC. */
+/* The ordinary dodge has its own short cooldown, distinct from class dashes. */
 static void test_quick_dash(void) {
-    double saved_state = game_state, saved_class = player_class, saved_finished = finished, saved_dt = dt;
-    double saved_intro = battle_intro_t;
-    double saved_x = player->x, saved_y = player->y, saved_angle = player->angle;
-    double saved_block = player_block, saved_qt = quick_dash_t, saved_qx = quick_dash_dx, saved_qy = quick_dash_dy;
-    double saved_qcd = quick_dash_cd, saved_boost = quick_dash_boost_t;
-    double saved_vx = player_vx, saved_vy = player_vy, saved_stop = player_stop_from;
-    double saved_jx = joy.dx, saved_jy = joy.dy, saved_jox = joy.ox, saved_joy = joy.oy;
-
-    game_state = ST_SOLO;
-    player_class = CLASS_ORDINARY;
-    finished = 0;
-    battle_intro_t = 0;
-    player_block = 0;
-    player->x = screen_w * 0.5;
-    player->y = screen_h * 0.5;
-    player->angle = 0;
-    joy.dx = 1;
-    joy.dy = 0;
-    joy.ox = joy.r;
-    joy.oy = 0;
-    quick_dash_t = 0;
-    quick_dash_cd = 0;
-    quick_dash_boost_t = 0;
-    adm_reset_log();
-    draw_controls();
-    assert(adm_has_text(tr_quick_dash()) == 1 && adm_has_text("Блок") == 0 && adm_has_text("Block") == 0);
-
-    /* Tapping the old block-pad location starts the new dash, never a guard. */
-    touch_game(blk_x, blk_y, 0, 877);
-    assert(quick_dash_t == quick_dash_time && quick_dash_cd == quick_dash_cd_time && player_block == 0);
-    assert(fabs(quick_dash_time - 0.16) < 1e-9 && fabs(quick_dash_speed - 870.0) < 1e-9);
-    assert(quick_dash_speed * quick_dash_time > 135.0);
-    dt = quick_dash_time;
-    double x0 = player->x;
-    move_player();
-    assert(fabs(player->x - (x0 + quick_dash_speed * quick_dash_time)) < 0.01);
-    tick_quick_dash();
-    assert(quick_dash_t == 0 && fabs(quick_dash_boost_t - quick_dash_boost_time) < 1e-9);
-    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * quick_dash_speed_mult) < 1e-9);
-    fire_quick_dash();
-    assert(quick_dash_t == 0); /* cooldown prevents a second immediate push */
-    dt = quick_dash_boost_time;
-    tick_quick_dash();
-    assert(quick_dash_boost_t == 0);
-
-    game_state = saved_state;
-    player_class = saved_class;
-    finished = saved_finished;
-    dt = saved_dt;
-    battle_intro_t = saved_intro;
-    player->x = saved_x;
-    player->y = saved_y;
-    player->angle = saved_angle;
-    player_block = saved_block;
-    quick_dash_t = saved_qt;
-    quick_dash_dx = saved_qx;
-    quick_dash_dy = saved_qy;
-    quick_dash_cd = saved_qcd;
-    quick_dash_boost_t = saved_boost;
-    player_vx = saved_vx;
-    player_vy = saved_vy;
-    player_stop_from = saved_stop;
-    joy.dx = saved_jx;
-    joy.dy = saved_jy;
-    joy.ox = saved_jox;
-    joy.oy = saved_joy;
-    puts("quick dash: block pad replaced by a push plus 1.5-second speed boost OK");
+    double saved_state=game_state, saved_class=player_class, saved_finished=finished, saved_dt=dt;
+    double saved_intro=battle_intro_t, saved_hp=player->hp, saved_angle=player->angle;
+    game_state=ST_SOLO; player_class=CLASS_ORDINARY; finished=0; battle_intro_t=0;
+    quick_dash_t=0; dodge_left_cd=0; dodge_right_cd=0; dodge_invuln=0; player->angle=0; player->hp=player->max_hp;
+    double slider_center = (dodge_pad_x(-1) + dodge_pad_x(1)) / 2;
+    touch_game(slider_center,dodge_pad_y(),0,877);
+    touch_game(slider_center-38,dodge_pad_y(),2,877);
+    touch_game(slider_center-38,dodge_pad_y(),1,877);
+    assert(quick_dash_t>0 && quick_dash_dy<0 && dodge_invuln>0);
+    game_state=saved_state; player_class=saved_class; finished=saved_finished; dt=saved_dt;
+    battle_intro_t=saved_intro; player->hp=saved_hp; player->angle=saved_angle;
+    quick_dash_t=0; dodge_left_cd=0; dodge_right_cd=0; dodge_invuln=0; revive_prot=0;
+    puts("side dodge OK");
 }
 
-/* Promo 2027: the success text is a private copy, not a pointer into the
- * string pool, so after a few pool ticks it does not turn into garbage. */
 static void test_promo_message(void) {
     double saved_phase = ui_button_phase, saved_time = ui_button_t;
     game_state = ST_PROMO;
@@ -3283,7 +3255,8 @@ static void test_punch_and_packs_regressions(void) {
     ice_blocks[0].on = 1;
     ice_blocks[0].x = 130;
     ice_blocks[0].y = 80;
-    ice_blocks[0].r = ICE_HALF;
+    /* Both fighters start outside the cube; overlaps are now recovered. */
+    ice_blocks[0].r = 4;
     ice_blocks[0].a = 1;
     punch->active = 1;
     punch->hit = 0;
@@ -3292,6 +3265,7 @@ static void test_punch_and_packs_regressions(void) {
     assert(punch->hit == 1 && enemy->hp == 20);
     /* update_game can age an ice block after it has blocked the punch. Set up
      * the same obstacle again for direct movement and projectile checks. */
+    ice_reset(); /* discard walls that solo may have spawned */
     ice_blocks[0].on = 1;
     ice_blocks[0].x = 145;
     ice_blocks[0].y = 80;
@@ -3542,6 +3516,7 @@ static void test_enemy_routes_around_ice(void) {
     double saved_dt = dt;
     double saved_state = game_state;
     int saved_finished = finished;
+    double saved_theme_chosen = theme_chosen, saved_christmas = stub_christmas;
     double px = 90, py = 140;
     double ex = 400, ey = 140;
     double bx = 245, by = 140;
@@ -3550,6 +3525,7 @@ static void test_enemy_routes_around_ice(void) {
     int i;
 
     game_state = ST_SOLO;
+    theme_chosen = 0; stub_christmas = 1;
     finished = 0;
     event_mode = 0;
     player_class = CLASS_ORDINARY;
@@ -3580,6 +3556,7 @@ static void test_enemy_routes_around_ice(void) {
     enemy->speed_var = 1;
     enemy_revive_prot = 0;
     ice_reset();
+    obstacle_mode = 1; ice_spawn_cd = 999;
     ice_blocks[0].on = 1;
     ice_blocks[0].x = bx;
     ice_blocks[0].y = by;
@@ -3622,6 +3599,7 @@ static void test_enemy_routes_around_ice(void) {
     /* The player is stopped by the same cube: he never reaches its far
      * side, no matter how long he walks into it. */
     ice_reset();
+    obstacle_mode = 1; ice_spawn_cd = 999;
     ice_blocks[0].on = 1;
     ice_blocks[0].x = bx;
     ice_blocks[0].y = by;
@@ -3647,6 +3625,7 @@ static void test_enemy_routes_around_ice(void) {
     joy_id = -1;
     ice_reset();
     dt = saved_dt;
+    theme_chosen = saved_theme_chosen; stub_christmas = saved_christmas;
     game_state = saved_state;
     finished = saved_finished;
     puts("enemy walks around ice cubes and still reaches the player");
@@ -3913,12 +3892,16 @@ static void test_battle_events(void) {
 
         /* Event 3: Santa shows up at once, no plates charge. */
     event_mode = 3;
+    achievement_mask = 0;
+    codecracker_skin = SKIN_NORMAL;
     plates_event_reset();
     plates_prev_mode = 0;
     plates_phase = 0;
     dt = 0.05;
     tick_plates_event();
     assert(plates_phase == 3);
+    assert(has_achievement(ACH_TRUE_PUPPET) == 1);
+    assert(skin_unlocked_for(CLASS_CODECRACKER, SKIN_PUPPET) == 1);
     assert(plates_thrown == 0);
     for (int i = 0; i < 40; i++) tick_plates_event();
     assert(plates_thrown > 0);
@@ -4235,10 +4218,13 @@ static void test_eax229_and_rooms(void) {
     game_reset();
     screen_w = 1280;
     screen_h = 720;
-    assert(achievement_count() == 5);
+    assert(achievement_count() == 6);
     assert(achievement_bit(4) == ACH_EAX229);
+    assert(achievement_bit(5) == ACH_TRUE_PUPPET);
     assert(strcmp(tr_achievement_eax229(), "mov eax, 0x229") == 0);
     assert(strcmp(tr_achievement_eax229_desc(), "???") == 0);
+    assert(strcmp(tr_achievement_true_puppet(), "True Puppet") == 0);
+    assert(strstr(tr_achievement_true_puppet_desc(), "Ded Moroz") != NULL);
     language = 1;
     assert(strcmp(tr_class_ebuc(), "буК") == 0);
     assert(strcmp(tr_achievement_buk(), "Подарок буКа") == 0);
@@ -4483,7 +4469,7 @@ static void test_eax229_and_rooms(void) {
         adm_reset_log();
         draw_achievements();
         assert(adm_has_text("mov eax, 0x229") == 0);
-        assert(adm_has_text("Подарок буКа") == 1);
+        assert(adm_has_text("True Puppet") == 1);
         logic_touch(ach_x() + 80, ach_view_top() + 260, 0, 91);
         logic_touch(ach_x() + 80, ach_view_top() + 120, 2, 91);
         logic_touch(ach_x() + 80, ach_view_top() + 120, 1, 91);
@@ -4541,7 +4527,7 @@ static void test_eax229_and_rooms(void) {
         adm_reset_log();
         draw_achievements();
         assert(stub_scissor_calls >= 2 && stub_scissor_active == 0);
-        assert(adm_has_text("Подарок буКа") == 1);
+        assert(adm_has_text("True Puppet") == 1);
         screen_w = saved_w;
         screen_h = saved_h;
     }
@@ -4635,7 +4621,10 @@ void tex_round(float x, float y, const char *name, float scale, float radius) {
     (void)radius;
     tex(x, y, name, 0, scale);
 }
+static int stub_rect_rot_calls;
+static float stub_rect_rot_w, stub_rect_rot_h;
 void rect_rot(float x, float y, float w, float h, float angle, uint32_t color) {
+    stub_rect_rot_calls++; stub_rect_rot_w = w; stub_rect_rot_h = h;
     (void)angle;
     rect(x, y, w, h, color);
 }
@@ -4651,6 +4640,8 @@ const char *net_chat_key(double idx) {
     return ret;
 }
 double net_status(void) { return net_st_playing; }
+double net_write_latency_ms(void) { return -1; }
+double net_receive_stream_live(void) { return 0; }
 static double stub_lb_count;
 static char stub_lb_nick[64];
 double net_leaderboard_status(void) { return 0; }
@@ -4776,7 +4767,7 @@ static void test_instant_punch(void) {
     enemy->stun = 5;
     joy.dx = joy.dy = joy.ox = joy.oy = 0;
 
-    assert(fabs(punch_lunge_distance - 5.0) < 1e-9);
+    assert(fabs(punch_lunge_distance - 20.0) < 1e-9);
     assert(fabs(punch_knockback_distance - 18.0) < 1e-9);
     assert(fabs(punch_damage_multiplier() - 1.0) < 1e-9);
     assert(punch_stretch_max == 0 && punch_visual_stretch() == 0);
@@ -4816,7 +4807,7 @@ static void test_instant_punch(void) {
     assert(fabs((enemy->x - enemy_x0) - punch_knockback_distance) < 1e-6);
     dt = 0.10;
 
-    /* All combat actions show rounded-up whole cooldown seconds. */
+    /* Attacks and class abilities show rounded-up cooldown seconds. */
     double saved_punch_cd = punch_cd;
     player_class = CLASS_SANTA;
     punch_cd = 0.1;
@@ -4825,9 +4816,8 @@ static void test_instant_punch(void) {
     super2_cd = 3.1;
     adm_reset_log();
     draw_controls();
-    assert(adm_has_text("1") == 1 && adm_has_text("2") == 1 &&
-           adm_has_text("3") == 1 && adm_has_text("4") == 1 && adm_has_text(tr_punch()) == 0);
-    assert(adm_has_rgb(0xE94560u) == 1 && adm_has_rgb(0x1671A8u) == 1);
+    assert(adm_has_text("1") == 1 && adm_has_text("3") == 1 && adm_has_text("4") == 1 && adm_has_text(tr_punch()) == 0);
+    assert(adm_has_rgb(0xE94560u) == 1 && adm_has_rgb(0x000000u) == 1);
     player_class = CLASS_ORDINARY;
     punch_cd = saved_punch_cd;
 
@@ -5380,6 +5370,177 @@ static void test_solo_enemy_attack(void) {
     puts("solo enemy: a valid punch range now starts and lands an attack");
 }
 
+/* The smarter bot changes decisions, never combat strength: it observes a
+ * punch for a human reaction interval, commits to the safest escape route,
+ * changes spacing with context, leads projectiles, and cancels a stale swing. */
+static void test_enemy_tactical_ai(void) {
+    Player saved_player = *player;
+    Enemy saved_enemy = *enemy;
+    Punch saved_punch = *punch;
+    Gift saved_gift = *gift;
+    Gift saved_enemy_gift = *enemy_gift;
+    UltBall saved_enemy_ball = enemy_ball;
+    IceBlock saved_ice[ICE_MAX];
+    memcpy(saved_ice, ice_blocks, sizeof(saved_ice));
+    double saved_ice_spawn_cd = ice_spawn_cd;
+    double saved_state = game_state, saved_finished = finished, saved_dt = dt;
+    double saved_player_class = player_class, saved_enemy_class = enemy_class, saved_enemy_level = enemy_level;
+    double saved_punch_left = punch_left, saved_punch_cd = punch_cd;
+    double saved_player_stun = player_stun, saved_player_freeze = player_freeze;
+    double saved_player_slow = player_santa_slow, saved_revive = revive_prot;
+    double saved_quick_t = enemy_quick_dash_t, saved_quick_cd = enemy_quick_dash_cd;
+    double saved_super_cd = enemy_super_cd, saved_xmas_cd = enemy_xmas_cd;
+    double saved_dash_active = dash_active, saved_astra_parry = astra_parry_t;
+    double saved_codecracker_t = codecracker_super_t;
+
+    game_state = ST_SOLO;
+    finished = 0;
+    dt = 0.02;
+    player_class = CLASS_ORDINARY;
+    enemy_class = CLASS_ORDINARY;
+    enemy_level = 0;
+    player->size = 25 * player_scale;
+    enemy->size = 25 * enemy_scale;
+    player->hp = player->max_hp = 20;
+    enemy->hp = enemy->max_hp = 20;
+    player_stun = 0;
+    player_freeze = 0;
+    player_santa_slow = 0;
+    revive_prot = 0;
+    dash_active = 0;
+    astra_parry_t = 0;
+    codecracker_super_t = 0;
+    gift->active = 0;
+    enemy_gift->active = 0;
+    enemy_ball.active = 0;
+    enemy_quick_dash_t = 0;
+    enemy_quick_dash_cd = 999;
+    enemy_super_cd = 999;
+    enemy_xmas_cd = 999;
+    ice_reset();
+
+    /* Raw balance values are intentionally untouched. */
+    assert(fabs(bot_speed - 190.0) < 1e-9 && fabs(bot_dodge_speed - 305.0) < 1e-9);
+    assert(fabs(enemy_cooldown_min - 0.42) < 1e-9 && fabs(enemy_cooldown_max - 0.62) < 1e-9);
+    assert(fabs(enemy_punch_reach - 82.0) < 1e-9 && fabs(enemy_punch_width - 82.0) < 1e-9);
+
+    /* Route scoring chooses open arena space instead of dodging into the top wall. */
+    player->x = 220;
+    player->y = enemy->size + 8;
+    player->angle = 0;
+    enemy->x = 380;
+    enemy->y = enemy->size + 8;
+    enemy->dodge_x = 0;
+    enemy->dodge_y = 0;
+    double edx = 0, edy = 0;
+    enemy_pick_evade_dir(1, 0, &edx, &edy);
+    assert(edy > 0.25 && fabs(sqrt(edx * edx + edy * edy) - 1.0) < 1e-9);
+
+    /* A fresh ordinary punch is not read on frame one.  Once the sampled
+     * reaction interval passes, the same threat produces a committed dodge. */
+    player->x = 300;
+    player->y = 300;
+    player->angle = 0;
+    enemy->x = 380;
+    enemy->y = 300;
+    enemy->state = 0;
+    enemy->cooldown = 0;
+    enemy->plan_time = 0;
+    enemy->player_attack_seen = 0;
+    enemy->attack_pressure = 0;
+    punch->active = 1;
+    punch_left = punch_time;
+    punch_cd = punch_cooldown;
+    enemy_tactics_tick(80, punch_forward_offset + enemy_punch_reach + player_half());
+    assert(enemy->player_attack_seen == 1 && enemy->player_attack_age == 0);
+    assert(enemy_observed_punch_threat() == 0);
+    enemy->player_attack_age = enemy->react + 0.01;
+    assert(enemy_observed_punch_threat() == 1);
+    enemy_begin_dodge(cos(player->angle), sin(player->angle));
+    assert(enemy->state == 4 && enemy->state_time == DODGE_TIME);
+    assert(fabs(sqrt(enemy->dodge_x * enemy->dodge_x + enemy->dodge_y * enemy->dodge_y) - 1.0) < 1e-9);
+
+    /* Tactical intent closes on a disabled player and resets while the bot's
+     * own punch is cooling down at dangerous range. */
+    punch->active = 0;
+    punch_left = 0;
+    punch_cd = 0;
+    enemy->player_attack_seen = 0;
+    enemy->attack_pressure = 0;
+    enemy->plan_time = 0;
+    enemy->cooldown = 1;
+    player_stun = 0;
+    enemy->pvx = 0;
+    enemy->pvy = 0;
+    enemy_tactics_tick(90, 137);
+    assert(enemy->plan == ENEMY_PLAN_RESET && enemy_tactical_distance(137) > 137);
+    enemy->plan_time = 0;
+    player_stun = 0.5;
+    enemy_tactics_tick(90, 137);
+    assert(enemy->plan == ENEMY_PLAN_PRESSURE && enemy_tactical_distance(137) < 137);
+    player_stun = 0;
+
+    /* Moving out during the readable windup cancels an obsolete punch rather
+     * than letting the bot knowingly attack empty space. */
+    player->x = 370;
+    player->y = 300;
+    player->angle = pi;
+    enemy->x = 300;
+    enemy->y = 300;
+    enemy->angle = 0;
+    enemy->state = 0;
+    enemy->cooldown = 0;
+    enemy->think = 0;
+    enemy->seen = 0;
+    enemy->aim_err = 0;
+    assert(start_enemy_attack() == 1 && enemy->state == 5);
+    player->y = 620;
+    enemy->state_time = dt * 0.5;
+    update_enemy();
+    assert(enemy->state == 0 && enemy->hit == 0);
+
+    /* ebuC's projectile leads observed lateral movement without changing its speed. */
+    player->x = 600;
+    player->y = 300;
+    enemy->x = 250;
+    enemy->y = 300;
+    enemy->pvx = 0;
+    enemy->pvy = 120;
+    enemy_ball.active = 0;
+    enemy_ball_fire();
+    assert(enemy_ball.active == 1 && enemy_ball.vy > 0);
+    assert(fabs(sqrt(enemy_ball.vx * enemy_ball.vx + enemy_ball.vy * enemy_ball.vy) - BALL_SPEED) < 1e-6);
+
+    *player = saved_player;
+    *enemy = saved_enemy;
+    *punch = saved_punch;
+    *gift = saved_gift;
+    *enemy_gift = saved_enemy_gift;
+    enemy_ball = saved_enemy_ball;
+    memcpy(ice_blocks, saved_ice, sizeof(saved_ice));
+    ice_spawn_cd = saved_ice_spawn_cd;
+    game_state = saved_state;
+    finished = saved_finished;
+    dt = saved_dt;
+    player_class = saved_player_class;
+    enemy_class = saved_enemy_class;
+    enemy_level = saved_enemy_level;
+    punch_left = saved_punch_left;
+    punch_cd = saved_punch_cd;
+    player_stun = saved_player_stun;
+    player_freeze = saved_player_freeze;
+    player_santa_slow = saved_player_slow;
+    revive_prot = saved_revive;
+    enemy_quick_dash_t = saved_quick_t;
+    enemy_quick_dash_cd = saved_quick_cd;
+    enemy_super_cd = saved_super_cd;
+    enemy_xmas_cd = saved_xmas_cd;
+    dash_active = saved_dash_active;
+    astra_parry_t = saved_astra_parry;
+    codecracker_super_t = saved_codecracker_t;
+    puts("solo enemy tactics: fair reaction, safe dodge, spacing, attack abort and projectile lead OK");
+}
+
 /* New-class solo bots use their own ability state rather than the retired
  * generic guard.  CodeCracker's overclock must pick up speed/contact damage
  * without sharing the local player's timer. */
@@ -5904,7 +6065,7 @@ static void test_button_press_feedback(void) {
     double saved_ground = ground_won;
     double saved_warn = warn_open;
     double saved_warn_a = warn_a;
-    uint32_t purple_pressed = (uint32_t)shade(ui_purple, 1 - PRESS_SHADE);
+    uint32_t purple_pressed = (uint32_t)blend_color(ui_purple, RGB(255,255,255), 0.05);
 
     /* The Modes and Settings rows, and the lobby Play row, are plain purple
      * buttons: they darken as soon as the finger lands on them. */
@@ -5913,7 +6074,7 @@ static void test_button_press_feedback(void) {
     press_pulses_clear();
     press_collect(draw_modes);
     assert(press_has((uint32_t)ui_purple));
-    press_hold_at(draw_modes, menu_x() + menu_btn_w() / 2, modes_row(0) + btn_h / 2, 601);
+    press_hold_at(draw_modes, menu_x() + menu_btn_w() / 2, modes_row(0) + modes_btn_h() / 2, 601);
     assert(press_has(purple_pressed));
 
     game_state = ST_SETTINGS;
@@ -5954,9 +6115,8 @@ static void test_button_press_feedback(void) {
     game_state = ST_SOLO;
     player_class = CLASS_ORDINARY;
     punch_cd = 0;
-    press_hold_at(draw_controls, blk_x, blk_y, 608);
-    assert(press_has(0x1671A8u));
-    assert(press_has((uint32_t)shade(0x1671A8, 1 - PRESS_SHADE)) == 0);
+    press_hold_at(draw_controls, (dodge_pad_x(-1) + dodge_pad_x(1)) / 2, dodge_pad_y(), 608);
+    assert(press_has(0x000000u));
 
     press_points_clear();
     press_pulses_clear();
@@ -5977,7 +6137,7 @@ static void test_account_gifts_held_press(void) {
     double saved_studio = studio_open;
     double saved_cups = cups;
     char saved_nick[sizeof(stub_login_nick)];
-    uint32_t purple_pressed = (uint32_t)shade(ui_purple, 1 - PRESS_SHADE);
+    uint32_t purple_pressed = (uint32_t)blend_color(ui_purple, RGB(255,255,255), 0.05);
     snprintf(saved_nick, sizeof(saved_nick), "%s", stub_login_nick);
 
     screen_w = 720;
@@ -6012,7 +6172,7 @@ static void test_account_gifts_held_press(void) {
     press_collect(draw_account);
     assert(!press_has(purple_pressed));
     press_hold_at(draw_account, acct_gift_draw_x(0) + 10, acct_gift_view_top() + 5, 622);
-    assert(press_has(purple_pressed));
+    assert(press_has((uint32_t)shade(ui_purple, 1 - PRESS_SHADE)));
 
     acct_gift_choice = 0;
     acct_gift_is_owned = 0;
@@ -6322,7 +6482,7 @@ static void test_deferred_activation(void) {
     stub_snd_play_count = 0;
     {
         double x = menu_x() + menu_btn_w() / 2;
-        double y = modes_row(3) + btn_h / 2;
+        double y = modes_row(3) + modes_btn_h() / 2;
         logic_touch(x, y, 0, 703);
         assert(t_dir == 0 && t_target == 0 && stub_snd_play_count == 0);
         logic_touch(x, y, 1, 703);
@@ -6829,7 +6989,7 @@ static void test_achievement_winter_snow(void) {
 }
 
 /* Christmas snowballs: ebuC's exact projectile but flat damage, a 1 s
- * cooldown, a full-size pad, free aiming, and the Sanch / admin rules. */
+ * cooldown, a compact central pad, free aiming, and the Sanch / admin rules. */
 static void test_christmas_snowballs(void) {
     double saved_login = stub_login_status;
     char saved_nick[sizeof(stub_login_nick)];
@@ -6853,7 +7013,7 @@ static void test_christmas_snowballs(void) {
     assert(XMAS_MAX_BOUNCES == BALL_MAX_BOUNCES && XMAS_MAX_TIME == BALL_MAX_TIME);
     assert(XMAS_BOOM_RADIUS == BALL_BOOM_RADIUS);
     assert(XMAS_DAMAGE == 0.5 && XMAS_COOLDOWN == 1.0);
-    assert(christmas_pad_r() == battle_pad_r());   /* as big as block/ability */
+    assert(christmas_pad_r() == 45); /* fits between both abilities */
     assert(XMAS_PUSH > 0 && XMAS_PUSH < 12.0);
 
     /* Flag off, guest: no snowballs. */
@@ -7042,7 +7202,7 @@ static void test_christmas_snowballs(void) {
     enemy->x = saved_ex;
     enemy->y = saved_ey;
     enemy->size = saved_esize;
-    puts("christmas: ebuC physics, flat damage, full snowflake, big pad, global event OK");
+    puts("christmas: ebuC physics, flat damage, full snowflake, central pad, global event OK");
 }
 
 
@@ -7240,272 +7400,6 @@ static void test_admin_theme_clears_christmas(void) {
     puts("Темы: кнопка на «Играть», серая зима без флага, у админа обычная/Новый год без новогоднего контента - OK");
 }
 
-/* The admin auto-block guards against enemy punches and answers when safe. */
-static void test_admin_auto_block(void) {
-    double saved_login = stub_login_status, saved_state = game_state, saved_finished = finished;
-    double saved_block = player_block, saved_cd = punch_cd, saved_left = punch_left;
-    double saved_px = player->x, saved_py = player->y, saved_pa = player->angle;
-    double saved_ex = enemy->x, saved_ey = enemy->y, saved_ehp = enemy->hp;
-    char saved_nick[sizeof(stub_login_nick)];
-    int i;
-    snprintf(saved_nick, sizeof(saved_nick), "%s", stub_login_nick);
-
-    stub_login_status = 2;
-    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", ADMIN_NICK);
-    assert(admin_modifiers_allowed() == 1);
-    game_state = ST_SOLO;
-    finished = 0;
-    player_class = CLASS_ORDINARY;
-    player->hp = player->max_hp = 20;
-    player->x = 200;
-    player->y = 200;
-    enemy->hp = enemy->max_hp = 20;
-    enemy->x = 240;
-    enemy->y = 200;
-    enemy->state = 2;
-    enemy_dash_active = 0;
-    player_block = 0;
-    punch_cd = 0;
-    punch_left = 0;
-    punch->active = 0;
-    player_stun = 0;
-    player_freeze = 0;
-    dash_active = 0;
-    astra_state = 0;
-    pgrab_active = 0;
-    gift->active = 0;
-    universe_active = 0;
-    boom_t = 0;
-
-    cheat_autoblock = 0;
-    autoblock_tick();
-    assert(player_block == 0);           /* off: manual control untouched */
-
-    cheat_autoblock = 1;
-    assert(admin_cheat_autoblock() == 1);
-    autoblock_tick();
-    assert(player_block == 1);           /* guard while the enemy punch is active */
-
-    enemy->state = 0;
-    for (i = 0; i < 14; i++) {
-        autoblock_tick();
-    }
-    assert(player_block == 0);
-    assert(punch->active == 1);          /* punched back as soon as possible */
-    assert(fabs(player->angle) < 1e-9); /* facing the foe */
-
-    cheat_autoblock = 0;
-    autoblock_tick();
-
-    stub_login_status = saved_login;
-    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", saved_nick);
-    game_state = saved_state;
-    finished = saved_finished;
-    player_block = saved_block;
-    punch_cd = saved_cd;
-    punch_left = saved_left;
-    punch->active = 0;
-    player->x = saved_px;
-    player->y = saved_py;
-    player->angle = saved_pa;
-    enemy->x = saved_ex;
-    enemy->y = saved_ey;
-    enemy->hp = saved_ehp;
-    puts("admin: auto block guards against active punches and auto punches when safe OK");
-}
-
-
-/* Astra: the auto-block raises her PURPLE parry shield, and a successful
- * parry answers with the strike (the class ability), not with a punch. */
-static void test_admin_auto_block_astra(void) {
-    double saved_state = game_state, saved_finished = finished;
-    double saved_cls = player_class, saved_login = stub_login_status;
-    double saved_px = player->x, saved_py = player->y, saved_pa = player->angle;
-    char saved_nick[sizeof(stub_login_nick)];
-    int i;
-    snprintf(saved_nick, sizeof(saved_nick), "%s", stub_login_nick);
-
-    stub_login_status = 2;
-    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", ADMIN_NICK);
-    game_state = ST_SOLO;
-    finished = 0;
-    dt = 1.0 / 60.0;
-    player_class = CLASS_ASTRA;
-    player->hp = player->max_hp = 20;
-    player->x = 200;
-    player->y = 200;
-    player->angle = 0;
-    enemy->hp = enemy->max_hp = 20;
-    enemy->x = 240;
-    enemy->y = 200;
-    enemy->state = 2;
-    enemy_dash_active = 0;
-    cheat_autoblock = 1;
-    block_success_t = 0;
-    player_block = 0;
-    astra_parry_t = 0;
-    astra_parry_blocked = 0;
-    astra_punch_t = 0;
-    astra_parry_hit_t = 0;
-    astra_parry_hit_fresh = 0;
-    astra_strike_unlock_t = 0;
-    astra_grab_ready_t = 0;
-    astra_cd = 0;
-    astra_state = 0;
-    astra_t = 0;
-    queued_super = 0;
-    queued_punch = 0;
-    punch_cd = 0;
-    punch_left = 0;
-    punch->active = 0;
-    player_stun = 0;
-    player_freeze = 0;
-    pgrab_active = 0;
-    dash_active = 0;
-    codecracker_super_t = 0;
-    ball.active = 0;
-    gift->active = 0;
-    universe_active = 0;
-    boom_t = 0;
-    arr_clear(station_boom_ts);
-    for (i = 0; i < turret_max; i++) {
-        arr_set(turret_spawn_t, i, 0);
-    }
-
-    autoblock_tick();
-    assert(astra_parry_t > 0);           /* the purple parry is active */
-    assert(player_visual_punching() == 2); /* Astra shows her shield sprite while shielding */
-    assert(player_purple_guard_visible() == 0); /* Astra is shown without the aura */
-    assert(player_block == 0);           /* no ordinary blue block */
-
-    /* The enemy's hit lands on the parry - that is a successful block. */
-    astra_on_parry_block();
-    assert(block_success_t > 0 && astra_parry_blocked == 1);
-    assert(astra_parry_hit_t == 0 && astra_parry_hit_fresh == 0 && player_visual_punching() == 2);
-    assert(strcmp(look_tex(LOOK_ASTRA, 2), ASTRA_XASTRA_BLOCK_PUNCH_TEX) == 0);
-    assert(strcmp(look_tex(LOOK_ASTRA_BASE, 2), ASTRA_BLOCK_PUNCH_TEX) == 0);
-    assert(strcmp(look_tex(LOOK_ASTRA_ARCTIC, 2), ASTRA_ARCTIC_BLOCK_PUNCH_TEX) == 0);
-    assert(player_purple_guard_visible() == 0);
-    assert(astra_strike_unlock_t > 0);
-
-    for (i = 0; i < 180 && astra_state == 0; i++) {
-        tick_astra();
-        autoblock_tick();
-        flush_queued_action();
-    }
-    assert(astra_state == 1);            /* the strike (ability) was fired */
-    assert(astra_parry_hit_t > 0 && player_visual_punching() == 1); /* counterattack uses punch art */
-    assert(strcmp(look_tex(LOOK_ASTRA, player_visual_punching()), ASTRA_PUNCH_TEX) == 0);
-    assert(punch->active == 0);          /* not an ordinary punch */
-    assert(player_block == 0);
-    autoblock_tick();
-    assert(autoblock_skill_pending == 0);
-
-    cheat_autoblock = 0;
-    autoblock_tick();
-    stub_login_status = saved_login;
-    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", saved_nick);
-    game_state = saved_state;
-    finished = saved_finished;
-    player_class = saved_cls;
-    cheat_autoblock = 0;
-    astra_state = 0;
-    astra_parry_t = 0;
-    astra_grab_ready_t = 0;
-    astra_strike_unlock_t = 0;
-    player_block = 0;
-    queued_super = 0;
-    punch->active = 0;
-    player->x = saved_px;
-    player->y = saved_py;
-    player->angle = saved_pa;
-    puts("admin: auto block uses Astra's purple parry and strikes after a block OK");
-}
-
-/* Other classes: after a successful blue block the cheat answers with their
- * super (Azum's dash here), not with a normal punch. */
-static void test_admin_auto_block_skill(void) {
-    double saved_state = game_state, saved_finished = finished;
-    double saved_cls = player_class, saved_login = stub_login_status;
-    double saved_hp = player->hp, saved_px = player->x, saved_pa = player->angle;
-    char saved_nick[sizeof(stub_login_nick)];
-    int i;
-    snprintf(saved_nick, sizeof(saved_nick), "%s", stub_login_nick);
-
-    stub_login_status = 2;
-    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", ADMIN_NICK);
-    game_state = ST_SOLO;
-    finished = 0;
-    dt = 1.0 / 60.0;
-    player_class = CLASS_AZUM;
-    player->hp = player->max_hp = 20;
-    player->x = 200;
-    player->y = 200;
-    player->angle = 0;
-    enemy->hp = enemy->max_hp = 20;
-    enemy->x = 245;
-    enemy->y = 200;
-    enemy->state = 2;
-    enemy_dash_active = 0;
-    cheat_autoblock = 1;
-    azum_revived = 0;
-    block_success_t = 0;
-    player_block = 0;
-    punch_cd = 0;
-    punch_left = 0;
-    punch->active = 0;
-    dash_active = 0;
-    dash_cd = 0;
-    super_cd = 0;
-    queued_super = 0;
-    queued_punch = 0;
-    player_stun = 0;
-    player_freeze = 0;
-    pgrab_active = 0;
-    astra_state = 0;
-    gift->active = 0;
-    universe_active = 0;
-    boom_t = 0;
-    ball.active = 0;
-    codecracker_super_t = 0;
-    arr_clear(station_boom_ts);
-    for (i = 0; i < turret_max; i++) {
-        arr_set(turret_spawn_t, i, 0);
-    }
-
-    autoblock_tick();
-    assert(player_block == 1);
-
-    /* A frontal hit really lands on the raised shield. */
-    take_damage_at(3.0, enemy->x, enemy->y);
-    assert(block_success_t > 0);
-    assert(player->hp < 20);             /* guard only softened the damage */
-
-    autoblock_tick();                    /* consume the pulse, queue the ability */
-    assert(player_block == 0 && queued_super == 1);
-    flush_queued_action();
-    assert(dash_active == 1);            /* the class ability, not a punch */
-    assert(punch->active == 0);
-
-    cheat_autoblock = 0;
-    autoblock_tick();
-    stub_login_status = saved_login;
-    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", saved_nick);
-    game_state = saved_state;
-    finished = saved_finished;
-    player_class = saved_cls;
-    cheat_autoblock = 0;
-    player_block = 0;
-    dash_active = 0;
-    queued_super = 0;
-    punch->active = 0;
-    player->hp = saved_hp;
-    player->x = saved_px;
-    player->angle = saved_pa;
-    puts("admin: auto block answers a successful guard with the class ability OK");
-}
-
-
 /* Regression coverage for the two text-pad super layout and each requested kit.
  * Ordinary deliberately remains without a class super. */
 static void test_two_super_kits(void) {
@@ -7701,6 +7595,252 @@ static void test_shared_global_timing(void) {
     puts("global timing: banners and events share one online UTC window");
 }
 
+static void test_skin_metadata_matrix(void) {
+    double classes[] = {
+        CLASS_ORDINARY, CLASS_ORDINARY, CLASS_ORDINARY,
+        CLASS_AZUM, CLASS_AZUM, CLASS_AZUM,
+        CLASS_SANTA, CLASS_SANTA,
+        CLASS_EBUC, CLASS_EBUC,
+        CLASS_ASTRA, CLASS_ASTRA, CLASS_ASTRA,
+        CLASS_CODECRACKER, CLASS_CODECRACKER
+    };
+    double skins[] = {
+        SKIN_NORMAL, SKIN_SPECIAL, SKIN_GARLAND,
+        SKIN_NORMAL, SKIN_ZOMBIE, SKIN_MEME,
+        SKIN_NORMAL, SKIN_SPECIAL,
+        SKIN_NORMAL, SKIN_SPECIAL,
+        SKIN_NORMAL, SKIN_SPECIAL, SKIN_ASTRA_ARCTIC,
+        SKIN_NORMAL, SKIN_PUPPET
+    };
+    double looks[] = {
+        LOOK_ORDINARY, LOOK_GOLD, LOOK_ORDINARY_GARLAND,
+        LOOK_AZUM, LOOK_ZOMBIE, LOOK_MEME,
+        LOOK_SANTA, LOOK_SANTA_ARCTIC,
+        LOOK_EBUC, LOOK_ELF,
+        LOOK_ASTRA_BASE, LOOK_ASTRA, LOOK_ASTRA_ARCTIC,
+        LOOK_ORDINARY, LOOK_CODECRACKER_LOUTKA
+    };
+    const char *names_en[] = {
+        "Normal", "Pumpkin", "Garland",
+        "Normal", "Zombie", "Meme",
+        "Normal", "Arctic",
+        "Normal", "Elf",
+        "Normal", "Xastra", "Arctic",
+        "Normal", "Puppet"
+    };
+    const char *names_ru[] = {
+        "Обычный", "Тыква", "Гирлянда",
+        "Обычный", "Зомби", "Мемный",
+        "Обычный", "Арктический",
+        "Обычный", "Эльф",
+        "Обычный", "Xastra", "Арктическая",
+        "Обычный", "Puppet"
+    };
+    const char *hints_en[] = {
+        "", "Exclusive skin", "Battle Pass tier 5 reward",
+        "", "Legends never die...", "Personal joke skin",
+        "", "Battle Pass tier 12 reward",
+        "", "Battle Pass tier 3 reward",
+        "", "Unlocked with Astra", "Battle Pass tier 8 reward",
+        "", "True Puppet reward"
+    };
+    const char *hints_ru[] = {
+        "", "Эксклюзивный скин", "Награда 5-го уровня Баттл-пасса",
+        "", "Легенды не умирают...", "Личный шуточный скин",
+        "", "Награда 12-го уровня Баттл-пасса",
+        "", "Награда 3-го уровня Баттл-пасса",
+        "", "Открывается при покупке Астры", "Награда 8-го уровня Баттл-пасса",
+        "", "Награда за True Puppet"
+    };
+    const size_t pair_count = sizeof(classes) / sizeof(classes[0]);
+    double saved_language = language, saved_login = stub_login_status;
+    char saved_nick[sizeof(stub_login_nick)];
+    snprintf(saved_nick, sizeof(saved_nick), "%s", stub_login_nick);
+    stub_login_status = 2;
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", ADMIN_NICK);
+
+    assert(skin_count_for(CLASS_ORDINARY) == 3 && skin_at_index(CLASS_ORDINARY, 2) == SKIN_GARLAND);
+    assert(skin_count_for(CLASS_AZUM) == 3 && skin_at_index(CLASS_AZUM, 2) == SKIN_MEME);
+    assert(skin_count_for(CLASS_SANTA) == 2 && skin_count_for(CLASS_EBUC) == 2);
+    assert(skin_count_for(CLASS_ASTRA) == 3 && skin_at_index(CLASS_ASTRA, 2) == SKIN_ASTRA_ARCTIC);
+    assert(skin_count_for(CLASS_CODECRACKER) == 2 && skin_count_for(CLASS_IZUM) == 0);
+
+    language = 0;
+    for (size_t i = 0; i < pair_count; i++) {
+        assert(skin_valid_for_class(classes[i], skins[i]) == 1);
+        assert(skin_listed_for(classes[i], skins[i]) == 1);
+        assert(strcmp(skin_name_for(classes[i], skins[i]), names_en[i]) == 0);
+        assert(strcmp(skin_hint_for(classes[i], skins[i]), hints_en[i]) == 0);
+        assert(strcmp(tr_skins_note_for(classes[i], skins[i]), hints_en[i]) == 0);
+        assert(class_look(classes[i], skins[i]) == looks[i]);
+        if (!(classes[i] == CLASS_AZUM && skins[i] == SKIN_ZOMBIE)) {
+            assert(strstr(skin_hint_for(classes[i], skins[i]), "Legends") == NULL);
+        }
+    }
+    language = 1;
+    for (size_t i = 0; i < pair_count; i++) {
+        assert(strcmp(skin_name_for(classes[i], skins[i]), names_ru[i]) == 0);
+        assert(strcmp(skin_hint_for(classes[i], skins[i]), hints_ru[i]) == 0);
+        assert(strcmp(tr_skins_note_for(classes[i], skins[i]), hints_ru[i]) == 0);
+        if (!(classes[i] == CLASS_AZUM && skins[i] == SKIN_ZOMBIE)) {
+            assert(strstr(skin_hint_for(classes[i], skins[i]), "Легенды") == NULL);
+        }
+    }
+
+    /* Shared IDs cannot import another class's name, requirement or preview. */
+    {
+        double bad_classes[] = { CLASS_ORDINARY, CLASS_AZUM, CLASS_SANTA, CLASS_EBUC,
+                                 CLASS_ASTRA, CLASS_CODECRACKER };
+        double bad_skins[] = { SKIN_MEME, SKIN_ASTRA_ARCTIC, SKIN_GARLAND, SKIN_GARLAND,
+                               SKIN_MEME, SKIN_GARLAND };
+        for (size_t i = 0; i < sizeof(bad_classes) / sizeof(bad_classes[0]); i++) {
+            assert(skin_valid_for_class(bad_classes[i], bad_skins[i]) == 0);
+            assert(skin_listed_for(bad_classes[i], bad_skins[i]) == 0);
+            assert(skin_unlocked_for(bad_classes[i], bad_skins[i]) == 0);
+            assert(strcmp(skin_name_for(bad_classes[i], bad_skins[i]), "") == 0);
+            assert(strcmp(skin_hint_for(bad_classes[i], bad_skins[i]), "") == 0);
+            assert(strcmp(tr_skins_note_for(bad_classes[i], bad_skins[i]), "") == 0);
+            assert(class_look(bad_classes[i], bad_skins[i]) == class_look(bad_classes[i], SKIN_NORMAL));
+        }
+    }
+
+    /* Meme remains a valid Azum ID but is not listed for other accounts. */
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "ordinary_player");
+    assert(skin_valid_for_class(CLASS_AZUM, SKIN_MEME) == 1);
+    assert(skin_count_for(CLASS_AZUM) == 2 && skin_listed_for(CLASS_AZUM, SKIN_MEME) == 0);
+    assert(strcmp(skin_name_for(CLASS_AZUM, SKIN_MEME), "") == 0);
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", ADMIN_NICK);
+
+    /* Non-default cards show their own preview; Meme Azum uniquely uses its
+     * dedicated original portrait instead of its in-battle fighter sprite. */
+    {
+        double saved_cls = player_class;
+        const char *saved_ground = last_ground;
+        for (size_t i = 0; i < pair_count; i++) {
+            if (skins[i] == SKIN_NORMAL) continue;
+            player_class = classes[i];
+            double index = 0;
+            while (index < skin_count_for(classes[i]) && skin_at_index(classes[i], index) != skins[i]) {
+                index = index + 1;
+            }
+            assert(index < skin_count_for(classes[i]));
+            last_ground = NULL;
+            draw_skin_card(index);
+            const char *expected = look_idle_tex(looks[i]);
+            if (classes[i] == CLASS_AZUM && skins[i] == SKIN_MEME) expected = AZUM_MEME_AVATAR_TEX;
+            if (classes[i] == CLASS_AZUM && skins[i] == SKIN_ZOMBIE) expected = AZUM_ZOMBIE_CARD_TEX;
+            if (classes[i] == CLASS_EBUC && skins[i] == SKIN_SPECIAL) expected = EBUC_ELF_CARD_TEX;
+            if (classes[i] == CLASS_ASTRA && skins[i] == SKIN_SPECIAL) expected = ASTRA_XASTRA_CARD_TEX;
+            if (classes[i] == CLASS_ASTRA && skins[i] == SKIN_ASTRA_ARCTIC) expected = ASTRA_ARCTIC_CARD_TEX;
+            assert(last_ground != NULL && strcmp(last_ground, expected) == 0);
+        }
+        player_class = saved_cls;
+        last_ground = saved_ground;
+    }
+
+    /* Achievement and Battle Pass metadata names the same class/skin reward,
+     * and invalid indexes never fall through to Legends or Arctic Santa. */
+    language = 0;
+    assert(achievement_bit(0) == ACH_LEGENDS && achievement_bit(5) == ACH_TRUE_PUPPET);
+    assert(strcmp(achievement_title(5), "True Puppet") == 0);
+    assert(strstr(achievement_desc(0), "Azum's Zombie skin") != NULL);
+    assert(strstr(achievement_desc(5), "CodeCracker's Puppet skin") != NULL);
+    assert(achievement_bit(6) == 0 && strcmp(achievement_title(6), "") == 0 &&
+           strcmp(achievement_desc(6), "") == 0);
+    assert(strcmp(bp_reward_text(3), "Elf ebuC") == 0);
+    assert(strcmp(bp_reward_text(5), "Garland") == 0);
+    assert(strcmp(bp_reward_text(8), "Arctic Astra") == 0);
+    assert(strcmp(bp_reward_text(12), "Arctic Santa") == 0);
+    assert(strcmp(bp_reward_text(0), "") == 0 && strcmp(bp_reward_text(13), "") == 0);
+    language = 1;
+    assert(strstr(achievement_desc(0), "скин «Зомби» для Азума") != NULL);
+    assert(strstr(achievement_desc(5), "скин Puppet для CodeCracker") != NULL);
+    assert(strcmp(bp_reward_text(3), "Эльф буКа") == 0);
+    assert(strcmp(bp_reward_text(5), "Гирлянда") == 0);
+    assert(strcmp(bp_reward_text(8), "Арктическая Астра") == 0);
+    assert(strcmp(bp_reward_text(12), "Арктический Дед Мороз") == 0);
+
+    /* Every unlock source is tied to its exact class/skin pair. In particular,
+     * owning Astra unlocks Xastra, but not the tier-eight Arctic skin. */
+    {
+        double saved_ach = achievement_mask, saved_bp = bp_claimed;
+        double saved_gold = ordinary_gold_owned, saved_garland = ordinary_garland_owned;
+        double saved_elf = ebuc_elf_owned, saved_arctic = astra_arctic_owned;
+        double saved_astra_owned = class_owned_of(CLASS_ASTRA);
+        double saved_santa_owned = class_owned_of(CLASS_SANTA);
+        achievement_mask = 0;
+        bp_claimed = 0;
+        ordinary_gold_owned = 0;
+        ordinary_garland_owned = 0;
+        ebuc_elf_owned = 0;
+        astra_arctic_owned = 0;
+        set_class_owned(CLASS_ASTRA, 1);
+        set_class_owned(CLASS_SANTA, 1);
+        assert(skin_unlocked_for(CLASS_ORDINARY, SKIN_SPECIAL) == 0);
+        assert(skin_unlocked_for(CLASS_ORDINARY, SKIN_GARLAND) == 0);
+        assert(skin_unlocked_for(CLASS_AZUM, SKIN_ZOMBIE) == 0);
+        assert(skin_unlocked_for(CLASS_AZUM, SKIN_MEME) == 1);
+        assert(skin_unlocked_for(CLASS_SANTA, SKIN_SPECIAL) == 0);
+        assert(skin_unlocked_for(CLASS_EBUC, SKIN_SPECIAL) == 0);
+        assert(skin_unlocked_for(CLASS_ASTRA, SKIN_SPECIAL) == 1);
+        assert(skin_unlocked_for(CLASS_ASTRA, SKIN_ASTRA_ARCTIC) == 0);
+        assert(skin_unlocked_for(CLASS_CODECRACKER, SKIN_PUPPET) == 0);
+
+        achievement_mask = (double)((int)ACH_LEGENDS | (int)ACH_TRUE_PUPPET);
+        bp_claimed = 12;
+        ordinary_gold_owned = 1;
+        ordinary_garland_owned = 1;
+        ebuc_elf_owned = 1;
+        astra_arctic_owned = 1;
+        assert(skin_unlocked_for(CLASS_ORDINARY, SKIN_SPECIAL) == 1);
+        assert(skin_unlocked_for(CLASS_ORDINARY, SKIN_GARLAND) == 1);
+        assert(skin_unlocked_for(CLASS_AZUM, SKIN_ZOMBIE) == 1);
+        assert(skin_unlocked_for(CLASS_SANTA, SKIN_SPECIAL) == 1);
+        assert(skin_unlocked_for(CLASS_EBUC, SKIN_SPECIAL) == 1);
+        assert(skin_unlocked_for(CLASS_ASTRA, SKIN_ASTRA_ARCTIC) == 1);
+        assert(skin_unlocked_for(CLASS_CODECRACKER, SKIN_PUPPET) == 1);
+
+        achievement_mask = saved_ach;
+        bp_claimed = saved_bp;
+        ordinary_gold_owned = saved_gold;
+        ordinary_garland_owned = saved_garland;
+        ebuc_elf_owned = saved_elf;
+        astra_arctic_owned = saved_arctic;
+        set_class_owned(CLASS_ASTRA, saved_astra_owned);
+        set_class_owned(CLASS_SANTA, saved_santa_owned);
+    }
+
+    /* The locked Loutka click stores both halves of the identity. */
+    {
+        double saved_cls = player_class, saved_code_skin = codecracker_skin;
+        double saved_ach = achievement_mask, saved_msg_t = skin_msg_t;
+        double saved_msg_class = skin_msg_class, saved_msg_skin = skin_msg_skin;
+        player_class = CLASS_CODECRACKER;
+        codecracker_skin = SKIN_NORMAL;
+        achievement_mask = 0;
+        skin_msg_t = 0;
+        pick_skin(1);
+        assert(skin_msg_t == msg_time && skin_msg_class == CLASS_CODECRACKER && skin_msg_skin == SKIN_PUPPET);
+        language = 0;
+        assert(strcmp(tr_skins_note_for(skin_msg_class, skin_msg_skin), "True Puppet reward") == 0);
+        assert(strstr(tr_skins_note_for(skin_msg_class, skin_msg_skin), "Legends") == NULL);
+        language = 1;
+        assert(strcmp(tr_skins_note_for(skin_msg_class, skin_msg_skin), "Награда за True Puppet") == 0);
+        assert(strstr(tr_skins_note_for(skin_msg_class, skin_msg_skin), "Легенды") == NULL);
+        player_class = saved_cls;
+        codecracker_skin = saved_code_skin;
+        achievement_mask = saved_ach;
+        skin_msg_t = saved_msg_t;
+        skin_msg_class = saved_msg_class;
+        skin_msg_skin = saved_msg_skin;
+    }
+
+    language = saved_language;
+    stub_login_status = saved_login;
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", saved_nick);
+    puts("skin metadata: all class/skin names, hints, unlocks, notes and looks OK");
+}
+
 /* Result panels use the same rounded gradient face as buttons. */
 static void assert_result_card_gradient(double result, uint32_t face) {
     finished = result;
@@ -7724,6 +7864,7 @@ int main(void) {
     assert(player->hp == class_base_hp_for(CLASS_ORDINARY) &&
            enemy->hp == class_base_hp_for(CLASS_ORDINARY));
     assert(class_level_tbl && remote_punches && plates_candies && flake_cache);
+    test_skin_metadata_matrix();
     test_shared_global_timing();
     /* Leaderboard profiles format whole minutes only, promoting naturally to
      * hours and days without ever exposing seconds. */
@@ -7757,21 +7898,20 @@ int main(void) {
     /* English is the fresh-install language; Settings can cycle to Russian. */
     assert(language == 0);
     assert(graphics_mode == 1); /* Fresh settings begin with MSAA. */
-    assert(liquid_glass == 0);  /* Real backdrop blur is an opt-in preference. */
     assert(strcmp(tr_play(), "Play") == 0);
     language = 1;
     assert(strcmp(tr_play(), "Играть") == 0);
     language = 0;
     assert(strcmp(tr_play(), "Play") == 0);
 
-    assert(class_count == 7 && CLASS_ASTRA == 4 && CLASS_CODECRACKER == 6 && CLASS_IZUM == 7);
+    assert(class_count == 8 && CLASS_ASTRA == 4 && CLASS_CODECRACKER == 6 && CLASS_IZUM == 7 && CLASS_RUBY == 8);
     assert(fabs(lobby_music_gain - 0.65) < 1e-9); /* 35% quieter than the Music setting */
     assert(winter_theme == 0 && winter_theme_on() == 0); /* the normal theme remains the default */
     assert(strcmp(tr_class_level_effect(CLASS_ASTRA, 1), tr_class_level_effect(CLASS_ASTRA, 1)) == 0);
     assert(strcmp(tr_class_level_effect(CLASS_ASTRA, 2), tr_class_level_effect(CLASS_ASTRA, 2)) == 0);
     assert(strcmp(tr_class_level_effect(CLASS_ASTRA, 3), tr_class_level_effect(CLASS_ASTRA, 3)) == 0);
     assert(punch_forward_offset == 19 && astra_grab_forward_offset == 19);
-    assert(fabs(ASTRA_PARRY_TIME - 0.7) < 1e-9);
+    assert(fabs(ASTRA_PARRY_TIME - 0.5) < 1e-9);
     assert(fabs(ASTRA_PARRY_SPEED_K - 0.90) < 1e-9);
     assert(fabs(ASTRA_STRIKE_UNLOCK_DELAY - 0.42) < 1e-9);
     assert(fabs(ASTRA_STRIKE_WINDOW - 0.85) < 1e-9);
@@ -7807,7 +7947,8 @@ int main(void) {
     FighterSpritePair astra_pair = look_sprite_pair(LOOK_ASTRA_BASE);
     assert(strcmp(astra_pair.idle, ASTRA_BASE_TEX) == 0 && strcmp(astra_pair.punch, ASTRA_BASE_PUNCH_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_ASTRA, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
-    assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
+    assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_NORMAL), AZUM_CARD_TEX) == 0);
+    assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_ZOMBIE), AZUM_ZOMBIE_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_EBUC, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_CODECRACKER, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_IZUM, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
@@ -7842,6 +7983,7 @@ int main(void) {
     azum_zombie_tex_ok = azum_zombie_punch_tex_ok = 1;
     astra_arctic_tex_ok = astra_arctic_punch_tex_ok = 1;
     ordinary_garland_tex_ok = ordinary_garland_punch_tex_ok = 1;
+    codecracker_loutka_tex_ok = codecracker_loutka_punch_tex_ok = 1;
     assert(strcmp(fighter_sprite(CLASS_AZUM, 0, SKIN_NORMAL), AZUM_TEX) == 0);
     assert(strcmp(fighter_sprite(CLASS_AZUM, 1, SKIN_NORMAL), AZUM_PUNCH_TEX) == 0);
     assert(strcmp(fighter_sprite(CLASS_AZUM, 0, SKIN_ZOMBIE), AZUM_ZOMBIE_TEX) == 0);
@@ -7853,6 +7995,9 @@ int main(void) {
     FighterSpritePair zombie_pair = look_sprite_pair(LOOK_ZOMBIE);
     FighterSpritePair arctic_astra_pair = look_sprite_pair(LOOK_ASTRA_ARCTIC);
     FighterSpritePair garland_pair = look_sprite_pair(LOOK_ORDINARY_GARLAND);
+    FighterSpritePair loutka_pair = look_sprite_pair(LOOK_CODECRACKER_LOUTKA);
+    assert(strcmp(loutka_pair.idle, CODECRACKER_LOUTKA_TEX) == 0 &&
+           strcmp(loutka_pair.punch, CODECRACKER_LOUTKA_PUNCH_TEX) == 0);
     assert(strcmp(garland_pair.idle, ORDINARY_GARLAND_TEX) == 0 &&
            strcmp(garland_pair.punch, ORDINARY_GARLAND_PUNCH_TEX) == 0);
     assert(strcmp(azum_pair.idle, AZUM_TEX) == 0 && strcmp(azum_pair.punch, AZUM_PUNCH_TEX) == 0);
@@ -7878,6 +8023,12 @@ int main(void) {
     assert(fighter_look_of(FLOOK_REMOTE) == LOOK_MEME);
     assert(strcmp(look_tex(fighter_look_of(FLOOK_REMOTE), 0), AZUM_MEME_TEX) == 0);
     assert(strcmp(look_tex(fighter_look_of(FLOOK_REMOTE), 1), AZUM_MEME_PUNCH_TEX) == 0);
+    resolve_fighter_look(FLOOK_ME, CLASS_CODECRACKER, SKIN_PUPPET);
+    assert(fighter_look_of(FLOOK_ME) == LOOK_CODECRACKER_LOUTKA);
+    assert(strcmp(look_tex(fighter_look_of(FLOOK_ME), 0), CODECRACKER_LOUTKA_TEX) == 0);
+    assert(strcmp(look_tex(fighter_look_of(FLOOK_ME), 1), CODECRACKER_LOUTKA_PUNCH_TEX) == 0);
+    resolve_fighter_look(FLOOK_REMOTE, CLASS_CODECRACKER, SKIN_PUPPET);
+    assert(fighter_look_of(FLOOK_REMOTE) == LOOK_CODECRACKER_LOUTKA);
     stub_login_nick[0] = 0;
     stub_nicks[0][0] = 0;
     /* Local, solo-enemy and online fighters share one restrained light strength
@@ -8259,6 +8410,7 @@ int main(void) {
     disco_playing = 0;
     disco_loop_calls = 0;
     disco_vol = 0;
+    lobby_music_current = LOBBY_MUSIC;
     lobby_playing = 1;
     ambient_playing = 0;
     game_state = ST_ONLINE;
@@ -8366,8 +8518,8 @@ int main(void) {
 
     /* Ordinary punch strips are tightened equally for local/remote players
      * and the Solo bot; supers keep their separate geometry. */
-    assert(punch_reach == 72 && punch_width == 72);
-    assert(enemy_punch_reach == 72 && enemy_punch_width == 72);
+    assert(punch_reach == 82 && punch_width == 82);
+    assert(enemy_punch_reach == 82 && enemy_punch_width == 82);
 
     /* Character Rank is hidden XP: every completed win or loss grants exactly
      * 2 XP once, three battles make Rank 1, and characters progress alone. */
@@ -8483,7 +8635,7 @@ int main(void) {
         finish_game(1);
         assert(has_achievement(ACH_LAST_HP) == 0);
 
-        assert(achievement_count() == 5);
+        assert(achievement_count() == 6);
         assert(achievement_bit(3) == ACH_LAST_HP);
         assert(achievement_bit(4) == ACH_EAX229);
         finished = 0;
@@ -8720,7 +8872,7 @@ int main(void) {
         codecracker_super_t = codecracker_super_time;
         dt = keep_dt;
     }
-    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * codecracker_speed_mult * admin_cheat_speed_mult()) < 1e-6);
+    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount()) * codecracker_speed_mult * admin_cheat_speed_mult()) < 1e-6);
     {
         double hp_before = player->hp;
         player->max_hp = codecracker_hp;
@@ -8730,7 +8882,7 @@ int main(void) {
         player->hp = hp_before;
     }
     codecracker_super_t = 0;
-    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * admin_cheat_speed_mult()) < 1e-6);
+    assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount()) * admin_cheat_speed_mult()) < 1e-6);
     {
         double ordinary_lv = class_level_of(CLASS_ORDINARY);
         double ordinary_un = class_unlocked_of(CLASS_ORDINARY);
@@ -8953,7 +9105,7 @@ int main(void) {
     assert(classes_scroll < scroll_after_drag && player_class == selected_before_swipe);
     double had_astra_access = astra_ability_ok;
     astra_ability_ok = 0;
-    assert(classes_visible_count() == 7 && classes_scroll_needed() == 1); /* Legacy Santa and Izum remain visible. */
+    assert(classes_visible_count() == 7 + ruby_allowed() && classes_scroll_needed() == 1); /* Legacy Santa and Izum remain visible; Ruby is owner-only. */
     assert(classes_swipe_zone(swipe_x, swipe_y) == 1);
     astra_ability_ok = had_astra_access;
     codecracker_refresh();
@@ -9094,7 +9246,7 @@ int main(void) {
     pick_skin(SKIN_SPECIAL);
     assert(current_skin() == SKIN_SPECIAL && class_skin_of(CLASS_ASTRA) == SKIN_SPECIAL);
     assert(skin_flags() == 4);
-    assert(strcmp(class_card_tex(CLASS_ASTRA, SKIN_SPECIAL), PLACEHOLDER_CARD_TEX) == 0);
+    assert(strcmp(class_card_tex(CLASS_ASTRA, SKIN_SPECIAL), ASTRA_XASTRA_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_ASTRA, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_ORDINARY, SKIN_SPECIAL), ORDINARY_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_ORDINARY, SKIN_NORMAL), ORDINARY_CARD_TEX) == 0);
@@ -9374,10 +9526,10 @@ int main(void) {
     {
         double saved_lang_ab = language;
         language = 1;
-        assert(strcmp(admin_cheat_label(ADMIN_CHEATS - 1), "Авто-блок") == 0);
+        assert(strcmp(admin_cheat_label(ADMIN_CHEATS - 1), "Путь врага") == 0);
         assert(strcmp(admin_cheat_label(ADMIN_CHEATS), "") == 0);
         language = 0;
-        assert(strcmp(admin_cheat_label(ADMIN_CHEATS - 1), "Auto block") == 0);
+        assert(strcmp(admin_cheat_label(ADMIN_CHEATS - 1), "Enemy path") == 0);
         assert(strcmp(admin_cheat_label(ADMIN_CHEATS), "") == 0);
         language = saved_lang_ab;
     }
@@ -9692,15 +9844,14 @@ int main(void) {
             n = n + 1;
         }
         assert(press_k[0] > 0.95); /* fully pressed and darkened */
-        /* Press shading must not change the button's actual geometry. */
+        /* The held face grows by 5%; its logical hitbox stays in place. */
         {
             double saved_phase = ui_button_phase;
             ui_button_phase = 0;
             adm_reset_log();
             button("Press test", menu_x(), menu_row(0), btn_w, btn_h);
-            assert(stub_gradient_n == 1 && fabs(stub_gradient_x - menu_x()) < 0.001 &&
-                   fabs(stub_gradient_y - menu_row(0)) < 0.001 && fabs(stub_gradient_w - btn_w) < 0.001 &&
-                   fabs(stub_gradient_h - btn_h) < 0.001);
+            assert(stub_gradient_n == 1 && stub_gradient_w > btn_w && stub_gradient_h > btn_h);
+            assert(hit_button(tx, ty, menu_x(), menu_row(0), btn_w, btn_h) == 1);
             ui_button_phase = saved_phase;
         }
         /* The finger is still down, so the control keeps its dark face. */
@@ -9808,24 +9959,25 @@ int main(void) {
         /* The pill is a button: it buys when the finger lifts on it. */
         logic_touch(pill_x, pill_y, 0, 3);
         assert(class_owned_of(cls) == 0 && cups == 1000);
-        /* The pressed-colour pulse on the pill belongs to the whole card. */
+        /* The select pill claims its own press before its parent card. */
         assert(press_point_n == 1);
-        (void)button_press_k(classes_card_x(v0), classes_top(), classes_card_w(), class_card_h);
+        (void)button_press_k(classes_card_x(v0) + class_pick_inset(), class_pick_y(),
+                             class_pick_w(), class_pick_h * 1.05);
         assert(press_point_n == 0 && press_phase[0] == 1);
         n = 0;
         while (n < 3) {
             update_button_press();
             n = n + 1;
         }
-        assert(button_press_k(classes_card_x(v0), classes_top(), classes_card_w(), class_card_h) > 0.8);
+        assert(button_press_k(classes_card_x(v0), classes_top(), classes_card_w(), class_card_h) == 0);
         assert(button_press_k(classes_card_x(v0) + class_pick_inset(), class_pick_y(), class_pick_w(),
-                              class_pick_h) == 0);
+                              class_pick_h * 1.05) > 0.8);
         n = 0;
         while (n < 30) {
             update_button_press();
             n = n + 1;
         }
-        /* The finger is still on the pill, so the card keeps its dark face. */
+        /* The finger is still on the pill, so its press remains active. */
         assert(press_k[0] == 1 && press_phase[0] == 2);
         logic_touch(pill_x, pill_y, 1, 3);
         assert(class_owned_of(cls) == 1 && player_class == cls && cups == 1000 - class_cost_of(cls));
@@ -9975,7 +10127,7 @@ int main(void) {
      * in the cycle and keeps the ordinary look. */
     {
         double tx = menu_x() + menu_btn_w() / 2;
-        double ty = modes_row(4) + btn_h / 2;
+        double ty = modes_row(4) + modes_btn_h() / 2;
         double saved_lang_theme = language;
         double saved_login_theme = stub_login_status;
         double saved_mode_theme = theme_mode;
@@ -10084,24 +10236,6 @@ int main(void) {
         assert(adm_has_text("MSAA") == 0 && adm_has_text("Pixelation") == 0 &&
                adm_has_text("SMAA") == 0);
 
-        /* Liquid glass is a persistent seventh Settings row. Toggling it
-         * immediately changes the global renderer and saves the local mode. */
-        liquid_glass = 0;
-        stub_glass_mode_saved = -1;
-        stub_glass_rendering = 0;
-        adm_reset_log();
-        draw_settings();
-        assert(SETTINGS_ROWS == 7 && adm_has_text("Liquid glass: OFF") == 1);
-        logic_touch(menu_x() + menu_btn_w() / 2,
-                    settings_row_y(5) + settings_btn_h() / 2, 0, 25);
-        assert(liquid_glass == 0);
-        logic_touch(menu_x() + menu_btn_w() / 2,
-                    settings_row_y(5) + settings_btn_h() / 2, 1, 25);
-        assert(liquid_glass == 1 && stub_glass_rendering == 1 && stub_glass_mode_saved == 1);
-        adm_reset_log();
-        draw_settings();
-        assert(adm_has_text("Liquid glass: ON") == 1);
-
         /* Music +/- responds immediately on touch-down and saves one 10% step;
          * lifting the finger must not apply a duplicate step. */
         music_volume = 50;
@@ -10142,9 +10276,9 @@ int main(void) {
         draw_settings();
         assert(adm_has_text("Record video") == 1 && adm_has_text("UST") == 0);
         logic_touch(menu_x() + menu_btn_w() / 2,
-                    settings_row_y(6) + settings_btn_h() / 2, 0, 28);
+                    settings_row_y(5) + settings_btn_h() / 2, 0, 28);
         logic_touch(menu_x() + menu_btn_w() / 2,
-                    settings_row_y(6) + settings_btn_h() / 2, 1, 28);
+                    settings_row_y(5) + settings_btn_h() / 2, 1, 28);
         assert(recording_phase == RECORDING_PICKER);
         adm_reset_log();
         draw_recording_overlay();
@@ -10177,7 +10311,7 @@ int main(void) {
         adm_reset_log();
         draw_controls();
         assert(adm_circle_n == 0); /* joystick/action circles stay out of the app-owned stream */
-        assert(stub_recording_controls_count == 35);
+        assert(stub_recording_controls_count == 40);
         assert(stub_recording_controls[9] > 0 && stub_recording_controls[10] == (float)0xE94560u);
         assert(strstr(stub_recording_control_labels, tr_punch()) != NULL);
         assert(recording_back() == 1 && stub_recording_stop_calls == 1);
@@ -10232,24 +10366,24 @@ int main(void) {
             assert(strcmp(tr_theme_label(), "Theme: Ordinary") == 0);
             t_dir = 0;
             press_points_clear();
-            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + btn_h / 2, 0, 24);
+            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + modes_btn_h() / 2, 0, 24);
             assert(theme_mode == 0 && theme_chosen == 1 && t_dir == 0);
-            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + btn_h / 2, 1, 24);
+            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + modes_btn_h() / 2, 1, 24);
             assert(theme_mode == 1 && theme_chosen == 1 && t_dir == 0);
             assert(strcmp(tr_theme_label(), "Theme: New Year") == 0);
             assert(winter_theme_on() == 1 && christmas_active() == 1);
             assert(christmas_snowballs_on() == 1 && candies_on() == 1);
             press_points_clear();
-            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + btn_h / 2, 0, 25);
+            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + modes_btn_h() / 2, 0, 25);
             assert(theme_mode == 1);
-            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + btn_h / 2, 1, 25);
+            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + modes_btn_h() / 2, 1, 25);
             assert(theme_mode == 0 && strcmp(tr_theme_label(), "Theme: Ordinary") == 0);
             assert(winter_theme_on() == 0 && christmas_active() == 0);
             assert(christmas_snowballs_on() == 1 && candies_on() == 1);
             press_points_clear();
-            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + btn_h / 2, 0, 26);
+            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + modes_btn_h() / 2, 0, 26);
             assert(theme_mode == 0);
-            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + btn_h / 2, 1, 26);
+            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + modes_btn_h() / 2, 1, 26);
             assert(theme_mode == 1);
             assert(winter_theme_on() == 1 && christmas_active() == 1);
             assert(christmas_snowballs_on() == 1 && candies_on() == 1);
@@ -10285,6 +10419,7 @@ int main(void) {
     test_battle_events();
     test_hacker_event();
     test_solo_enemy_attack();
+    test_enemy_tactical_ai();
     test_instant_punch();
     test_remote_fixed_punch();
     test_death_animation();
@@ -10446,7 +10581,7 @@ int main(void) {
         enemy_apply_damage_at(4.0, 400, 400);
         assert(fabs(enemy->hp - 16.0) < 1e-9);
 
-        /* 2a) Astra super activates immediately on press as a 0.7 s purple shield
+        /* 2a) Astra super activates immediately on press as a 0.5 s purple shield
          *     with zero slowdown. Starting a normal punch cancels both the
          *     shield state and its block pose, then starts the miss cooldown. */
         screen_w = 1080;
@@ -10455,9 +10590,9 @@ int main(void) {
         atk_y = screen_h - 138;
         blk_x = screen_w - 270;
         blk_y = screen_h - 138;
-        atk2_x = screen_w - 132;
+        atk2_x = screen_w - 76;
         atk2_y = screen_h - 270;
-        atk3_x = screen_w - 248;
+        atk3_x = screen_w - 324;
         atk3_y = screen_h - 270;
         blk_id = -1;
         player_block = 0;
@@ -10484,30 +10619,67 @@ int main(void) {
 
         touch_game(atk2_x, atk2_y, 0, 7); /* press only - not released! */
         assert(astra_state == 0);
-        assert(astra_parry_active() == 1 && fabs(astra_parry_t - 0.7) < 1e-9);
-        assert(player_freeze == 0 && fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * 0.90) < 1e-9);
+        assert(astra_parry_active() == 1 && fabs(astra_parry_t - 0.5) < 1e-9);
+        assert(player_freeze == 0 && fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount()) * 0.90) < 1e-9);
         player_block = 1;
-        assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * 0.90) < 1e-9);
+        assert(fabs(player_walk_speed() - joy_speed * CUBE_SPEED_MULT * WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount()) * 0.90) < 1e-9);
         player_block = 0;
         punch->active = 0;
         punch_left = 0;
         punch_cd = 0;
         assert(player_visual_punching() == 2);
-        /* Astra never regains an ordinary punch: the red pad is absent and an
-         * attack-pad press cannot cancel her shield or start a generic hit. */
+        /* Astra keeps the red basic-attack pad. Attacking while shielding
+         * deliberately drops the shield, starts a real hit and publishes the
+         * punch pose instead of leaving the player unable to fight. */
         adm_reset_log();
         draw_controls();
-        assert(adm_has_rgb(0xE94560u) == 0);
+        assert(adm_has_rgb(0xE94560u) == 1);
         touch_game(ui_battle_control_x(atk_x), atk_y, 0, 79);
-        assert(punch->active == 0 && punch_left == 0 && queued_punch == 0);
-        assert(astra_parry_active() == 1 && fabs(astra_parry_t - 0.7) < 1e-9);
-        assert(player_visual_punching() == 2);
+        assert(punch->active == 1 && punch_left == punch_time && queued_punch == 0);
+        assert(astra_parry_active() == 0 && astra_parry_t == 0);
+        assert(player_visual_punching() == 1);
+        punch->active = 0;
+        punch_left = 0;
+        punch_cd = 0;
         fire_punch();
-        assert(punch->active == 0 && queued_punch == 0);
+        assert(punch->active == 1 && queued_punch == 0);
         assert(astra_grab_ready_t == 0);
+        /* Regression for the live New Year event: an online Astra must retain
+         * both the visible red pad and a working basic attack while the global
+         * Ded Moroz event and seasonal snowballs are active. */
+        {
+            double saved_state = game_state, saved_ready = online_ready;
+            double saved_event = event_mode, saved_intro = battle_intro_t;
+            double saved_xmas = stub_christmas;
+            double saved_chat_open = chat_open;
+            game_state = ST_ONLINE;
+            online_ready = 1;
+            event_mode = 3;
+            battle_intro_t = 0;
+            stub_christmas = 1;
+            chat_open = 0;
+            punch->active = 0;
+            punch_left = 0;
+            punch_cd = 0;
+            astra_state = 0;
+            astra_parry_t = 0;
+            adm_reset_log();
+            draw_controls();
+            assert(adm_has_rgb(0xE94560u) == 1);
+            assert(christmas_pad_hit(ui_battle_control_x(atk_x), atk_y) == 0);
+            double shot_before = punch->shot;
+            touch_game(ui_battle_control_x(atk_x), atk_y, 0, 80);
+            assert(punch->active == 1 && punch_left == punch_time && punch->shot == floor(shot_before) + 1);
+            game_state = saved_state;
+            online_ready = saved_ready;
+            event_mode = saved_event;
+            battle_intro_t = saved_intro;
+            stub_christmas = saved_xmas;
+            chat_open = saved_chat_open;
+        }
         stub_circle_color = 0;
         draw_purple_guard(player->x, player->y, astra_parry_active(), player_scale);
-        assert(stub_circle_color != 0);
+        assert(stub_circle_color == 0); /* basic attack cancelled the shield */
         astra_parry_t = 0;
         astra_parry_blocked = 0;
         astra_cd = 0;
@@ -10958,27 +11130,46 @@ int main(void) {
         stub_cc_super[1] = 0;
         revive_prot = 0;
 
-        /* 3b) read_remotes preserves SKIN_MEME (3) on Azum and SKIN_ASTRA_ARCTIC (2) on Astra,
-         * while clamping out-of-range skins to SKIN_NORMAL. */
-        stub_online[1] = 1;
-        stub_ralive[1] = 1;
-        stub_hp[1] = 10;
-        stub_class[1] = CLASS_AZUM;
-        stub_rskin[1] = SKIN_MEME;
-        arr_set(remotes, 1 * remote_fields, 0);
-        read_remotes();
-        assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_MEME);
-        stub_rskin[1] = 2; /* unused Azum slot clamps to normal */
-        arr_set(remotes, 1 * remote_fields, 0);
-        read_remotes();
-        assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_NORMAL);
-        stub_class[1] = CLASS_ASTRA;
-        stub_rskin[1] = SKIN_ASTRA_ARCTIC;
-        arr_set(remotes, 1 * remote_fields, 0);
-        read_remotes();
-        assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_ASTRA_ARCTIC);
-        stub_online[1] = 0;
-        stub_rskin[1] = 0;
+        /* 3b) Network skins are validated as exact class/skin pairs. Private
+         * Meme also requires its permitted nickname; shared numeric IDs cannot
+         * turn CodeCracker into Astra Arctic or another class's skin. */
+        {
+            char saved_remote_nick[sizeof(stub_nicks[1])];
+            snprintf(saved_remote_nick, sizeof(saved_remote_nick), "%s", stub_nicks[1]);
+            stub_online[1] = 1;
+            stub_ralive[1] = 1;
+            stub_hp[1] = 10;
+            stub_class[1] = CLASS_AZUM;
+            stub_rskin[1] = SKIN_MEME;
+            snprintf(stub_nicks[1], sizeof(stub_nicks[1]), "%s", "ordinary_player");
+            arr_set(remotes, 1 * remote_fields, 0);
+            read_remotes();
+            assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_NORMAL);
+            snprintf(stub_nicks[1], sizeof(stub_nicks[1]), "%s", ADMIN_NICK);
+            arr_set(remotes, 1 * remote_fields, 0);
+            read_remotes();
+            assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_MEME);
+            stub_rskin[1] = SKIN_ASTRA_ARCTIC; /* unused Azum slot */
+            arr_set(remotes, 1 * remote_fields, 0);
+            read_remotes();
+            assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_NORMAL);
+            stub_class[1] = CLASS_ASTRA;
+            stub_rskin[1] = SKIN_ASTRA_ARCTIC;
+            arr_set(remotes, 1 * remote_fields, 0);
+            read_remotes();
+            assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_ASTRA_ARCTIC);
+            stub_class[1] = CLASS_CODECRACKER;
+            arr_set(remotes, 1 * remote_fields, 0);
+            read_remotes();
+            assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_NORMAL);
+            stub_rskin[1] = SKIN_PUPPET;
+            arr_set(remotes, 1 * remote_fields, 0);
+            read_remotes();
+            assert(arr_get(remotes, 1 * remote_fields + 11) == SKIN_PUPPET);
+            snprintf(stub_nicks[1], sizeof(stub_nicks[1]), "%s", saved_remote_nick);
+            stub_online[1] = 0;
+            stub_rskin[1] = 0;
+        }
 
         /* 4) Azum's manual Second Life clears status effects while alive;
          * defeat itself no longer causes an automatic revive. */
@@ -11545,9 +11736,6 @@ int main(void) {
     test_christmas_snowballs();
     test_offline_ordinary();
     test_admin_theme_clears_christmas();
-    test_admin_auto_block();
-    test_admin_auto_block_astra();
-    test_admin_auto_block_skill();
     ordinary_gold_owned = 1;
     ordinary_gold_skin = SKIN_SPECIAL;
     ordinary_garland_owned = 0;
@@ -11579,7 +11767,20 @@ int main(void) {
     language = 1;
     assert(strcmp(skin_name_for(CLASS_ORDINARY, SKIN_GARLAND), "Гирлянда") == 0);
     assert(skin_count_for(CLASS_AZUM) == 2 && skin_count_for(CLASS_ASTRA) == 3 &&
-           skin_count_for(CLASS_EBUC) == 2);
+           skin_count_for(CLASS_EBUC) == 2 && skin_count_for(CLASS_CODECRACKER) == 2);
+    achievement_mask = ACH_TRUE_PUPPET;
+    codecracker_skin = SKIN_NORMAL;
+    player_class = CLASS_CODECRACKER;
+    assert(class_has_skins(CLASS_CODECRACKER) == 1);
+    assert(strcmp(skin_name_for(CLASS_CODECRACKER, SKIN_PUPPET), "Puppet") == 0);
+    assert(skin_unlocked_for(CLASS_CODECRACKER, SKIN_PUPPET) == 1);
+    pick_skin(1);
+    assert(current_skin() == SKIN_PUPPET && ((int)skin_flags() & 2048) == 2048);
+    assert(class_look(CLASS_CODECRACKER, SKIN_PUPPET) == LOOK_CODECRACKER_LOUTKA);
+    assert(strcmp(fighter_sprite(CLASS_CODECRACKER, 0, SKIN_PUPPET), CODECRACKER_LOUTKA_TEX) == 0);
+    assert(strcmp(fighter_sprite(CLASS_CODECRACKER, 1, SKIN_PUPPET), CODECRACKER_LOUTKA_PUNCH_TEX) == 0);
+    player_class = CLASS_ORDINARY;
+    codecracker_skin = SKIN_NORMAL;
     assert(skin_at_index(CLASS_ASTRA, 2) == SKIN_ASTRA_ARCTIC);
     {
         char saved_nick[sizeof(stub_login_nick)];
@@ -11816,17 +12017,47 @@ int main(void) {
         ground_won = 0;
         stub_ground_won_saved = -1;
 
-        /* Play has exactly five compact rows and no Levels/Grounds entry.
-         * Top follows Online directly; the Shop character-level action remains
-         * a separate control on the class screen. */
+        /* Play exposes Grounds without changing Top or the separate class-level screen. */
         game_state = ST_MODES;
         t_dir = 0;
         t_target = 0;
         adm_reset_log();
         draw_modes();
-        assert(modes_rows == 5 && adm_has_text(tr_levels()) == 0);
-        logic_touch(menu_x() + menu_btn_w() / 2, modes_row(3) + btn_h / 2, 0, 801);
-        logic_touch(menu_x() + menu_btn_w() / 2, modes_row(3) + btn_h / 2, 1, 801);
+        assert(modes_rows == 6 && adm_has_text("Grounds") == 1);
+        assert(adm_has_text(tr_levels()) == 0);
+        /* Rows remain visible and distinct from Promo in portrait and compact landscape. */
+        {
+            const int widths[] = {540, 1280, 854};
+            const int heights[] = {960, 720, 480};
+            for (int size=0; size<3; size++) {
+                screen_w=widths[size]; screen_h=heights[size];
+                assert(modes_row(0) >= 0 && modes_row(5) + modes_btn_h() < promo_corner_y());
+                for (int row=0; row<6; row++) {
+                    assert(modes_control_at(menu_x()+menu_btn_w()/2, modes_row(row)+modes_btn_h()/2)
+                           == MODES_CTRL_ROW0+row);
+                }
+                assert(modes_control_at(promo_corner_x()+promo_corner_w()/2, promo_corner_y()+btn_h/2)
+                       == MODES_CTRL_PROMO);
+            }
+            screen_w=1080; screen_h=1920;
+        }
+        {
+            double x = menu_x() + menu_btn_w() / 2;
+            double y = modes_row(5) + modes_btn_h() / 2;
+            ground_won = 2;
+            logic_touch(x, y, 0, 800);
+            assert(t_dir == 0); /* activate only on release */
+            logic_touch(x, y, 1, 800);
+            assert(t_dir == 1 && t_target == ST_BOSS_LEVELS);
+            finish_transition();
+            assert(game_state == ST_BOSS_LEVELS && ground_won == 2); /* progress is preserved */
+            ground_won = 0;
+            assert(logic_back() == 1 && t_target == ST_MODES);
+            finish_transition();
+            assert(game_state == ST_MODES);
+        }
+        logic_touch(menu_x() + menu_btn_w() / 2, modes_row(3) + modes_btn_h() / 2, 0, 801);
+        logic_touch(menu_x() + menu_btn_w() / 2, modes_row(3) + modes_btn_h() / 2, 1, 801);
         assert(t_dir == 1 && t_target == ST_LEADERBOARD);
         finish_transition();
         assert(game_state == ST_LEADERBOARD);
@@ -11843,8 +12074,7 @@ int main(void) {
                     class_actions_y() + btn_h / 2, 1, 802);
         assert(t_dir == 1 && t_target == ST_LEVELS);
 
-        /* Grounds internals remain valid for old saves, but the screen is no
-         * longer reachable from Play. Its own Back still returns to Modes. */
+        /* Back from the restored Grounds screen returns to Modes. */
         game_state = ST_BOSS_LEVELS;
         t_dir = 0;
         t_target = 0;
@@ -12397,7 +12627,7 @@ int main(void) {
                 move_player();
             }
             double ice_slide_dist = hypot(player->x - ice_release_x, player->y - 360.0);
-            assert(ice_slide_dist > snow_slide_dist * 2.5 && ice_slide_dist > 32.0 && ice_slide_dist < 80.0);
+            assert(ice_slide_dist > snow_slide_dist * 2.5 && ice_slide_dist > 20.0 && ice_slide_dist < 80.0);
 
             /* Measure enemy coasting on ice during attack windup vs snow (where it stops immediately). */
             reset_battle();
@@ -12496,8 +12726,8 @@ int main(void) {
             double fixed_stop = death_strike_distance();
             assert(DEATH_MAX_STEP == 112 && DEATH_STRIKE_OVERLAP == 36 &&
                    DEATH_COLLAPSE_SLIDE == 6 && DEATH_ZOMBIE_BACK_GAP == 4);
-            assert(fabs(fixed_stop - fighter_sprite_half(player_scale) - fighter_sprite_half(enemy_scale) +
-                        DEATH_STRIKE_OVERLAP) < 1e-9);
+            assert(fabs(fixed_stop - (fighter_sprite_half(player_scale) + fighter_sprite_half(enemy_scale) -
+                                      DEATH_STRIKE_OVERLAP) * 1.10) < 1e-9);
             assert(fixed_stop < fighter_sprite_half(player_scale) + fighter_sprite_half(enemy_scale));
             assert(fixed_stop > player_half() + enemy_half());
             double point_start_x = player->x;

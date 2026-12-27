@@ -64,6 +64,61 @@ static const char *CLOUD_LEGACY_ASTRA =
     "\"ebuc\":0,\"astra\":0,\"azum_skin\":1,\"level\":2,\"levels\":3,\"astra_level\":2,"
     "\"astra_levels\":3}";
 
+static int run_ruby_progress(const char *dir) {
+    net_set_data_path(dir);
+    assert(net_load_ruby_level() == 0 && net_load_ruby_levels_unlocked() == 0);
+    net_save_ruby_levels(4, 4);
+    net_save_ruby_levels(2, 4);
+    assert(net_load_ruby_level() == 2 && net_load_ruby_levels_unlocked() == 4);
+    ruby_progress_merge_cloud("{\"nick\":\"Dimasi4ek229\",\"ruby_level\":1,\"ruby_levels\":1}");
+    assert(net_load_ruby_level() == 2 && net_load_ruby_levels_unlocked() == 4);
+    ruby_progress_merge_cloud("{\"nick\":\"dimasi4ek229\",\"ruby_level\":3,\"ruby_levels\":4}");
+    assert(net_load_ruby_level() == 3 && net_load_ruby_levels_unlocked() == 4);
+    ruby_progress_merge_cloud("{\"nick\":\"another\",\"ruby_level\":4,\"ruby_levels\":4}");
+    ruby_progress_merge_cloud("{}");
+    assert(net_load_ruby_level() == 3 && net_load_ruby_levels_unlocked() == 4);
+    assert(ruby_progress_needs_cloud("{}") == 1);
+    assert(ruby_progress_needs_cloud("{\"ruby_levels\":4}") == 0);
+    /* The shared coalescing queue must contain both ordinary progress and
+     * Ruby fields, or buying a level would lose one of the two writes. */
+    snprintf(lg.session_nick, sizeof(lg.session_nick), "Dimasi4ek229");
+    lg.status = NET_LOGIN_OK; lg.local_profile = 0;
+    snprintf(net.base, sizeof(net.base), "https://example.invalid");
+    progress_sync_running = 1;
+    net_save_progress_all(100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    assert(strstr(progress_sync_body, "\"cups\":100") != NULL);
+    assert(strstr(progress_sync_body, "\"ruby_level\":3") != NULL);
+    assert(strstr(progress_sync_body, "\"ruby_levels\":4") != NULL);
+    progress_sync_running = 0; progress_sync_pending = 0;
+    puts("Ruby levels: saved locally, selectable and merged with cloud");
+    return 0;
+}
+
+static int run_void_progress(const char *dir) {
+    net_set_data_path(dir);
+    assert(net_load_void_owned() == 0);
+    net_save_void_skin(1, 1);
+    assert(net_load_void_owned() == 1 && net_load_void_selected() == 1);
+    void_progress_merge_cloud("{\"void_owned\":0,\"void_selected\":0}");
+    assert(net_load_void_owned() == 1 && net_load_void_selected() == 1);
+    void_progress_merge_cloud("{\"void_owned\":1,\"void_selected\":0}");
+    assert(net_load_void_owned() == 1 && net_load_void_selected() == 0);
+    net_save_void_skin(1, 1); cloud_dirty_set(1);
+    void_progress_merge_cloud("{\"void_owned\":1,\"void_selected\":0}");
+    assert(net_load_void_selected() == 1 && void_progress_needs_cloud("{\"void_owned\":1,\"void_selected\":0}"));
+    snprintf(lg.session_nick, sizeof(lg.session_nick), "tester");
+    lg.status = NET_LOGIN_OK; lg.local_profile = 0;
+    snprintf(net.base, sizeof(net.base), "https://example.invalid");
+    progress_sync_running = 1;
+    net_save_progress_all(100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    assert(strstr(progress_sync_body, "\"cups\":100") != NULL);
+    assert(strstr(progress_sync_body, "\"void_owned\":1") != NULL);
+    assert(strstr(progress_sync_body, "\"void_selected\":1") != NULL);
+    progress_sync_running = 0; progress_sync_pending = 0;
+    puts("Void ownership and selection: local, cloud and full progress patch OK");
+    return 0;
+}
+
 static int run_first_save(const char *dir) {
     net_set_data_path(dir);
 
@@ -264,6 +319,40 @@ static int run_legacy_local(const char *dir) {
     return 0;
 }
 
+static int run_partial_legacy(const char *dir, const char *which) {
+    net_set_data_path(dir);
+    if (strcmp(which, "partial-corrupt") == 0) {
+        assert(net_load_class() == 0 && net_load_astra() == 0 && net_load_cups() == 0);
+    } else if (strcmp(which, "partial-other") == 0) {
+        assert(net_load_class() == 0 && net_load_level() == 2);
+        assert(net_load_azum_level() == 4 && net_load_azum_levels_unlocked() == 4);
+    } else if (strcmp(which, "partial-ebuc") == 0) {
+        assert(net_load_class() == 3 && net_load_ebuc() == 1);
+        assert(net_load_ebuc_level() == 3 && net_load_ebuc_levels_unlocked() == 4);
+    } else if (strcmp(which, "partial-astra") == 0) {
+        assert(net_load_class() == 4 && net_load_astra() == 1);
+        assert(net_load_astra_level() == 3 && net_load_astra_levels_unlocked() == 4);
+    } else if (strcmp(which, "partial-codecracker") == 0) {
+        assert(net_load_class() == 6 && net_load_codecracker() == 1);
+        assert(net_load_codecracker_level() == 3 && net_load_codecracker_levels_unlocked() == 4);
+    } else if (strcmp(which, "partial-izum") == 0) {
+        assert(net_load_class() == 7 && net_load_izum() == 1);
+        assert(net_load_izum_level() == 3 && net_load_izum_levels_unlocked() == 4);
+    } else { assert(0); }
+    /* A normal write expands the file; a fresh read must keep restored data. */
+    net_save_progress_all(net_load_cups(), net_load_candies(), net_load_class(), net_load_azum(),
+        net_load_santa(), net_load_ebuc(), net_load_level(), net_load_levels_unlocked(),
+        net_load_ordinary_level(), net_load_ordinary_levels_unlocked(), net_load_azum_level(),
+        net_load_azum_levels_unlocked(), net_load_santa_level(), net_load_santa_levels_unlocked(),
+        net_load_ebuc_level(), net_load_ebuc_levels_unlocked(), net_load_bp_level(), net_load_azum_skin());
+    int cls = (int)net_load_class(), level = (int)net_load_level(), unlocked = (int)net_load_levels_unlocked();
+    pg_lock(); pg.loaded = 0; pg_unlock();
+    assert(net_load_class() == cls && net_load_level() == level && net_load_levels_unlocked() == unlocked);
+    if (strcmp(which, "partial-other") == 0) assert(net_load_azum_level() == 4 && net_load_azum_levels_unlocked() == 4);
+    puts("partial legacy progress: saved fields and active selection survive a full rewrite");
+    return 0;
+}
+
 static int run_legacy_profile(const char *dir) {
     net_set_data_path(dir);
     assert(apply_user_json_keep_local(CLOUD_LEGACY_ASTRA) == 0);
@@ -394,6 +483,12 @@ static int run_rooms_parse(const char *dir) {
         long long future = wall_ms() + 5000;
         long long past = wall_ms() - 1000;
         char event_json[128], banner_json[256];
+        event_local_until_ms = now_ms() + 1000;
+        snprintf(event_json, sizeof(event_json), "{\"mode\":7,\"at\":%lld}", future);
+        assert(parse_and_store_event(event_json, 101) == 0);
+        event_local_until_ms = 0;
+        assert(parse_and_store_event(event_json, 101) == 1);
+        assert(net.event_pending == 7 && net.event_pending_at == future);
         snprintf(event_json, sizeof(event_json), "{\"mode\":5,\"at\":%lld}", future);
         parse_and_store_event(event_json, 101);
         assert(net.event == 0 && net.event_pending == 5 && net.event_pending_at == future);
@@ -587,10 +682,13 @@ int main(int argc, char **argv) {
     if (strcmp(argv[1], "lower-cups") == 0) return run_lower_cups(argv[2]);
     if (strcmp(argv[1], "clean") == 0) return run_clean(argv[2]);
     if (strcmp(argv[1], "wheel-progress") == 0) return run_wheel_progress(argv[2]);
+    if (strcmp(argv[1], "void-progress") == 0) return run_void_progress(argv[2]);
+    if (strcmp(argv[1], "ruby-progress") == 0) return run_ruby_progress(argv[2]);
     if (strcmp(argv[1], "class-ranks") == 0) return run_class_ranks(argv[2]);
     if (strcmp(argv[1], "playtime") == 0) return run_playtime(argv[2]);
     if (strcmp(argv[1], "astra") == 0) return run_astra(argv[2]);
     if (strcmp(argv[1], "codecracker") == 0) return run_codecracker(argv[2]);
+    if (strncmp(argv[1], "partial-", 8) == 0) return run_partial_legacy(argv[2], argv[1]);
     if (strcmp(argv[1], "legacy-local") == 0) return run_legacy_local(argv[2]);
     if (strcmp(argv[1], "legacy-profile") == 0) return run_legacy_profile(argv[2]);
     if (strcmp(argv[1], "admin-ban-guard") == 0) return run_admin_ban_guard(argv[2]);
@@ -686,6 +784,14 @@ def main():
         saved = (wheel / "progress.dat").read_text(encoding="utf-8").split()
         assert len(saved) == 30 and saved[17] == "48" and saved[25:27] == ["4", "5"] and saved[27:] == ["0", "0", "0"], saved
 
+        void = temp / "void"
+        void.mkdir()
+        subprocess.run([*run, "void-progress", str(void)], check=True)
+
+        ruby = temp / "ruby"
+        ruby.mkdir()
+        subprocess.run([*run, "ruby-progress", str(ruby)], check=True)
+
         ranks = temp / "ranks"
         ranks.mkdir()
         subprocess.run([*run, "class-ranks", str(ranks)], check=True)
@@ -727,6 +833,23 @@ def main():
         subprocess.run([*run, "codecracker", str(codecracker)], check=True)
         saved = (codecracker / "progress.dat").read_text(encoding="utf-8").split()
         assert len(saved) == 30 and saved[22:25] == ["3", "3", "1"] and saved[25:] == ["0", "0", "0", "0", "0"], saved
+
+        # Historical files ended at different field boundaries. Preserve all
+        # fields already present and infer missing ownership from selection.
+        partial_cases = {
+            "partial-corrupt": [100, 5],
+            "partial-other": [100, 0, 1, 0, 20, 2, 3, 2, 3, 4],
+            "partial-ebuc": [100, 3, 0, 0, 20, 3, 4, 0, 0, 0, 0, 0, 0, 3, 4],
+            "partial-astra": [100, 4, 0, 0, 20, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3],
+            "partial-codecracker": [100, 6, 0, 0, 20, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4],
+            "partial-izum": [100, 7, 0, 0, 20, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 4],
+        }
+        for mode, fields in partial_cases.items():
+            case = temp / mode
+            case.mkdir()
+            (case / "progress.dat").write_text(" ".join(map(str, fields)) + "\n", encoding="utf-8")
+            subprocess.run([*run, mode, str(case)], check=True)
+            assert len((case / "progress.dat").read_text(encoding="utf-8").split()) == 30
 
         legacy_local = temp / "legacy-local"
         legacy_local.mkdir()

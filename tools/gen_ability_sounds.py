@@ -48,6 +48,36 @@ def env(t: float, dur: float, attack: float = 0.005) -> float:
     return max(0.0, 1.0 - k) ** 1.6
 
 
+def puppet_punch(t: float, i: int) -> float:
+    # Dry hollow wooden knock followed by a lighter joint click.
+    knock = math.sin(2 * math.pi * 310 * t) * math.exp(-t * 30)
+    knock += 0.5 * math.sin(2 * math.pi * 520 * t) * math.exp(-t * 48)
+    j = max(0.0, t - 0.048)
+    click = 0.38 * math.sin(2 * math.pi * 820 * j) * math.exp(-j * 90) if t >= 0.048 else 0
+    return 0.6 * (knock + click)
+
+
+def puppet_strings(t: float, i: int) -> float:
+    # A twang of taut strings and creaking wooden joints.
+    twang = math.sin(2 * math.pi * (260 * t - 95 * t * t)) * math.exp(-t * 9)
+    creak = math.sin(2 * math.pi * (470 * t + 4 * math.sin(2 * math.pi * 8 * t)))
+    return 0.45 * (twang + 0.35 * creak * math.exp(-t * 7)) * min(1.0, t / 0.008)
+
+
+def void_punch(t: float, i: int) -> float:
+    # A deep, descending synthetic pulse with a faint high spectral overtone.
+    e = math.exp(-t * 8) * min(1.0, t / 0.006)
+    return 0.65 * e * (math.sin(2 * math.pi * (160 * t - 130 * t * t)) +
+                        0.25 * math.sin(2 * math.pi * (670 * t - 350 * t * t)))
+
+
+def void_reroll(t: float, i: int) -> float:
+    # A hollow, dark rising shimmer ending in a soft low resonant pulse.
+    envelope = math.sin(math.pi * min(1.0, t / 0.38)) ** 1.3
+    phase = 2 * math.pi * (180 * t + 240 * t * t)
+    return 0.50 * envelope * (math.sin(phase) + 0.28 * math.sin(phase * 2.03))
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     rng = random.Random(42)
@@ -168,15 +198,13 @@ def main() -> int:
                                 env(t, 0.50, 0.02) * (0.45 * math.sin(2 * math.pi * (180 + 2440 * t) * t) +
                                                       0.18 * math.sin(2 * math.pi * (720 + 9760 * t) * t))))
 
-        # Button click: the familiar soft ui blip - a warm 1.7 kHz tone that
-        # falls away over 45 ms - and only a whisper of noise on the very start.
-        # It used to be exactly this until the sound set was rebuilt; this time
-        # the file is generated, so it no longer comes from an old upload.
+    # UI tap: a soft, rounded two-tone wooden tick, distinct from the old blip.
     def click(t: float, i: int) -> float:
-        tone = 0.95 * math.sin(2 * math.pi * 1700 * t) * math.exp(-t * 62)
-        head = 0.22 * nz(t * 4.1) * math.exp(-t * 180)
-        return math.sin(math.pi * min(1.0, t / 0.045)) * (tone + head)
-    save("button_click.wav", synth(0.045, click))
+        attack = min(1.0, t / 0.002)
+        tail = math.exp(-t * 55)
+        return attack * tail * (0.62 * math.sin(2 * math.pi * 820 * t) +
+                                0.25 * math.sin(2 * math.pi * 1280 * t))
+    save("button_click.wav", synth(0.065, click))
 
         # Zombie punch: the same push as the normal punch plus a growl - a saw
         # 105 -> 50 Hz with tremolo - and a bit of crunch. The growl used to slide to
@@ -197,6 +225,10 @@ def main() -> int:
         moan = math.sin(2 * math.pi * f * t) * (0.65 + 0.35 * math.sin(2 * math.pi * 9 * t))
         return math.sin(math.pi * min(1.0, t / 0.5)) * (0.5 * moan + 0.3 * nz(t * 0.7))
     save("zombie_dash.wav", synth(0.50, zdash))
+    save("void_punch.wav", synth(0.40, void_punch))
+    save("void_reroll.wav", synth(0.38, void_reroll))
+    save("puppet_punch.wav", synth(0.20, puppet_punch))
+    save("puppet_strings.wav", synth(0.35, puppet_strings))
     return 0
 
 

@@ -115,6 +115,13 @@ static void *thread_main(void *arg) {
             mine = slot;
             LOG("slot %d claimed", slot);
         }
+        /* Urgent combat events may wake the writer, but cannot turn it into
+         * an unbounded stream of PUTs. Keep the newest state coalesced. */
+        if (pc.have_last) {
+            long long wait = 20 - (now_ms() - pc.last_put);
+            if (wait > 0) sleep_ms((int)wait);
+            if (!net_gen_ok(gen)) break;
+        }
         if (!push_state(&pc, gen)) {
             if (!net_gen_ok(gen))
                 break;
@@ -194,8 +201,8 @@ static void *reader_thread(void *arg) {
         if (!aux_did && start >= next_event) {
             int er = pull_event(event_resp, sizeof(event_resp), event_etag, sizeof(event_etag));
             aux_did = 1;
-            if (er == 1 && net_gen_ok(gen))
-                parse_and_store_event(event_resp, gen);
+            if (er == 1 && net_gen_ok(gen) && !parse_and_store_event(event_resp, gen))
+                event_etag[0] = 0;
             next_event = now_ms() + EVENT_TICK;
         }
         if (!aux_did && start >= next_chat) {
@@ -279,6 +286,8 @@ void net_connect(const char *url, const char *room) {
     lock();
     net.self_banned = 0;
     net.urgent = 0;
+    net.write_done_at = 0;
+    net.write_ms = 0;
     memset(rp_lseq, 0, sizeof(rp_lseq));
     memset(rp_lch, 0, sizeof(rp_lch));
     memset(rp_kicked, 0, sizeof(rp_kicked));

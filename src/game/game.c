@@ -4,6 +4,17 @@
 #include "engine/runtime.h"
 #include "engine/network.h"
 #include <math.h>
+#if defined(__ANDROID__) || defined(CB_PC)
+#define CB_ASYNC_LOGIN 1
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#else
+#include <pthread.h>
+#endif
+#endif
 
 #include "types.inc"
 #include "state.inc"
@@ -51,6 +62,7 @@
 #include "combat/hit_geometry.inc"
 #include "combat/battle_turrets.inc"
 #include "combat/battle_hitscan.inc"
+#include "combat/battle_impact.inc"
 #include "combat/battle_damage.inc"
 #include "combat/battle_camera.inc"
 #include "combat/battle_setup.inc"
@@ -83,7 +95,6 @@
 #include "combat/battle_ice.inc"
 #include "combat/battle_christmas.inc"
 #include "combat/battle_christmas_part2.inc"
-#include "combat/battle_autoblock.inc"
 #include "combat/battle_event_plates.inc"
 #include "combat/battle_event_santa.inc"
 #include "combat/battle_event_dice.inc"
@@ -96,6 +107,7 @@
 #include "combat/battle_boss_ability.inc"
 #include "combat/battle_boss_draw.inc"
 #include "combat/battle_boss_stage.inc"
+#include "combat/battle_ruby_projectiles.inc"
 #include "fx/weather.inc"
 #include "fx/christmas.inc"
 #include "fx/disco_music.inc"
