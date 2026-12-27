@@ -507,7 +507,7 @@ static void touch_lobby(double x, double y, double action, double id) {
     }
 }
 
-/* The Play/Modes screen owns five rows and the promo corner. Every control
+/* The Play/Modes screen owns six rows and the promo corner. Every control
  * waits for the release before it runs its command. */
 #define MODES_CTRL_NONE 0
 #define MODES_CTRL_PROMO 1
@@ -541,6 +541,10 @@ static void modes_activate(double kind) {
         apply_theme();
         apply_winter_theme();
         save_settings();
+        return;
+    }
+    if (row == 5) {
+        start_transition(ST_BOSS_LEVELS);
         return;
     }
     if (row == 0) {

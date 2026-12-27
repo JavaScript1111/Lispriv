@@ -6074,7 +6074,7 @@ static void test_button_press_feedback(void) {
     press_pulses_clear();
     press_collect(draw_modes);
     assert(press_has((uint32_t)ui_purple));
-    press_hold_at(draw_modes, menu_x() + menu_btn_w() / 2, modes_row(0) + btn_h / 2, 601);
+    press_hold_at(draw_modes, menu_x() + menu_btn_w() / 2, modes_row(0) + modes_btn_h() / 2, 601);
     assert(press_has(purple_pressed));
 
     game_state = ST_SETTINGS;
@@ -6482,7 +6482,7 @@ static void test_deferred_activation(void) {
     stub_snd_play_count = 0;
     {
         double x = menu_x() + menu_btn_w() / 2;
-        double y = modes_row(3) + btn_h / 2;
+        double y = modes_row(3) + modes_btn_h() / 2;
         logic_touch(x, y, 0, 703);
         assert(t_dir == 0 && t_target == 0 && stub_snd_play_count == 0);
         logic_touch(x, y, 1, 703);
@@ -10127,7 +10127,7 @@ int main(void) {
      * in the cycle and keeps the ordinary look. */
     {
         double tx = menu_x() + menu_btn_w() / 2;
-        double ty = modes_row(4) + btn_h / 2;
+        double ty = modes_row(4) + modes_btn_h() / 2;
         double saved_lang_theme = language;
         double saved_login_theme = stub_login_status;
         double saved_mode_theme = theme_mode;
@@ -10366,24 +10366,24 @@ int main(void) {
             assert(strcmp(tr_theme_label(), "Theme: Ordinary") == 0);
             t_dir = 0;
             press_points_clear();
-            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + btn_h / 2, 0, 24);
+            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + modes_btn_h() / 2, 0, 24);
             assert(theme_mode == 0 && theme_chosen == 1 && t_dir == 0);
-            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + btn_h / 2, 1, 24);
+            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + modes_btn_h() / 2, 1, 24);
             assert(theme_mode == 1 && theme_chosen == 1 && t_dir == 0);
             assert(strcmp(tr_theme_label(), "Theme: New Year") == 0);
             assert(winter_theme_on() == 1 && christmas_active() == 1);
             assert(christmas_snowballs_on() == 1 && candies_on() == 1);
             press_points_clear();
-            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + btn_h / 2, 0, 25);
+            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + modes_btn_h() / 2, 0, 25);
             assert(theme_mode == 1);
-            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + btn_h / 2, 1, 25);
+            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + modes_btn_h() / 2, 1, 25);
             assert(theme_mode == 0 && strcmp(tr_theme_label(), "Theme: Ordinary") == 0);
             assert(winter_theme_on() == 0 && christmas_active() == 0);
             assert(christmas_snowballs_on() == 1 && candies_on() == 1);
             press_points_clear();
-            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + btn_h / 2, 0, 26);
+            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + modes_btn_h() / 2, 0, 26);
             assert(theme_mode == 0);
-            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + btn_h / 2, 1, 26);
+            logic_touch(menu_x() + menu_btn_w() / 2, modes_row(4) + modes_btn_h() / 2, 1, 26);
             assert(theme_mode == 1);
             assert(winter_theme_on() == 1 && christmas_active() == 1);
             assert(christmas_snowballs_on() == 1 && candies_on() == 1);
@@ -12017,17 +12017,47 @@ int main(void) {
         ground_won = 0;
         stub_ground_won_saved = -1;
 
-        /* Play has exactly five compact rows and no Levels/Grounds entry.
-         * Top follows Online directly; the Shop character-level action remains
-         * a separate control on the class screen. */
+        /* Play exposes Grounds without changing Top or the separate class-level screen. */
         game_state = ST_MODES;
         t_dir = 0;
         t_target = 0;
         adm_reset_log();
         draw_modes();
-        assert(modes_rows == 5 && adm_has_text(tr_levels()) == 0);
-        logic_touch(menu_x() + menu_btn_w() / 2, modes_row(3) + btn_h / 2, 0, 801);
-        logic_touch(menu_x() + menu_btn_w() / 2, modes_row(3) + btn_h / 2, 1, 801);
+        assert(modes_rows == 6 && adm_has_text("Grounds") == 1);
+        assert(adm_has_text(tr_levels()) == 0);
+        /* Rows remain visible and distinct from Promo in portrait and compact landscape. */
+        {
+            const int widths[] = {540, 1280, 854};
+            const int heights[] = {960, 720, 480};
+            for (int size=0; size<3; size++) {
+                screen_w=widths[size]; screen_h=heights[size];
+                assert(modes_row(0) >= 0 && modes_row(5) + modes_btn_h() < promo_corner_y());
+                for (int row=0; row<6; row++) {
+                    assert(modes_control_at(menu_x()+menu_btn_w()/2, modes_row(row)+modes_btn_h()/2)
+                           == MODES_CTRL_ROW0+row);
+                }
+                assert(modes_control_at(promo_corner_x()+promo_corner_w()/2, promo_corner_y()+btn_h/2)
+                       == MODES_CTRL_PROMO);
+            }
+            screen_w=1080; screen_h=1920;
+        }
+        {
+            double x = menu_x() + menu_btn_w() / 2;
+            double y = modes_row(5) + modes_btn_h() / 2;
+            ground_won = 2;
+            logic_touch(x, y, 0, 800);
+            assert(t_dir == 0); /* activate only on release */
+            logic_touch(x, y, 1, 800);
+            assert(t_dir == 1 && t_target == ST_BOSS_LEVELS);
+            finish_transition();
+            assert(game_state == ST_BOSS_LEVELS && ground_won == 2); /* progress is preserved */
+            ground_won = 0;
+            assert(logic_back() == 1 && t_target == ST_MODES);
+            finish_transition();
+            assert(game_state == ST_MODES);
+        }
+        logic_touch(menu_x() + menu_btn_w() / 2, modes_row(3) + modes_btn_h() / 2, 0, 801);
+        logic_touch(menu_x() + menu_btn_w() / 2, modes_row(3) + modes_btn_h() / 2, 1, 801);
         assert(t_dir == 1 && t_target == ST_LEADERBOARD);
         finish_transition();
         assert(game_state == ST_LEADERBOARD);
@@ -12044,8 +12074,7 @@ int main(void) {
                     class_actions_y() + btn_h / 2, 1, 802);
         assert(t_dir == 1 && t_target == ST_LEVELS);
 
-        /* Grounds internals remain valid for old saves, but the screen is no
-         * longer reachable from Play. Its own Back still returns to Modes. */
+        /* Back from the restored Grounds screen returns to Modes. */
         game_state = ST_BOSS_LEVELS;
         t_dir = 0;
         t_target = 0;

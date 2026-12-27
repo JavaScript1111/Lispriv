@@ -333,12 +333,23 @@ static double hit_login_btn(double px, double py) {
     return hit_button(px, py, login_btn_x(), login_btn_y(), login_btn_w, btn_h);
 }
 
-static double modes_top(void) { return screen_h / 2 - (modes_rows * btn_h + (modes_rows - 1) * btn_gap) / 2; }
+/* Keep the original five rows in place where they fit. On short screens,
+ * shrink the rows and reserve space below them for the promo button. */
+static double modes_btn_h(void) {
+    return fmin(btn_h, fmax(24, (screen_h - 2 * screen_margin - btn_h - modes_rows * btn_gap) / modes_rows));
+}
+static double modes_stride(void) { return modes_btn_h() + btn_gap; }
+static double modes_top(void) {
+    double original = screen_h / 2 - (5 * btn_h + 4 * btn_gap) / 2;
+    double max_top = screen_h - screen_margin - btn_h - btn_gap -
+                     ((modes_rows - 1) * modes_stride() + modes_btn_h());
+    return fmax(screen_margin, fmin(original, max_top));
+}
 
-static double modes_row(double i) { return modes_top() + i * menu_stride(); }
+static double modes_row(double i) { return modes_top() + i * modes_stride(); }
 
 static double hit_modes_row(double px, double py, double i) {
-    return hit_button(px, py, menu_x(), modes_row(i), menu_btn_w(), btn_h);
+    return hit_button(px, py, menu_x(), modes_row(i), menu_btn_w(), modes_btn_h());
 }
 
 /* Promo code: its own button in the bottom right corner of the modes screen. */

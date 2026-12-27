@@ -79,20 +79,21 @@ static void draw_lobby(void) {
 
 static void draw_modes(void) {
     screen_fill();
-    button(tr_back(), menu_x(), modes_row(0), menu_btn_w(), btn_h);
-    button(tr_solo(), menu_x(), modes_row(1), menu_btn_w(), btn_h);
-    button(tr_online(), menu_x(), modes_row(2), menu_btn_w(), btn_h);
-    button(tr_top(), menu_x(), modes_row(3), menu_btn_w(), btn_h);
+    button(tr_back(), menu_x(), modes_row(0), menu_btn_w(), modes_btn_h());
+    button(tr_solo(), menu_x(), modes_row(1), menu_btn_w(), modes_btn_h());
+    button(tr_online(), menu_x(), modes_row(2), menu_btn_w(), modes_btn_h());
+    button(tr_top(), menu_x(), modes_row(3), menu_btn_w(), modes_btn_h());
     /* The theme switch lives here, behind the Play button, where the old winter
      * toggle used to be. A locked New Year theme stays in the cycle but is
      * drawn grey: it is selected, yet the game keeps the ordinary look. */
     if (active_theme_mode() == 1 && winter_theme_on() == 0) {
-        button_disabled_scaled(tr_theme_label(), menu_x(), modes_row(4), menu_btn_w(), btn_h,
+        button_disabled_scaled(tr_theme_label(), menu_x(), modes_row(4), menu_btn_w(), modes_btn_h(),
                                fit_text_scale(tr_theme_label(), menu_btn_w() - 24, 0.8));
     } else {
-        button_scaled(tr_theme_label(), menu_x(), modes_row(4), menu_btn_w(), btn_h,
+        button_scaled(tr_theme_label(), menu_x(), modes_row(4), menu_btn_w(), modes_btn_h(),
                       fit_text_scale(tr_theme_label(), menu_btn_w() - 24, 0.8));
     }
+    button("Grounds", menu_x(), modes_row(5), menu_btn_w(), modes_btn_h());
     /* The promo code lives in the bottom-right corner, out of the column. */
     button(tr_promo(), promo_corner_x(), promo_corner_y(), promo_corner_w(), btn_h);
 }

@@ -39,8 +39,8 @@ btn_radius = 20;
 back_y = 24;
 title_gap = 12;
 lobby_rows = 5;
-/* Back, Solo, Online, Top, and theme. Grounds is not part of Play. */
-modes_rows = 5;
+/* Back, Solo, Online, Top, theme, and Grounds. */
+modes_rows = 6;
 screen_margin = 40;
 class_action_gap = 40;
 class_count = 8;
