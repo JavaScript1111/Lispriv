@@ -351,6 +351,12 @@ def check_assets() -> None:
     assert "RGB(255,255,255)" in grounds and "button_fixed(tr_back()" in grounds, \
         "Grounds needs the white New Year field and a labeled Back button"
     assert "boss_lv_oval_gradient" in grounds, "Grounds level circles need their gradient"
+    assert "boss_level_color" in grounds and "BOSS_LEVELS_COUNT" in grounds, \
+        "Every Grounds node needs its boss signature color from the shared ladder size"
+    boss_prototypes = (game / "include" / "prototypes" / "combat" / "battle_boss.inc").read_text(encoding="utf-8")
+    assert "#define BOSS_LEVELS_COUNT 8" in boss_prototypes, "The Grounds ladder needs its eight bosses declared in one place"
+    for boss_tex in ("void_idle.png", "void_punch.png", "zombie_azum.png", "zombie_azum_punch.png"):
+        assert (ROOT / "assets" / "textures" / boss_tex).is_file(), f"Missing Grounds boss sprite: {boss_tex}"
     engine = (game / "core" / "engine.inc").read_text(encoding="utf-8")
     assert "!(game_state == ST_BOSS_LEVELS && winter_theme_on() == 1)" in engine, \
         "The New Year Grounds screen must not be darkened by the vignette"

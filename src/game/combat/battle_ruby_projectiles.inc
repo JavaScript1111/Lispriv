@@ -44,7 +44,7 @@ static void ruby_deflect_projectiles(double x, double y) {
     } else if (game_state == ST_BOSS) {
         for (i = 0; i < BOSS_PROJ_N; ++i) {
             if (boss_proj_life[i] > 0) {
-                double r = boss_proj_ball[i] == 1 ? boss_ball_radius : 10;
+                double r = boss_proj_ball[i] == 1 ? boss_ball_radius : (boss_proj_radius > 0 ? boss_proj_radius : 10);
                 ruby_deflect_velocity(x, y, boss_proj_x[i], boss_proj_y[i], r, &boss_proj_vx[i], &boss_proj_vy[i]);
             }
         }

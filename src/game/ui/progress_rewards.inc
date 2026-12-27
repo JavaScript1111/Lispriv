@@ -380,7 +380,7 @@ static void settings_from_storage(void) {
     /* Rendering quality is fixed to MSAA; old saved selectors are ignored. */
     graphics_mode = 1;
     ground_won = net_load_ground_won();
-    if (ground_won < 0 || ground_won > 6)
+    if (ground_won < 0 || ground_won > BOSS_LEVELS_COUNT)
         ground_won = 0;
     ds_graphics_set_quality_mode((int)graphics_mode);
     apply_theme();

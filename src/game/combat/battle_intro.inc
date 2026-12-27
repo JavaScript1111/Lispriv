@@ -49,7 +49,14 @@ static double battle_intro_is_eclipse(void) {
 }
 
 static const char *battle_intro_title(void) {
-    return battle_intro_is_eclipse() == 1 ? "Eclipse Of Two" : "Cubic Survival";
+    if (battle_intro_is_eclipse() == 1) {
+        return "Eclipse Of Two";
+    }
+    /* Grounds intros name the boss instead of the generic survival title. */
+    if (game_state == ST_BOSS) {
+        return boss_name_of(boss_level);
+    }
+    return "Cubic Survival";
 }
 
 /* Tick once per combat frame. Returning 1 keeps input and combat frozen. */

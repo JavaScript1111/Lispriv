@@ -12,9 +12,9 @@ static void boss_draw_lasers(void) {
         double y1 = boss_laser_y1[(int)i];
         double x2 = boss_laser_x2[(int)i];
         double y2 = boss_laser_y2[(int)i];
-        /* Wide red glow under a bright core line. */
-        line(x1, y1, x2, y2, boss_laser_half_w * 2, 0x55FF2020);
-        line(x1, y1, x2, y2, 5, 0xFFFF8080);
+        /* Wide glow under a bright core line, tinted per boss. */
+        line(x1, y1, x2, y2, boss_laser_half_w * 2, (uint32_t)boss_laser_glow);
+        line(x1, y1, x2, y2, 5, (uint32_t)boss_laser_core);
         i = i + 1;
     }
 }
@@ -32,8 +32,12 @@ static void boss_draw_projectiles(void) {
                 circle(boss_proj_x[(int)i], boss_proj_y[(int)i], r + 4, 0x55FFD020);
                 circle(boss_proj_x[(int)i], boss_proj_y[(int)i], r, 0xFFE0A020);
             } else {
-                circle(boss_proj_x[(int)i], boss_proj_y[(int)i], 14, 0x55FF2020);
-                circle(boss_proj_x[(int)i], boss_proj_y[(int)i], 8, 0xFFFF6060);
+                double pr = boss_proj_radius;
+                if (pr <= 0) {
+                    pr = 10;
+                }
+                circle(boss_proj_x[(int)i], boss_proj_y[(int)i], pr + 4, (uint32_t)boss_proj_glow);
+                circle(boss_proj_x[(int)i], boss_proj_y[(int)i], pr, (uint32_t)boss_proj_core);
             }
         }
         i = i + 1;

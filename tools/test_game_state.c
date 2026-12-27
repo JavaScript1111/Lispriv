@@ -11988,16 +11988,19 @@ int main(void) {
         stub_report_n = 0;
     }
 
-    /* The Grounds gauntlet screen (red oval nodes on an orange field, dotted
-     * yellow trails, no text) hangs on the Levels button next to Solo and
-     * Online. Every Grounds level is a different boss character with its own
-     * ability (snow bomb, ball + shield, dash + revive, parry, overclock),
-     * and a locked node cannot be entered until the previous boss is beaten.
-     * The shared kit: the shot flies at the spot where the player stood 2
-     * seconds ago, bounces into lasers that hurt on crossing and fade around
-     * the 3rd second (up to ten at once), the boss takes punch damage from
-     * its big HP pool, and past half of its HP it enrages with double
-     * damage, faster shots and longer lasers. */
+    /* The Grounds gauntlet screen (numbered nodes in each boss signature
+     * color on an orange field, dotted yellow trails) hangs on the Levels
+     * button next to Solo and Online. Every Grounds level is a different
+     * boss character: own HP pool, fire pattern (single, spread, burst,
+     * radial), movement style (chase, kite, orbit, zigzag), signature
+     * ability (snow bomb, ball + shield, dash, parry, overclock, hunger
+     * heal, blink), and a locked node cannot be entered until the previous
+     * boss is beaten. The shared kit: shots fly at the spot where the player
+     * stood boss_aim_delay seconds ago, bounce into lasers that hurt on
+     * crossing and fade (boss_laser_life, boss_max_lasers at once), the boss
+     * takes punch damage from its big HP pool, and past half of its HP it
+     * enrages: faster shots, longer lasers, more damage and the enraged
+     * fire pattern. */
     {
         double saved_w2 = screen_w;
         double saved_h2 = screen_h;
@@ -12083,10 +12086,11 @@ int main(void) {
         finish_transition();
         assert(game_state == ST_MODES);
 
-        /* The gauntlet nodes are named Grounds 1..6; taps outside the nodes
+        /* The gauntlet nodes are named Grounds 1..8; taps outside the nodes
          * do nothing and locked nodes (beyond ground_won) never open. */
         assert(strcmp(boss_level_name(2), "Grounds 2") == 0);
         assert(hit_boss_levels_node(5, 5) == -1);
+        assert(boss_lv_nodes_n == 8 && hit_boss_levels_node(boss_level_node_x(7), boss_level_node_y(7)) == 7);
         game_state = ST_BOSS_LEVELS;
         t_dir = 0;
         t_target = 0;
@@ -12107,10 +12111,14 @@ int main(void) {
         finish_transition();
         assert(game_state == ST_BOSS && boss_is_active() == 1);
         assert(boss_hp >= 100 && fabs(enemy->hp - boss_hp) < 1e-9);
-        assert(boss_shot_interval == 2.0 && boss_aim_delay == 2.0 && boss_max_lasers == 10);
-        /* Grounds 1 is the plain brute with the shared kit only. */
+        assert(fabs(boss_shot_interval - 2.2) < 1e-9 && fabs(boss_aim_delay - 2.0) < 1e-9 && boss_max_lasers == 8);
+        /* Grounds 1 is the plain brute: shared kit only, aimed single shots,
+         * plain chase; his enraged phase opens the first spread volley. */
         assert(boss_ability_kind == BOSS_ABILITY_NONE && enemy_class == CLASS_ORDINARY);
         assert(strcmp(boss_idle_tex, BOSS_TEX) == 0 && strcmp(boss_punch_tex, BOSS_PUNCH_TEX) == 0);
+        assert(boss_fire_mode == BOSS_FIRE_SINGLE && boss_fire_mode_enraged == BOSS_FIRE_SPREAD);
+        assert(boss_move_mode == BOSS_MOVE_CHASE && boss_volley_n_enraged == 3);
+        assert(strcmp(boss_name_of(1), "Громила") == 0 && strcmp(boss_display_name, "Громила") == 0);
 
         /* The battle back button returns to the levels screen and restores
          * the ordinary enemy scale for the next solo battle. */
@@ -12132,7 +12140,10 @@ int main(void) {
         assert(game_state == ST_BOSS && boss_is_active() == 1 && boss_level == 2);
         assert(enemy_class == CLASS_SANTA && boss_ability_kind == BOSS_ABILITY_SNOW);
         assert(strcmp(boss_idle_tex, SANTA_TEX) == 0 && strcmp(boss_punch_tex, SANTA_PUNCH_TEX) == 0);
-        assert(fabs(boss_hp_now() - (boss_hp + 15)) < 1e-9);
+        assert(fabs(boss_hp_now() - boss_hp) < 1e-9 && boss_hp == 105);
+        /* Santa is the fragile sniper: fresh 0.9s aim, keeps his distance. */
+        assert(fabs(boss_aim_delay - 0.9) < 1e-9 && boss_move_mode == BOSS_MOVE_KITE && boss_pref_dist == 300);
+        assert(boss_fire_mode == BOSS_FIRE_SINGLE && boss_projectile_damage == 2);
         /* This detailed mechanics fixture starts after the visible 3-2-1. */
         battle_intro_reset();
 
@@ -12200,7 +12211,7 @@ int main(void) {
             boss_spawn_laser(100 + k, 100, 200 + k, 100);
             k = k + 1;
         }
-        assert(boss_laser_n == 10);
+        assert(boss_laser_n == boss_max_lasers);
         boss_clear();
 
         /* Ded Moroz throws a snow bomb (his class ability) at the player. */
@@ -12374,10 +12385,235 @@ int main(void) {
         assert(boss_ability_kind == BOSS_ABILITY_OVERCLOCK && enemy_class == CLASS_ORDINARY);
         assert(strcmp(boss_idle_tex, ORDINARY_GOLD_TEX) == 0);
         assert(strcmp(boss_level_name(6), "Grounds 6") == 0);
-        assert(fabs(boss_hp_now() - (boss_hp + 75)) < 1e-9);
+        assert(fabs(boss_hp_now() - boss_hp) < 1e-9 && boss_hp == 175);
+        assert(boss_fire_mode == BOSS_FIRE_SPREAD && boss_fire_mode_enraged == BOSS_FIRE_RADIAL);
+        assert(boss_move_mode == BOSS_MOVE_ZIGZAG && boss_proj_radius == 11);
         boss_ability_t = 0;
         boss_tick_ability();
         assert(boss_overclock_t > 0 && boss_interval() == boss_shot_interval * 0.5);
+        boss_cleanup();
+
+        /* Every boss wears a distinct signature color on the ladder. */
+        {
+            int distinct = 0;
+            int a = 1;
+            while (a <= 8) {
+                int other = 1;
+                int seen = 0;
+                while (other < a) {
+                    if (boss_level_color(other) == boss_level_color(a)) {
+                        seen = 1;
+                    }
+                    other = other + 1;
+                }
+                if (seen == 0) {
+                    distinct = distinct + 1;
+                }
+                a = a + 1;
+            }
+            assert(distinct == 8);
+        }
+
+        /* Beating Grounds 6 unlocks the new Grounds 7 node for old saves:
+         * ground_won == 6 opens level 7, and the tap enters Zombie Azum. */
+        game_state = ST_BOSS_LEVELS;
+        t_dir = 0;
+        t_target = 0;
+        ground_won = 6;
+        logic_touch(boss_level_node_x(6), boss_level_node_y(6), 0, 89);
+        press_points_clear();
+        assert(t_dir == 0);
+        logic_touch(boss_level_node_x(6), boss_level_node_y(6), 1, 89);
+        assert(t_dir == 1 && t_target == ST_BOSS && boss_level == 7);
+        finish_transition();
+        assert(game_state == ST_BOSS && boss_is_active() == 1 && boss_level == 7);
+        assert(enemy_class == CLASS_AZUM && boss_ability_kind == BOSS_ABILITY_HEAL);
+        assert(strcmp(boss_idle_tex, AZUM_ZOMBIE_TEX) == 0 && strcmp(boss_punch_tex, AZUM_ZOMBIE_PUNCH_TEX) == 0);
+        /* Zombie Azum: fat slow shots, hunger heal instead of a class burst. */
+        assert(boss_hp == 190 && boss_proj_radius == 14 && boss_move_mode == BOSS_MOVE_CHASE);
+        assert(boss_fire_mode == BOSS_FIRE_SINGLE && boss_fire_mode_enraged == BOSS_FIRE_SPREAD);
+        assert(strcmp(boss_name_of(7), "Зомби-Азум") == 0);
+        battle_intro_reset();
+        enemy->hp = 50;
+        boss_ability_t = 0;
+        boss_tick_ability();
+        assert(enemy->hp > 50 && enemy->hp <= enemy->max_hp);
+        /* Healing never overfills the pool. */
+        boss_ability_t = 0;
+        boss_tick_ability();
+        boss_ability_t = 0;
+        boss_tick_ability();
+        assert(enemy->hp <= enemy->max_hp);
+        logic_touch(battle_back_x() + btn_w / 2, battle_back_y() + btn_h / 2, 0, 90);
+        press_points_clear();
+        logic_touch(battle_back_x() + btn_w / 2, battle_back_y() + btn_h / 2, 1, 90);
+        finish_transition();
+        assert(game_state == ST_BOSS_LEVELS && boss_is_active() == 0);
+
+        /* Grounds 8 is Void: burst fire, orbit movement and a blink that
+         * lands next to the player; the intro title names him. */
+        game_state = ST_BOSS;
+        boss_level = 8;
+        boss_init();
+        assert(boss_ability_kind == BOSS_ABILITY_BLINK && enemy_class == CLASS_ORDINARY);
+        assert(strcmp(boss_idle_tex, "void_idle.png") == 0 && strcmp(boss_punch_tex, "void_punch.png") == 0);
+        assert(boss_fire_mode == BOSS_FIRE_BURST && boss_fire_mode_enraged == BOSS_FIRE_RADIAL);
+        assert(boss_move_mode == BOSS_MOVE_ORBIT && boss_hp == 210 && boss_max_lasers == 14);
+        assert(strcmp(boss_name_of(8), "Пустота") == 0 && strcmp(battle_intro_title(), "Пустота") == 0);
+        player->x = 540;
+        player->y = 960;
+        enemy->x = 120;
+        enemy->y = 160;
+        boss_ability_t = 0;
+        boss_tick_ability();
+        assert(fabs(dist(player->x, player->y, enemy->x, enemy->y) - boss_blink_dist) < 2);
+        boss_cleanup();
+
+        /* Fire patterns: Astra fans three shots, EbuC rolls out a radial
+         * ring, Azum queues a burst whose rounds re-aim one by one. */
+        boss_level = 5;
+        boss_init();
+        boss_clear();
+        player->x = 300;
+        player->y = 300;
+        enemy->x = 540;
+        enemy->y = 400;
+        boss_fire();
+        {
+            double active = 0;
+            double j = 0;
+            while (j < BOSS_PROJ_N) {
+                if (boss_proj_life[(int)j] > 0 && boss_proj_ball[(int)j] == 0) {
+                    active = active + 1;
+                }
+                j = j + 1;
+            }
+            assert(active == 3);
+        }
+        boss_cleanup();
+        boss_level = 3;
+        boss_init();
+        boss_clear();
+        player->x = 300;
+        player->y = 300;
+        enemy->x = 540;
+        enemy->y = 400;
+        boss_fire();
+        {
+            double active = 0;
+            double j = 0;
+            while (j < BOSS_PROJ_N) {
+                if (boss_proj_life[(int)j] > 0 && boss_proj_ball[(int)j] == 0) {
+                    active = active + 1;
+                }
+                j = j + 1;
+            }
+            assert(active == 6);
+        }
+        boss_cleanup();
+        boss_level = 4;
+        boss_init();
+        boss_clear();
+        player->x = 300;
+        player->y = 300;
+        enemy->x = 540;
+        enemy->y = 400;
+        boss_fire();
+        assert(boss_burst_left == 2);
+        {
+            double active = 0;
+            double j = 0;
+            int steps = 0;
+            while (j < BOSS_PROJ_N) {
+                if (boss_proj_life[(int)j] > 0 && boss_proj_ball[(int)j] == 0) {
+                    active = active + 1;
+                }
+                j = j + 1;
+            }
+            assert(active == 1);
+            while (steps < 60 && boss_burst_left > 0) {
+                boss_tick_burst();
+                steps = steps + 1;
+            }
+            active = 0;
+            j = 0;
+            while (j < BOSS_PROJ_N) {
+                if (boss_proj_life[(int)j] > 0 && boss_proj_ball[(int)j] == 0) {
+                    active = active + 1;
+                }
+                j = j + 1;
+            }
+            assert(active == 3 && boss_burst_left == 0);
+        }
+        boss_cleanup();
+
+        /* Enrage swaps the pattern: the Brute's single shots become a
+         * three-shot spread once he drops under half HP. */
+        boss_level = 1;
+        boss_init();
+        boss_clear();
+        player->x = 300;
+        player->y = 300;
+        enemy->x = 540;
+        enemy->y = 400;
+        enemy->hp = enemy->max_hp * 0.4;
+        boss_shot_t = 0.01;
+        boss_ability_t = 999;
+        boss_tick();
+        assert(boss_stage == 1);
+        {
+            double active = 0;
+            double j = 0;
+            while (j < BOSS_PROJ_N) {
+                if (boss_proj_life[(int)j] > 0 && boss_proj_ball[(int)j] == 0) {
+                    active = active + 1;
+                }
+                j = j + 1;
+            }
+            assert(active == 3);
+        }
+        boss_cleanup();
+
+        /* Movement styles: Santa backs away instead of rushing in, Astra
+         * keeps orbiting at fighting distance instead of closing to contact. */
+        boss_level = 2;
+        boss_init();
+        boss_clear();
+        boss_shot_t = 999;
+        boss_ability_t = 999;
+        player->x = 560;
+        player->y = 560;
+        enemy->x = 500;
+        enemy->y = 500;
+        {
+            double d0 = dist(player->x, player->y, enemy->x, enemy->y);
+            int steps = 0;
+            while (steps < 30) {
+                boss_tick();
+                steps = steps + 1;
+            }
+            assert(dist(player->x, player->y, enemy->x, enemy->y) > d0 + 20);
+        }
+        boss_cleanup();
+        boss_level = 5;
+        boss_init();
+        boss_clear();
+        boss_shot_t = 999;
+        boss_ability_t = 999;
+        player->x = 540;
+        player->y = 960;
+        enemy->x = 540 + 260;
+        enemy->y = 960;
+        {
+            double ex0 = enemy->x;
+            int steps = 0;
+            while (steps < 60) {
+                boss_tick();
+                steps = steps + 1;
+            }
+            assert(fabs(enemy->x - ex0) > 5 || fabs(enemy->y - 960) > 5);
+            assert(dist(player->x, player->y, enemy->x, enemy->y) > 150);
+        }
         boss_cleanup();
 
         language = saved_lang2;
@@ -12386,7 +12622,7 @@ int main(void) {
         screen_h = saved_h2;
         game_state = ST_LOBBY;
     }
-    puts("levels: Grounds gauntlet, sequential unlocks, six bosses with class abilities, two stages, punch win");
+    puts("levels: Grounds gauntlet, sequential unlocks, eight diverse bosses (profiles, fire/move patterns, abilities), two stages, punch win");
 
     puts("complaints: chat command only; private success and validation notices");
     test_two_super_kits();
