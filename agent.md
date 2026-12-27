@@ -8,6 +8,7 @@ Read the relevant source and tests before changes. Game logic in `src/game/` is 
 - Never commit account data, credentials, build products or local saves. Check `.gitignore`. Respect `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 - Combat, input, animation, audio and layout are shared across platforms. Test changes with relevant focused tests and the comprehensive game-state test; avoid replacing real assertions with weaker expectations merely to make tests pass. Headless simulations do not replace device, visual, audio or live multiplayer tests.
 - Online events and Ruby Push are not fully synchronized. The chat limiter is client/process-local, not a server-side security guarantee. Preserve existing behavior unless explicitly asked to change it.
+- Character naming: in Russian always write **буК** (genitive: **буКа**), never «ЭбуК»; in English always write **ebuC** (possessive: **ebuC's**), never «EbuC».
 
 ## Useful checks
 

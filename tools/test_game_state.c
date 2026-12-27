@@ -12265,7 +12265,7 @@ int main(void) {
         assert(ground_won >= 2);
         finished = 0;
 
-        /* Switch to Grounds 3 (EbuC) for the shared boss mechanics checks:
+        /* Switch to Grounds 3 (ebuC) for the shared boss mechanics checks:
          * aimed shots, wall-bounce lasers, enrage scaling and punch win. */
         boss_level = 3;
         boss_init();
@@ -12347,7 +12347,7 @@ int main(void) {
         assert(boss_laser_n == boss_max_lasers);
         boss_clear();
 
-        /* EbuC boss alternates between ball+short shield and unshielded fan. */
+        /* ebuC boss alternates between ball+short shield and unshielded fan. */
         boss_ability_t = 0;
         player->x = 300;
         player->y = 300;
@@ -12450,6 +12450,11 @@ int main(void) {
         finish_transition();
         assert(game_state == ST_BOSS && boss_level == 3);
         assert(enemy_class == CLASS_EBUC && boss_ability_kind == BOSS_ABILITY_BALL);
+        language = 1;
+        assert(strcmp(boss_name_of(3), "буК") == 0);
+        language = 0;
+        assert(strcmp(boss_name_of(3), "ebuC") == 0);
+        language = saved_lang2;
         assert(strcmp(boss_idle_tex, EBUC_TEX) == 0 && strcmp(boss_punch_tex, EBUC_PUNCH_TEX) == 0);
         boss_ability_t = 0;
         boss_tick_ability();
@@ -12605,7 +12610,7 @@ int main(void) {
         assert(fabs(dist(player->x, player->y, enemy->x, enemy->y) - boss_blink_dist) < 2);
         boss_cleanup();
 
-        /* Fire patterns: Astra fans three shots, EbuC rolls out a radial
+        /* Fire patterns: Astra fans three shots, ebuC rolls out a radial
          * ring, Azum queues a burst whose rounds re-aim one by one. */
         boss_level = 5;
         boss_init();

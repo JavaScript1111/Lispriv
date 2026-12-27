@@ -76,7 +76,7 @@ static const char *boss_name_of(double level) {
         return ru ? "Дед Мороз" : "Santa";
     }
     if (level == 3) {
-        return ru ? "ЭбуК" : "EbuC";
+        return ru ? "буК" : "ebuC";
     }
     if (level == 4) {
         return ru ? "Азум" : "Azum";
@@ -221,7 +221,7 @@ static void boss_setup_level(void) {
         boss_proj_glow = 0x5540C8FF;
         boss_proj_core = 0xFFBFEFFF;
     } else if (boss_level == 3) {
-        /* EbuC, the tactician: readable rotating volleys instead of instant
+        /* ebuC, the tactician: readable rotating volleys instead of instant
          * burst damage, alternating between a bouncing energy ball + short
          * shield and an unshielded 3-way volley punish window. */
         enemy_class = CLASS_EBUC;
