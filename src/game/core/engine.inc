@@ -439,6 +439,16 @@ static double logic_back(void) {
     if (game_state == ST_LOGIN) {
         keyboard_hide();
         keyboard_clear();
+        /* Back at the extra-password stage cancels the sign-in instead of
+         * entering with the stage-1 session alone. */
+        if (login_stage == 2) {
+            net_logout();
+            login_stage = 1;
+            login_status = 0;
+            login_pin2 = "";
+            login_field = 2;
+            return 1;
+        }
         /* Until a local or online account exists, Login is the only allowed
          * screen after the warning; Back cannot reveal a guest session. */
         if (net_login_status() != 2) {

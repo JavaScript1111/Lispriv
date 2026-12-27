@@ -83,7 +83,7 @@ def check_firebase_rules() -> None:
     assert "newData.exists()" in ban_write
     # The owner is the sole moderator and may not ban themself.
     assert "$nick.toLowerCase() != 'dimasi4ek229'" in ban_write
-    assert "qwertyuiopaj1234@cb4.game" not in ban_write
+    assert "qwertyuiopaj1234@cb4.game" not in ban_write and "qwertyuiopajcb@cb4.game" not in ban_write
 
 
 def check_write_secret() -> None:

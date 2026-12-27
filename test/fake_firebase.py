@@ -19,7 +19,7 @@ PANEL = os.path.join(ROOT, "index.html")
 # The primary owner is the only database administrator.  qwerty may operate
 # the live event flag (0..7) but has no other database-admin power.
 ADMINS = ("dimasi4ek229@cb4.game",)
-EVENT_OPERATORS = ("qwertyuiopaj1234@cb4.game",)
+EVENT_OPERATORS = ("qwertyuiopajcb@cb4.game",)
 SECRET = "BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc"  # write secret ("w") from firebase.rules.json
 PUBLIC_ROOT = ("AzumBuff", "FlashSale", "Christmas", "Tier")  # publicly readable root nodes
 GAME_ROOT = ("users", "rooms", "bans", "event", "banner")

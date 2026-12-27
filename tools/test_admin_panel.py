@@ -60,8 +60,9 @@ def check_static(html: str, js: str) -> None:
     for marker in ("const OWNER_EMAIL = \"dimasi4ek229@cb4.game\"", "async function rtdb", "function analyze()", "async function clean()", "async function lookupAccess()", "function renderAccessTable()", "function pin2Value(node)"):
         if marker not in js:
             fail(f"в странице нет обязательной логики: {marker}")
-    if "qwertyuiopaj1234@cb4.game" in js:
-        fail("страница очистки не должна выдавать qwertyuiopaj1234 серверные права")
+    for operator_email in ("qwertyuiopajcb@cb4.game", "qwertyuiopaj1234@cb4.game"):
+        if operator_email in js:
+            fail(f"страница очистки не должна выдавать {operator_email} серверные права")
     # These operational interfaces were intentionally removed.  A word such as
     # "bans" is allowed in the detector: removing stale data is still cleanup.
     forbidden = ("data-ev=", "setBanner", "clearBanner", "restoreFile", "backup-", "EVENT_MAX", "event7Allowed")
@@ -117,7 +118,7 @@ def check_fake() -> None:
         if code != 200 or 'id="clean"' not in page:
             fail("подставная база не раздаёт новую страницу очистки")
         owner = sign_in(base, "dimasi4ek229@cb4.game", "admin|cb4v1")
-        qwerty = sign_in(base, "qwertyuiopaj1234@cb4.game", "admin|cb4v1", create=True)
+        qwerty = sign_in(base, "qwertyuiopajcb@cb4.game", "admin|cb4v1", create=True)
         sanch = sign_in(base, "sanch@cb4.game", "admin|cb4v1", create=True)
         if not owner or not qwerty or not sanch:
             return
@@ -130,11 +131,11 @@ def check_fake() -> None:
             fail("в снимке владельца нет устаревшего открытого поля pass для просмотра")
         if request(f"{base}/freeCupsHack.json?auth={owner}", "DELETE")[0] != 200:
             fail("владелец не может удалить корневой мусор")
-        for name, token in (("qwertyuiopaj1234", qwerty), ("Sanch", sanch)):
+        for name, token in (("qwertyuiopajcb", qwerty), ("Sanch", sanch)):
             if request(f"{base}/.json?auth={token}")[0] != 403:
                 fail(f"{name} читает корень базы")
             event_code = request(f"{base}/event.json?auth={token}", "PUT", 1)[0]
-            if (name == "qwertyuiopaj1234" and event_code != 200) or (name == "Sanch" and event_code != 403):
+            if (name == "qwertyuiopajcb" and event_code != 200) or (name == "Sanch" and event_code != 403):
                 fail(f"{name}: неверные права на event")
             if request(f"{base}/users/Player2/cups.json?auth={token}", "PUT", 999)[0] != 403:
                 fail(f"{name} меняет чужой профиль через прямой RTDB запрос")

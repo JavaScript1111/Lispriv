@@ -1953,7 +1953,7 @@ static void test_gifts_page(void) {
     {
         char saved_nick_q[24];
         snprintf(saved_nick_q, sizeof(saved_nick_q), "%s", stub_login_nick);
-        snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "qwertyuiopaj1234");
+        snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "qwertyuiopajcb");
         assert(admin_playing() == 0 && admin_gifts_allowed() == 0);
         cups = 0;
         acct_gift_choice = 2; /* teddy, 250 cups */
@@ -2199,14 +2199,26 @@ static void test_legal(void) {
     assert(login_consent == 1 && login_status == 0);
     stub_pin2 = (int)pin2_hash("lock42");
     login_pin2 = "";
-    assert(login_pin2_y() > login_pass_y() && login_btn_y() > login_pin2_y());
+    /* Two-stage sign-in: stage 1 asks only nick + password. A matching
+     * password moves to the extra-password stage instead of entering. */
+    assert(login_stage == 1);
+    double stage1_btn_y = login_btn_y();
     login_do();
-    assert(login_status == 10 && str_eq(login_error_text(), tr_login_pin2_error()) == 1);
+    assert(login_status == 0 && login_stage == 2);
+    /* Stage 2 has a single field, so its button sits higher. */
+    assert(login_btn_y() < stage1_btn_y);
+    /* A wrong or empty extra password stays on stage 2 with error 10. */
+    login_do();
+    assert(login_status == 10 && login_stage == 2 && str_eq(login_error_text(), tr_login_pin2_error()) == 1);
+    /* The correct extra password finishes the sign-in. */
     login_pin2 = "lock42";
     int uploads = stub_pd_uploads;
     login_do();
-    assert(login_status == 0 && stub_pd_ver == LEGAL_DOCS_VERSION && stub_pd_uploads == uploads + 1);
+    assert(login_status == 0 && login_stage == 1 && stub_pd_ver == LEGAL_DOCS_VERSION && stub_pd_uploads == uploads + 1);
+    /* Without an extra password, sign-in finishes at stage 1 directly. */
     stub_pin2 = 0;
+    login_do();
+    assert(login_status == 0 && login_stage == 1);
     t_dir = 0;
     t_target = 0;
         /* The link under the box opens the documents and the nick is kept. */
@@ -2421,7 +2433,7 @@ static void test_admin_commands(void) {
     stub_event_mode = 0;
     snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", ADMIN_NICK);
     assert(admin_commands_allowed() == 1 && admin_tab_slots() == 3);
-    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "qwertyuiopaj1234");
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "qwertyuiopajcb");
     assert(admin_commands_allowed() == 1 && admin_tab_slots() == 2);
     snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "Sanch");
     assert(admin_commands_allowed() == 0 && admin_tab_slots() == 1);
@@ -2507,7 +2519,7 @@ static void test_admin_commands(void) {
     admin_cmd_event_press(7);
     assert(stub_event_mode == 7);
     stub_event_mode = 4;
-    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "qwertyuiopaj1234");
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "qwertyuiopajcb");
     admin_cmd_event_press(6);
     assert(stub_event_mode == 6 && admin_cmd_status == 2);
     admin_cmd_event_press(7);
@@ -4019,7 +4031,7 @@ static void test_hacker_event(void) {
     /* qwerty can dispatch all event commands, while Sanch still has no
      * event-command route and qwerty has no unrelated admin commands. */
     stub_event_mode = 4;
-    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "qwertyuiopaj1234");
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "qwertyuiopajcb");
     assert(admin_handle("event 6") == 1 && stub_event_mode == 6);
     assert(admin_handle("event 7") == 1 && stub_event_mode == 7);
     assert(admin_handle("ban Player2") == 0);
@@ -7138,7 +7150,7 @@ static void test_christmas_snowballs(void) {
     snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", ADMIN_NICK);
     assert(christmas_snowballs_on() == 0 && winter_theme_on() == 0 && christmas_active() == 0);
     assert(bpass_allowed() == 0 && bpass_rewards_allowed() == 0);
-    snprintf(stub_login_nick, sizeof(stub_login_nick), "qwertyuiopaj1234");
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "qwertyuiopajcb");
     assert(christmas_snowballs_on() == 0 && winter_theme_on() == 0);
     assert(admin_modifiers_allowed() == 1 && admin_gifts_allowed() == 0);
 
@@ -8750,8 +8762,8 @@ int main(void) {
     assert(astra_ability_of(CLASS_ASTRA, SKIN_SPECIAL) == 1);
     assert(astra_ability_of(CLASS_AZUM, SKIN_SPECIAL) == 0);
     assert(admin_slot("DIMASI4EK229") == 1);
-    assert(admin_slot("QWERTYUIOPAJ1234") == 0);
-    assert(admin_slot("qwertyuiopaj1234") == 0);
+    assert(admin_slot("QWERTYUIOPAJCB") == 0);
+    assert(admin_slot("qwertyuiopajcb") == 0);
     assert(admin_slot("regular_player") == 0);
     assert(admin_slot("Efy") == 0 && admin_slot("efy") == 0);
     /* Special nicks carry plain RGB colours; alpha 0 is the engine's opaque. */
@@ -8810,7 +8822,7 @@ int main(void) {
     astra_ability_refresh();
     assert(astra_ability_allowed() == 0 && astra_ability_is_dev() == 0);
     assert(acct_is_admin_nick() == 0);
-    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "qwertyuiopaj1234");
+    snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "qwertyuiopajcb");
     astra_ability_refresh();
     assert(astra_ability_allowed() == 0 && astra_ability_is_dev() == 0 && is_admin() == 0);
     assert(acct_is_admin_nick() == 0 && admin_modifiers_allowed() == 1);
@@ -9477,7 +9489,7 @@ int main(void) {
     stub_online[1] = 1;
     snprintf(stub_nicks[1], sizeof(stub_nicks[1]), "remote_guy");
     stub_online[2] = 1;
-    snprintf(stub_nicks[2], sizeof(stub_nicks[2]), "qwertyuiopaj1234");
+    snprintf(stub_nicks[2], sizeof(stub_nicks[2]), "qwertyuiopajcb");
     stub_ban_n = 1;
     snprintf(stub_bans[0], sizeof(stub_bans[0]), "old_cheater");
     stub_last_chat[0] = 0;
@@ -10445,7 +10457,7 @@ int main(void) {
      * account privileges are inherited from the owner. */
     {
         stub_login_status = 2;
-        snprintf(stub_login_nick, sizeof(stub_login_nick), "qwertyuiopaj1234");
+        snprintf(stub_login_nick, sizeof(stub_login_nick), "qwertyuiopajcb");
         astra_ability_refresh();
         assert(is_admin() == 0 && admin_modifiers_allowed() == 1);
         assert(admin_playing() == 0 && admin_gifts_allowed() == 0);
@@ -10833,27 +10845,35 @@ int main(void) {
     {
         assert(admin_slot("Dimasi4ek229") == 1 && admin_slot("dimasi4ek229") == 1);
         assert(admin_slot("Sanch") == 0 && admin_slot("sanch") == 0 && admin_slot("SANCH") == 0);
-        assert(admin_slot("qwertyuiopaj1234") == 0 && admin_slot("QWERTYUIOPAJ1234") == 0);
+        assert(admin_slot("qwertyuiopajcb") == 0 && admin_slot("QWERTYUIOPAJCB") == 0);
         assert(strcmp(admin_nick_of(1), "Dimasi4ek229") == 0);
         assert(((uint32_t)admin_color_of("Sanch", 0xFFFFFFFF) & 0xFFFFFFu) == 0xFFD54Au);
         assert(((uint32_t)admin_head_color_of("Sanch", 0xFFFFFFFF) & 0xFFFFFFu) == 0xFFDD33u);
-        assert(((uint32_t)admin_color_of("qwertyuiopaj1234", 0xFFFFFFFF) & 0xFFFFFFu) == 0x4FC3F7u);
-        assert(((uint32_t)admin_head_color_of("qwertyuiopaj1234", 0xFFFFFFFF) & 0xFFFFFFu) == 0x33A8FFu);
+        assert(((uint32_t)admin_color_of("qwertyuiopajcb", 0xFFFFFFFF) & 0xFFFFFFu) == 0x4FC3F7u);
+        assert(((uint32_t)admin_head_color_of("qwertyuiopajcb", 0xFFFFFFFF) & 0xFFFFFFu) == 0x33A8FFu);
         assert(((uint32_t)admin_color_of("Dimasi4ek229", 0xFFFFFFFF) & 0xFFFFFFu) == 0xFF4444u);
         assert((uint32_t)admin_color_of("Player2", 0xFFFFFFFF) == 0xFFFFFFFFu);
         assert(nick_shimmers("Dimasi4ek229") == 1 && nick_shimmers("Sanch") == 1 &&
-               nick_shimmers("qwertyuiopaj1234") == 1 && nick_shimmers("Player2") == 0);
+               nick_shimmers("qwertyuiopajcb") == 1 && nick_shimmers("Player2") == 0);
 
-        /* qwertyuiopaj1234 keeps only local cheats plus the narrow event tab.
+        /* qwertyuiopajcb keeps only local cheats plus the narrow event tab.
          * There is no full admin identity or seasonal/server privilege. */
         stub_login_status = 2;
-        snprintf(stub_login_nick, sizeof(stub_login_nick), "qwertyuiopaj1234");
+        snprintf(stub_login_nick, sizeof(stub_login_nick), "qwertyuiopajcb");
         astra_ability_refresh();
         stub_christmas = 0;
         assert(is_admin() == 0 && admin_playing() == 0 && dev_access() == 0);
         assert(seasonal_content_allowed() == 0 && bpass_allowed() == 0 && bpass_rewards_allowed() == 0);
         assert(admin_modifiers_allowed() == 1 && admin_gifts_allowed() == 0 && admin_events_allowed() == 1);
-        assert(strcmp(admin_nick_of(0), "qwertyuiopaj1234") == 0);
+        assert(strcmp(admin_nick_of(0), "qwertyuiopajcb") == 0);
+        /* The retired operator nick is an ordinary account now: no events,
+         * no CCP modifiers, no meme skin, no operator colors. */
+        snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "qwertyuiopaj1234");
+        assert(admin_events_allowed() == 0 && admin_modifiers_allowed() == 0 && admin_gifts_allowed() == 0);
+        assert(meme_skin_nick("qwertyuiopaj1234") == 0 && nick_shimmers("qwertyuiopaj1234") == 0);
+        assert((uint32_t)admin_color_of("qwertyuiopaj1234", 0xFFFFFFFF) == 0xFFFFFFFFu);
+        assert((uint32_t)admin_head_color_of("qwertyuiopaj1234", 0xFFFFFFFF) == 0xFFFFFFFFu);
+        snprintf(stub_login_nick, sizeof(stub_login_nick), "%s", "qwertyuiopajcb");
         language = 1;
         game_state = ST_LOBBY;
         admin_panel_open = 1;

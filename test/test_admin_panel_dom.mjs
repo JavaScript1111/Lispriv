@@ -39,7 +39,7 @@ server.stderr.on("data", data => { serverErrors += data; });
 let dom;
 try {
   await waitFor(async () => (await fetch(`${BASE}/__stats.json`)).ok, "fake Firebase");
-  await Promise.all([createFakeAccount("qwertyuiopaj1234"), createFakeAccount("Sanch")]);
+  await Promise.all([createFakeAccount("qwertyuiopajcb"), createFakeAccount("Sanch")]);
   const errors = [];
   const console = new VirtualConsole();
   console.on("jsdomError", error => errors.push(error.message));
@@ -71,7 +71,7 @@ try {
   await waitFor(() => !$("#findings").textContent.includes("freeCupsHack") && $("#cleanNotice").textContent.includes("Сканирование завершено"), "cleanup rescan");
   check("корневой мусор удалён", !$("#findings").textContent.includes("freeCupsHack"));
   click("#logout");
-  for (const nick of ["qwertyuiopaj1234", "Sanch"]) {
+  for (const nick of ["qwertyuiopajcb", "Sanch"]) {
     $("#nick").value = nick;
     $("#password").value = "admin";
     click("#login");
