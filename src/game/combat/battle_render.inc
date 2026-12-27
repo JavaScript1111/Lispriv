@@ -741,6 +741,7 @@ static void draw_controls(void) {
     double alpha = ui_battle_controls_alpha();
     double joy_x = ui_battle_control_x(joy.x);
     if (visible > 0.001 && alpha > 0.001) {
+        circle(joy_x, joy.y, joy.r * visible, ui_alpha_color(0x000000u, alpha * 0.20));
         ring(joy_x, joy.y, joy.r * visible, 4 * visible, ui_alpha_color(0x000000u, alpha));
         circle(joy_x + joy.ox * visible, joy.y + joy.oy * visible, 34 * visible, ui_alpha_color(0x000000u, alpha));
     }
@@ -760,11 +761,10 @@ static void draw_controls(void) {
         double y = dodge_pad_y(), h = 60 * visible;
         double x = left - 34 * visible, w = right - left + 68 * visible;
         uint32_t black = ui_alpha_color(0x000000u, alpha);
-        uint32_t white = ui_alpha_color(0xFFFFFFu, alpha);
+        uint32_t background = ui_alpha_color(0x000000u, alpha * 0.20);
         if (visible > 0.001 && alpha > 0.001) {
-            roundrect(x, y - h / 2, w, h, h / 2, black);
-            roundrect(x + 3 * visible, y - h / 2 + 3 * visible, w - 6 * visible,
-                      h - 6 * visible, h / 2, white);
+            roundrect(x, y - h / 2, w, h, h / 2, background);
+            roundrect_outline(x, y - h / 2, w, h, h / 2, 3 * visible, black);
             text_in_box(left_label, x, y - h / 2, 56 * visible, h, black, 0.65 * visible);
             text_in_box(right_label, x + w - 56 * visible, y - h / 2, 56 * visible, h, black, 0.65 * visible);
             circle((left + right) / 2 + dodge_slider_offset, y, 20 * visible, black);

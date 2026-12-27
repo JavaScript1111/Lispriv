@@ -2958,7 +2958,7 @@ static void test_quick_dash(void) {
     touch_game(slider_center,dodge_pad_y(),0,877);
     touch_game(slider_center-38,dodge_pad_y(),2,877);
     touch_game(slider_center-38,dodge_pad_y(),1,877);
-    assert(quick_dash_t>0 && quick_dash_dx<0 && dodge_invuln>0);
+    assert(quick_dash_t>0 && quick_dash_dy<0 && dodge_invuln>0);
     game_state=saved_state; player_class=saved_class; finished=saved_finished; dt=saved_dt;
     battle_intro_t=saved_intro; player->hp=saved_hp; player->angle=saved_angle;
     quick_dash_t=0; dodge_left_cd=0; dodge_right_cd=0; dodge_invuln=0; revive_prot=0;
@@ -4817,7 +4817,7 @@ static void test_instant_punch(void) {
     adm_reset_log();
     draw_controls();
     assert(adm_has_text("1") == 1 && adm_has_text("3") == 1 && adm_has_text("4") == 1 && adm_has_text(tr_punch()) == 0);
-    assert(adm_has_rgb(0xE94560u) == 1 && adm_has_rgb(0xFFFFFFu) == 1);
+    assert(adm_has_rgb(0xE94560u) == 1 && adm_has_rgb(0x000000u) == 1);
     player_class = CLASS_ORDINARY;
     punch_cd = saved_punch_cd;
 
@@ -6116,7 +6116,7 @@ static void test_button_press_feedback(void) {
     player_class = CLASS_ORDINARY;
     punch_cd = 0;
     press_hold_at(draw_controls, (dodge_pad_x(-1) + dodge_pad_x(1)) / 2, dodge_pad_y(), 608);
-    assert(press_has(0xFFFFFFu));
+    assert(press_has(0x000000u));
 
     press_points_clear();
     press_pulses_clear();

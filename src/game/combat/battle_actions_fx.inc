@@ -136,7 +136,7 @@ static void fire_quick_dash(void) {
     dash_snd();
 }
 
-/* Horizontal on screen, independent of facing and class dashes. */
+/* Sideways relative to the fighter's facing, independent of class dashes. */
 static void fire_dodge(int side) {
     if ((side != -1 && side != 1) || finished != 0 || player->hp <= 0 ||
         (game_state == ST_ONLINE && online_ready != 1) || (side < 0 ? dodge_left_cd : dodge_right_cd) > 0 ||
@@ -144,8 +144,8 @@ static void fire_dodge(int side) {
         player_grabbed() == 1 || plates_lock_me == 1 || astra_locked() == 1 ||
         astra_parry_active() == 1 || player_block == 1 || pthrow_t > 0 ||
         punch_player_push_left > 0 || (player_class == CLASS_RUBY && ruby_stone_t > 0)) return;
-    quick_dash_dx = side;
-    quick_dash_dy = 0;
+    quick_dash_dx = -side * sin(player->angle);
+    quick_dash_dy = side * cos(player->angle);
     quick_dash_t = DODGE_TIME;
     quick_dash_boost_t = 0;
     quick_dash_boost_suppressed = 1;

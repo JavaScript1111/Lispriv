@@ -321,23 +321,27 @@ public final class GameActivity extends NativeActivity {
             float jx = px(state[2]);
             float jy = py(state[3]);
             float jr = pr(state[4]);
+            paint.setColor(Math.round(controlAlpha() * 0.20f) << 24);
+            paint.setStyle(Paint.Style.FILL);
+            canvas.drawCircle(jx, jy, jr, paint);
             paint.setColor(controlAlpha() << 24);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(Math.max(1f, pr(4f * state[34])));
             canvas.drawCircle(jx, jy, jr, paint);
             paint.setStyle(Paint.Style.FILL);
             canvas.drawCircle(px(state[2] + state[5]), py(state[3] + state[6]), pr(34f * state[34]), paint);
-            // The secure overlay mirrors the black-and-white horizontal dodge slider.
+            // Match the translucent black dodge slider in the game renderer.
             float left = px(state[11]), right = px(state[35]), y = py(state[12]);
-            float h = pr(60f * state[34]), inset = pr(3f * state[34]);
+            float h = pr(60f * state[34]);
             float edge = pr(34f * state[34]), radius = h / 2;
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(controlAlpha() << 24);
+            paint.setColor(Math.round(controlAlpha() * 0.20f) << 24);
             canvas.drawRoundRect(left - edge, y - radius, right + edge, y + radius, radius, radius, paint);
-            paint.setColor((controlAlpha() << 24) | 0x00ffffff);
-            canvas.drawRoundRect(left - edge + inset, y - radius + inset, right + edge - inset,
-                                 y + radius - inset, radius, radius, paint);
             paint.setColor(controlAlpha() << 24);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, pr(3f * state[34])));
+            canvas.drawRoundRect(left - edge, y - radius, right + edge, y + radius, radius, radius, paint);
+            paint.setStyle(Paint.Style.FILL);
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTypeface(state[28] > 0.5f ? winterTypeface : normalTypeface);
             paint.setTextSize(pr(20f * state[34]));
