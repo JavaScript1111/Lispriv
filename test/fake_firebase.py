@@ -19,7 +19,7 @@ PANEL = os.path.join(ROOT, "index.html")
 # The primary owner is the only database administrator.  qwerty may operate
 # the live event flag (0..7) but has no other database-admin power.
 ADMINS = ("dimasi4ek229@cb4.game",)
-EVENT_OPERATORS = ("qwertyuiopaj1234@cb4.game",)
+EVENT_OPERATORS = ("qwertyuiopajcb@cb4.game",)
 SECRET = "BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc"  # write secret ("w") from firebase.rules.json
 PUBLIC_ROOT = ("AzumBuff", "FlashSale", "Christmas", "Tier")  # publicly readable root nodes
 GAME_ROOT = ("users", "rooms", "bans", "event", "banner")
@@ -104,6 +104,12 @@ DB = {
         "Spammer": {"nick": "Spammer", "cups": 5, "candies": 0, "cls": 0,
                     "azum": 0, "santa": 0, "level": 0, "levels": 0,
                     "gifts": {"poop": 1000}},
+    },
+        # Extra-password store: Player2 has one set, the legacy profile above
+        # has it cleared (0). The panel's account viewer reads these.
+    "user_settings": {
+        "player2": {"pin2": 987654321, "w": SECRET},
+        "xx_hack_xx": {"pin2": 0, "w": SECRET},
     },
     "rooms": {
         "main": {

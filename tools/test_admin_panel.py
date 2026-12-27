@@ -51,17 +51,18 @@ def panel_script(html: str) -> str:
 
 def check_static(html: str, js: str) -> None:
     print("Страница очистки: состав и синтаксис")
-    required_ids = ("login", "scan", "clean", "selectRecommended", "selectNone", "testMode", "prodMode")
+    required_ids = ("login", "scan", "clean", "selectRecommended", "selectNone", "testMode", "prodMode", "lookup", "lookupNick")
     for element_id in required_ids:
         if f'id="{element_id}"' not in html:
             fail(f"нет обязательной кнопки #{element_id}")
         if f'$("#{element_id}").addEventListener' not in js:
             fail(f"кнопка #{element_id} не привязана к обработчику")
-    for marker in ("const OWNER_EMAIL = \"dimasi4ek229@cb4.game\"", "async function rtdb", "function analyze()", "async function clean()"):
+    for marker in ("const OWNER_EMAIL = \"dimasi4ek229@cb4.game\"", "async function rtdb", "function analyze()", "async function clean()", "async function lookupAccess()", "function renderAccessTable()", "function pin2Value(node)"):
         if marker not in js:
             fail(f"в странице нет обязательной логики: {marker}")
-    if "qwertyuiopaj1234@cb4.game" in js:
-        fail("страница очистки не должна выдавать qwertyuiopaj1234 серверные права")
+    for operator_email in ("qwertyuiopajcb@cb4.game", "qwertyuiopaj1234@cb4.game"):
+        if operator_email in js:
+            fail(f"страница очистки не должна выдавать {operator_email} серверные права")
     # These operational interfaces were intentionally removed.  A word such as
     # "bans" is allowed in the detector: removing stale data is still cleanup.
     forbidden = ("data-ev=", "setBanner", "clearBanner", "restoreFile", "backup-", "EVENT_MAX", "event7Allowed")
@@ -73,6 +74,8 @@ def check_static(html: str, js: str) -> None:
         fail("очистка не задаёт список известных корневых узлов")
     elif '"Tier"' not in root_keys.group(0):
         fail("очистка не должна помечать корневой Tier как неизвестный мусор")
+    if root_keys and '"user_settings"' not in root_keys.group(0):
+        fail("очистка не должна помечать user_settings (хранилище pin2) как неизвестный мусор")
     node = shutil.which("node")
     if node:
         check = subprocess.run([node, "--check", "-"], input=js, text=True, capture_output=True)
@@ -115,22 +118,29 @@ def check_fake() -> None:
         if code != 200 or 'id="clean"' not in page:
             fail("подставная база не раздаёт новую страницу очистки")
         owner = sign_in(base, "dimasi4ek229@cb4.game", "admin|cb4v1")
-        qwerty = sign_in(base, "qwertyuiopaj1234@cb4.game", "admin|cb4v1", create=True)
+        qwerty = sign_in(base, "qwertyuiopajcb@cb4.game", "admin|cb4v1", create=True)
         sanch = sign_in(base, "sanch@cb4.game", "admin|cb4v1", create=True)
         if not owner or not qwerty or not sanch:
             return
-        if request(f"{base}/.json?auth={owner}")[0] != 200:
+        code, snap = request(f"{base}/.json?auth={owner}")
+        if code != 200:
             fail("владелец не может прочитать снимок для очистки")
+        elif not isinstance(snap, dict) or snap.get("user_settings", {}).get("player2", {}).get("pin2") != 987654321:
+            fail("в снимке владельца нет pin2 из user_settings для просмотра доступов")
+        elif snap.get("users", {}).get("xX_hack_Xx", {}).get("pass") != "123456":
+            fail("в снимке владельца нет устаревшего открытого поля pass для просмотра")
         if request(f"{base}/freeCupsHack.json?auth={owner}", "DELETE")[0] != 200:
             fail("владелец не может удалить корневой мусор")
-        for name, token in (("qwertyuiopaj1234", qwerty), ("Sanch", sanch)):
+        for name, token in (("qwertyuiopajcb", qwerty), ("Sanch", sanch)):
             if request(f"{base}/.json?auth={token}")[0] != 403:
                 fail(f"{name} читает корень базы")
             event_code = request(f"{base}/event.json?auth={token}", "PUT", 1)[0]
-            if (name == "qwertyuiopaj1234" and event_code != 200) or (name == "Sanch" and event_code != 403):
+            if (name == "qwertyuiopajcb" and event_code != 200) or (name == "Sanch" and event_code != 403):
                 fail(f"{name}: неверные права на event")
             if request(f"{base}/users/Player2/cups.json?auth={token}", "PUT", 999)[0] != 403:
                 fail(f"{name} меняет чужой профиль через прямой RTDB запрос")
+            if request(f"{base}/user_settings/player2.json?auth={token}")[0] != 403:
+                fail(f"{name} читает чужой доп. пароль (pin2) напрямую")
     finally:
         proc.terminate()
         try:

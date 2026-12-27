@@ -317,6 +317,12 @@ static int run_local_write(const char *dir) {
     net_save_progress_all(87, 13, 4, 1, 0, 1, 2, 3, 1, 2, 2, 2, 0, 0, 1, 1, 0, 0);
     net_save_wheel_progress(4, 2);
     net_save_ground_won(3);
+    /* The Grounds ladder has eight bosses: 8 saves, anything above resets. */
+    net_save_ground_won(8);
+    assert(net_load_ground_won() == 8);
+    net_save_ground_won(9);
+    assert(net_load_ground_won() == 0);
+    net_save_ground_won(3);
     net_mark_achievement_flag(4);
     assert(file_exists(dir, "local_profile.dat"));
     assert(file_exists(dir, "local_SoloSave_progress.dat"));

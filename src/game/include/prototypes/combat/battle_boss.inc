@@ -1,3 +1,10 @@
+/* Grounds gauntlet size. Keep the engine-side save clamps in
+ * src/engine/network/settings_storage.inc and the UI clamp in
+ * progress_rewards.inc in sync with this count. */
+#ifndef BOSS_LEVELS_COUNT
+#define BOSS_LEVELS_COUNT 8
+#endif
+
 static double boss_is_active(void);
 static void boss_init(void);
 static void boss_cleanup(void);
@@ -6,6 +13,8 @@ static void boss_clear_after_finish(void);
 static void boss_tick(void);
 static void boss_draw(void);
 static const char *boss_level_name(double n);
+static const char *boss_name_of(double level);
+static uint32_t boss_level_color(double level);
 static double boss_hp_now(void);
 static double boss_ball_damage_now(void);
 static double boss_ability_kind_of(double level);

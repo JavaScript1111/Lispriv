@@ -35,7 +35,18 @@
     .finding { display:grid; grid-template-columns:auto 1fr; gap:10px; padding:12px; background:#0d131c; border:1px solid var(--line); border-radius:11px; }
     .finding input { margin-top:4px; accent-color:var(--accent); } code { color:var(--warn); overflow-wrap:anywhere; }
     .reason { color:var(--muted); font-size:13px; } .empty { padding:18px; border:1px dashed var(--line); border-radius:11px; color:var(--good); }
-    .footnote { font-size:13px; color:var(--muted); } @media (max-width:650px) { .settings { grid-template-columns:1fr; } header { padding-inline:16px; } .identity { display:none; } }
+    .footnote { font-size:13px; color:var(--muted); }
+    .acct-table { width:100%; border-collapse:collapse; margin-top:14px; font-size:14px; }
+    .acct-table caption { text-align:left; color:var(--muted); padding:0 0 8px; }
+    .acct-table th, .acct-table td { padding:8px 10px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+    .acct-table th { background:#0d131c; color:var(--muted); font-weight:600; }
+    .acct-table td code { color:var(--warn); }
+    .cred-grid { display:grid; gap:8px; margin-top:14px; }
+    .cred-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; background:#0d131c; border:1px solid var(--line); border-radius:11px; }
+    .cred-row .label { min-width:150px; color:var(--muted); font-size:13px; }
+    .cred-row code { color:var(--warn); overflow-wrap:anywhere; }
+    .cred-row button { padding:6px 10px; font-size:13px; }
+    @media (max-width:650px) { .settings { grid-template-columns:1fr; } header { padding-inline:16px; } .identity { display:none; } }
   </style>
 </head>
 <body>
@@ -49,7 +60,7 @@
   <section id="auth">
     <span class="tag">Только уборка мусора</span>
     <h2 style="margin-top:12px">Вход владельца базы</h2>
-    <p class="muted">Страница не управляет событиями, банами, флагами, комнатами или профилями. После входа она только находит и удаляет выбранные лишние данные.</p>
+    <p class="muted">Страница не управляет событиями, банами, флагами, комнатами или профилями. После входа она находит и удаляет выбранные лишние данные, а также показывает доступы игроков: ник, старый открытый пароль (если остался) и хэш доп. пароля.</p>
     <div class="row" style="margin-top:14px">
       <input id="nick" aria-label="Ник" value="Dimasi4ek229" placeholder="Ник" autocomplete="username">
       <input id="password" aria-label="Пароль" type="password" placeholder="Пароль" autocomplete="current-password">
@@ -86,13 +97,25 @@
     <div class="row" style="margin-top:16px"><button id="clean" class="danger" disabled>Удалить выбранное</button><span class="footnote">Удаление нельзя отменить.</span></div>
     <div id="cleanNotice" class="notice" role="status"></div>
   </section>
+
+  <section id="access" class="hide">
+    <div class="row"><div class="grow"><span class="tag">Только просмотр</span><h2 style="margin-top:10px">Доступы игроков</h2>
+    <p class="muted">Ник, пароль и доп. пароль (pin2). Игровой пароль в открытом виде в базе не хранится: Firebase Auth держит только хэш «игровой пароль + суффикс», поэтому восстановить пароль по снимку нельзя. В открытом виде может остаться лишь устаревшее поле <code>pass</code> у старых профилей. Доп. пароль (<code>pin2</code>) хранится числом-хэшем в <code>user_settings</code>: 0 означает «сброшен», отсутствие узла — «не установлен».</p></div></div>
+    <div class="row" style="margin-top:14px">
+      <input id="lookupNick" class="grow" aria-label="Ник игрока" placeholder="Ник игрока" autocomplete="off" spellcheck="false">
+      <button id="lookup" class="primary">Показать</button>
+    </div>
+    <div id="accessResult"></div>
+    <div id="accessNotice" class="notice" role="status"></div>
+    <div id="accessTableBox"></div>
+  </section>
 </main>
 
 <script>
 "use strict";
 const OWNER_EMAIL = "dimasi4ek229@cb4.game";
 const DEFAULTS = { dbUrl:"https://cubicbattleserver-19ae2-default-rtdb.firebaseio.com", apiKey:"AIzaSyDJEqopxP5EqEoxP_ehO3jFXbNztu3DgVs", suffix:"|cb4v1" };
-const ROOT_KEYS = new Set(["users","rooms","bans","reports","event","banner","AzumBuff","FlashSale","Christmas","Tier"]);
+const ROOT_KEYS = new Set(["users","user_settings","rooms","bans","reports","event","banner","AzumBuff","FlashSale","Christmas","Tier"]);
 const USER_KEYS = new Set(["nick","w","cups","candies","cls","azum","santa","ebuc","astra","codecracker","level","levels","ordinary_level","ordinary_levels","azum_level","azum_levels","santa_level","santa_levels","ebuc_level","ebuc_levels","astra_level","astra_levels","codecracker_level","codecracker_levels","bp","bpx","azum_skin","ach_flags","ach_revives","lang","hitboxes","musicvol","winter","showfps","classic","playtime","promo","promo_used","pd_consent_ts","pd_consent_ver","wheel_spins","wheel_wins","gifts"]);
 const GIFT_KEYS = new Set(["poop","cake","bear","rocket","emerald"]);
 const ROOM_KEYS = new Set(["meta","players","chat"]);
@@ -160,7 +183,7 @@ async function login() {
     const signedEmail = String((jwt(result.idToken).email || result.email || email)).toLowerCase();
     if (signedEmail !== OWNER_EMAIL) throw new Error("Доступ к очистке есть только у владельца базы.");
     token = result.idToken; refresh = result.refreshToken; expiresAt = Date.now() + (+result.expiresIn || 3600) * 1000 - 60000;
-    $("#identity").textContent = signedEmail + " · очистка"; $("#auth").classList.add("hide"); $("#cleaner").classList.remove("hide"); $("#logout").classList.remove("hide");
+    $("#identity").textContent = signedEmail + " · очистка"; $("#auth").classList.add("hide"); $("#cleaner").classList.remove("hide"); $("#access").classList.remove("hide"); $("#logout").classList.remove("hide");
     setNotice("#cleanNotice","Вход выполнен. Можно сканировать базу.","good"); await scan();
   } catch (error) { token = refresh = ""; setNotice("#authNotice",authError(error.message),"error"); }
   finally { $("#login").disabled = false; }
@@ -179,6 +202,22 @@ function inspectUsers(users) {
       if (key === "emerald_hue" || key === "rose") addFinding("legacy",["users",nick,"gifts",key],"Устаревшее поле подарка.");
       else if (!GIFT_KEYS.has(key)) addFinding("unknown_field",["users",nick,"gifts",key],"Неизвестное поле подарка.");
     }
+  }
+}
+function pin2Value(node) {
+  if (typeof node === "number") return node;
+  if (safeObject(node) && typeof node.pin2 === "number") return node.pin2;
+  return null;
+}
+function inspectUserSettings(settings) {
+  /* The extra-password store is a known root node: malformed entries are
+   * junk, the node itself is not. */
+  if (settings === undefined || settings === null) return;
+  if (!safeObject(settings)) { addFinding("bad_user",["user_settings"],"Узел user_settings имеет неверный формат."); return; }
+  for (const [nick, entry] of Object.entries(settings)) {
+    const value = pin2Value(entry);
+    if (value === null || !Number.isInteger(value) || value < 0 || value > 2147483647)
+      addFinding("bad_user",["user_settings",nick],"Битый доп. пароль (pin2): ожидается целое число от 0 до 2147483647.");
   }
 }
 function inspectRooms(rooms) {
@@ -204,7 +243,7 @@ function analyze() {
   findings = [];
   if (!safeObject(snapshot)) { addFinding("unknown_root",[],"Корень базы имеет неверный формат."); return; }
   for (const key of Object.keys(snapshot)) if (!ROOT_KEYS.has(key)) addFinding("unknown_root",[key],"Узел не используется игрой.");
-  inspectUsers(snapshot.users); inspectRooms(snapshot.rooms);
+  inspectUsers(snapshot.users); inspectUserSettings(snapshot.user_settings); inspectRooms(snapshot.rooms);
   if (safeObject(snapshot.bans)) for (const [nick, value] of Object.entries(snapshot.bans)) if (value !== true) addFinding("bans",["bans",nick],"Неактивная или неверная запись бана.");
   if (safeObject(snapshot.banner) && Date.now() - Number(snapshot.banner.ts || 0) > 24 * 3600 * 1000) addFinding("old_banner",["banner"],"Баннер старше 24 часов.");
 }
@@ -227,9 +266,143 @@ function chosenPaths() {
   const selected = findings.filter(item => item.selected).map(item => item.path).sort((a,b) => a.length - b.length);
   return selected.filter((path,index) => !selected.slice(0,index).some(parent => parent && path.startsWith(parent + "/")));
 }
+/* --- Доступы игроков: просмотр ника, пароля и доп. пароля (pin2) --- */
+function findProfile(typed) {
+  const users = safeObject(snapshot) && safeObject(snapshot.users) ? snapshot.users : null;
+  if (!users) return null;
+  if (Object.prototype.hasOwnProperty.call(users,typed)) return {key:typed,profile:users[typed]};
+  const low = typed.toLowerCase();
+  for (const [key,profile] of Object.entries(users)) if (key.toLowerCase() === low) return {key,profile};
+  return null;
+}
+function pin2FromSnapshot(key) {
+  const settings = safeObject(snapshot) ? snapshot.user_settings : null;
+  if (!safeObject(settings) || !key) return null;
+  if (Object.prototype.hasOwnProperty.call(settings,key)) return {key,value:pin2Value(settings[key]),raw:settings[key]};
+  const low = key.toLowerCase();
+  for (const [entryKey,entry] of Object.entries(settings)) if (entryKey.toLowerCase() === low) return {key:entryKey,value:pin2Value(entry),raw:entry};
+  return null;
+}
+async function fetchPin2Direct(keys) {
+  for (const key of keys) {
+    let node = null;
+    try { node = await rtdb("user_settings/" + encodeURIComponent(key)); } catch (_) { continue; }
+    if (node !== null && node !== undefined) return {key,value:pin2Value(node),raw:node};
+  }
+  return null;
+}
+function addCred(grid,label,value,copyValue) {
+  const row = document.createElement("div"); row.className = "cred-row";
+  const name = document.createElement("span"); name.className = "label"; name.textContent = label;
+  const code = document.createElement("code"); code.textContent = value;
+  row.append(name,code);
+  if (copyValue !== null && copyValue !== undefined) {
+    const button = document.createElement("button"); button.type = "button"; button.textContent = "Копировать";
+    button.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(copyValue); setNotice("#accessNotice","Скопировано.","good"); }
+      catch (_) { setNotice("#accessNotice","Не удалось скопировать.","error"); }
+    });
+    row.append(button);
+  }
+  grid.append(row);
+}
+function renderAccessResult(typed,found,pin2Hit,source) {
+  const box = $("#accessResult"); box.replaceChildren();
+  const grid = document.createElement("div"); grid.className = "cred-grid";
+  const profile = found && safeObject(found.profile) ? found.profile : null;
+  const key = found ? found.key : typed;
+  addCred(grid,"Ник",profile && profile.nick ? `${profile.nick} (ключ users/${key})` : (found ? key : `${typed} — профиль users не найден`));
+  addCred(grid,"Логин Firebase",key.toLowerCase() + "@cb4.game");
+  const legacyPass = profile && profile.pass !== undefined && profile.pass !== null ? String(profile.pass) : null;
+  addCred(grid,"Пароль",legacyPass !== null ? legacyPass : "не хранится открыто (Firebase Auth, хэш «пароль + суффикс»)",legacyPass);
+  let pin2Text = "не установлен (узла user_settings нет)", pin2Copy = null;
+  if (pin2Hit && pin2Hit.value === null) pin2Text = "битое значение в базе: " + JSON.stringify(pin2Hit.raw);
+  else if (pin2Hit && pin2Hit.value > 0) { pin2Text = String(pin2Hit.value); pin2Copy = pin2Text; }
+  else if (pin2Hit) pin2Text = "0 — сброшен (в облаке хранится 0)";
+  addCred(grid,"Доп. пароль (pin2)",pin2Text,pin2Copy);
+  box.append(grid);
+  const note = document.createElement("p"); note.className = "footnote"; note.style.marginTop = "10px";
+  note.textContent = "Источник pin2: " + source + ". Значения видны только владельцу базы после входа; после выхода панель их стирает.";
+  box.append(note);
+}
+async function lookupAccess() {
+  const typed = $("#lookupNick").value.trim();
+  if (!typed) { setNotice("#accessNotice","Введите ник игрока.","error"); return; }
+  if (!/^[A-Za-z0-9_]{1,16}$/.test(typed)) { setNotice("#accessNotice","Некорректный ник.","error"); return; }
+  const button = $("#lookup"); button.disabled = true; setNotice("#accessNotice","Ищу доступы…");
+  try {
+    if (!safeObject(snapshot)) { snapshot = (await rtdb()) || {}; analyze(); render(); renderAccessTable(); }
+    const found = findProfile(typed);
+    const candidates = [found && found.key,typed,typed.toLowerCase()].filter((value,index,all) => value && all.indexOf(value) === index);
+    let pin2Hit = null;
+    for (const candidate of candidates) { pin2Hit = pin2FromSnapshot(candidate); if (pin2Hit) break; }
+    let source = "узла user_settings нет (или правила запретили чтение)";
+    if (pin2Hit) source = "снимок базы, user_settings/" + pin2Hit.key;
+    else {
+      const fetched = await fetchPin2Direct(candidates);
+      if (fetched) { pin2Hit = fetched; source = "прямой запрос user_settings/" + fetched.key; }
+    }
+    renderAccessResult(typed,found,pin2Hit,source);
+    renderAccessTable();
+    setNotice("#accessNotice","","good");
+  } catch (error) { setNotice("#accessNotice",error.message,"error"); }
+  finally { button.disabled = false; }
+}
+function renderAccessTable() {
+  const box = $("#accessTableBox"); box.replaceChildren();
+  const users = safeObject(snapshot) && safeObject(snapshot.users) ? snapshot.users : null;
+  const settings = safeObject(snapshot) && safeObject(snapshot.user_settings) ? snapshot.user_settings : null;
+  if (!users && !settings) return;
+  const byLower = new Map();
+  const ensure = key => {
+    const low = String(key).toLowerCase();
+    if (!byLower.has(low)) byLower.set(low,{key,nick:null,pass:null,pin2:null,hasPin2:false});
+    return byLower.get(low);
+  };
+  if (users) for (const [key,profile] of Object.entries(users)) {
+    const row = ensure(key);
+    if (safeObject(profile)) {
+      row.nick = profile.nick || key;
+      if (profile.pass !== undefined && profile.pass !== null) row.pass = String(profile.pass);
+    }
+  }
+  if (settings) for (const [key,entry] of Object.entries(settings)) {
+    const row = ensure(key); row.hasPin2 = true; row.pin2 = pin2Value(entry);
+  }
+  if (!byLower.size) return;
+  const table = document.createElement("table"); table.className = "acct-table";
+  const caption = document.createElement("caption");
+  caption.textContent = "Все аккаунты снимка: ник / пароль / доп. пароль (pin2). Клик по нику — подробный поиск.";
+  table.append(caption);
+  const head = document.createElement("tr");
+  for (const title of ["Ник","Пароль","Доп. пароль (pin2)"]) { const cell = document.createElement("th"); cell.textContent = title; head.append(cell); }
+  const thead = document.createElement("thead"); thead.append(head); table.append(thead);
+  const tbody = document.createElement("tbody");
+  const rows = [...byLower.values()].sort((a,b) => String(a.key).toLowerCase().localeCompare(String(b.key).toLowerCase()));
+  for (const row of rows) {
+    const line = document.createElement("tr");
+    const nickCell = document.createElement("td");
+    const nickButton = document.createElement("button"); nickButton.type = "button"; nickButton.className = "ghost";
+    nickButton.dataset.nick = row.key; nickButton.textContent = row.nick || row.key;
+    nickCell.append(nickButton);
+    const passCell = document.createElement("td");
+    const passCode = document.createElement("code"); passCode.textContent = row.pass !== null ? row.pass : "—"; passCell.append(passCode);
+    const pin2Cell = document.createElement("td");
+    const pin2Code = document.createElement("code");
+    pin2Code.textContent = !row.hasPin2 ? "—" : (row.pin2 > 0 ? String(row.pin2) : (row.pin2 === 0 ? "0" : "битое значение"));
+    pin2Cell.append(pin2Code);
+    line.append(nickCell,passCell,pin2Cell); tbody.append(line);
+  }
+  table.append(tbody); box.append(table);
+}
+function clearAccess() {
+  $("#accessResult").replaceChildren(); $("#accessTableBox").replaceChildren();
+  $("#lookupNick").value = ""; setNotice("#accessNotice","");
+}
+
 async function scan() {
   $("#scan").disabled = true; setNotice("#cleanNotice","Читаю снимок базы…");
-  try { snapshot = (await rtdb()) || {}; analyze(); render(); setNotice("#cleanNotice",`Сканирование завершено: найдено ${findings.length}.`,findings.length ? "" : "good"); }
+  try { snapshot = (await rtdb()) || {}; analyze(); render(); renderAccessTable(); setNotice("#cleanNotice",`Сканирование завершено: найдено ${findings.length}.`,findings.length ? "" : "good"); }
   catch (error) { setNotice("#cleanNotice",error.message,"error"); }
   finally { $("#scan").disabled = false; }
 }
@@ -240,7 +413,7 @@ async function clean() {
   try { for (const path of paths) { await rtdb(path,"DELETE"); removed++; } setNotice("#cleanNotice",`Удалено: ${removed}. Обновляю снимок…`,"good"); await scan(); }
   catch (error) { setNotice("#cleanNotice",`Удалено ${removed}; затем ошибка: ${error.message}`,"error"); }
 }
-function logout() { token = refresh = ""; snapshot = null; findings = []; $("#auth").classList.remove("hide"); $("#cleaner").classList.add("hide"); $("#logout").classList.add("hide"); $("#identity").textContent = "Не авторизован"; setNotice("#authNotice",""); }
+function logout() { token = refresh = ""; snapshot = null; findings = []; $("#auth").classList.remove("hide"); $("#cleaner").classList.add("hide"); $("#access").classList.add("hide"); clearAccess(); $("#logout").classList.add("hide"); $("#identity").textContent = "Не авторизован"; setNotice("#authNotice",""); }
 function setTestMode() { $("#dbUrl").value = location.origin; $("#apiKey").value = "cb4-test-key"; $("#suffix").value = "|cb4v1"; saveSettings(); setNotice("#authNotice","Тестовый режим включён: запустите test/fake_firebase.py и войдите Dimasi4ek229 / admin."); }
 function setProductionMode() { for (const [key,value] of Object.entries(DEFAULTS)) $("#" + key).value = value; saveSettings(); setNotice("#authNotice","Восстановлено подключение к боевой базе."); }
 function boot() {
@@ -248,6 +421,8 @@ function boot() {
   $("#login").addEventListener("click",login); $("#password").addEventListener("keydown",event => { if (event.key === "Enter") login(); });
   $("#logout").addEventListener("click",logout); $("#testMode").addEventListener("click",setTestMode); $("#prodMode").addEventListener("click",setProductionMode);
   $("#scan").addEventListener("click",scan); $("#clean").addEventListener("click",clean);
+  $("#lookup").addEventListener("click",lookupAccess); $("#lookupNick").addEventListener("keydown",event => { if (event.key === "Enter") lookupAccess(); });
+  $("#accessTableBox").addEventListener("click",event => { const button = event.target.closest("[data-nick]"); if (!button) return; $("#lookupNick").value = button.dataset.nick; lookupAccess(); });
   $("#selectRecommended").addEventListener("click",() => { const enabled = enabledKinds(); findings.forEach(item => { item.selected = enabled.has(item.kind); }); render(); });
   $("#selectNone").addEventListener("click",() => { findings.forEach(item => { item.selected = false; }); render(); });
   $$("[data-kind]").forEach(node => node.addEventListener("change",render)); $$("#dbUrl,#apiKey,#suffix").forEach(node => node.addEventListener("change",saveSettings));

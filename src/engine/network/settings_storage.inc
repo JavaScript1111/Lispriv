@@ -336,7 +336,7 @@ static void settings_read(void) {
     snprintf(st.pin2_nick, sizeof(st.pin2_nick), "%s", pin2_nick);
     st.pdc = pdc > 0 ? pdc : 0;
     st.pdv = pdc > 0 && pdv > 0 ? pdv : 0;
-    st.ground = ground >= 0 && ground <= 6 ? ground : 0;
+    st.ground = ground >= 0 && ground <= 8 ? ground : 0; /* BOSS_LEVELS_COUNT */
     st.extra_line_n = extra_line_n;
     memcpy(st.extra_lines, extra_lines, sizeof(st.extra_lines));
     st.pin2_file_version = vault_ver;
@@ -576,7 +576,8 @@ static int local_ground_read(void) {
             ground = 0;
         fclose(f);
     }
-    return ground >= 0 && ground <= 6 ? ground : 0;
+    /* Grounds ladder size (BOSS_LEVELS_COUNT in the game TU). */
+    return ground >= 0 && ground <= 8 ? ground : 0;
 }
 
 static void local_ground_write(int ground) {
@@ -598,7 +599,7 @@ double net_load_ground_won(void) {
 }
 
 void net_save_ground_won(double won) {
-    int value = won >= 0 && won <= 6 ? (int)won : 0;
+    int value = won >= 0 && won <= 8 ? (int)won : 0; /* BOSS_LEVELS_COUNT */
     if (net_local_profile_active() == 1) {
         local_ground_write(value);
         return;

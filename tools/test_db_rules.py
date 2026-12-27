@@ -10,7 +10,8 @@ import fake_firebase
 ROOT = Path(__file__).resolve().parents[1]
 RULES = ROOT / "firebase.rules.json"
 OWNER = "dimasi4ek229@cb4.game"
-QWERTY = "qwertyuiopaj1234@cb4.game"
+QWERTY = "qwertyuiopajcb@cb4.game"
+OLD_QWERTY = "qwertyuiopaj1234@cb4.game"
 SANCH = "sanch@cb4.game"
 
 
@@ -51,6 +52,8 @@ def main() -> int:
         return fail("the owner must retain ordered access to available events, with retired event 5 rejected")
     if QWERTY not in event_write:
         return fail("qwerty must be able to launch every validated event")
+    if OLD_QWERTY in event_write or OLD_QWERTY in raw:
+        return fail("the retired qwertyuiopaj1234 operator must not keep event rights")
     for node in ("banner", "reports"):
         if OWNER not in json.dumps(rules[node]):
             return fail(f"{node} lost its owner maintenance access")
@@ -140,7 +143,7 @@ def main() -> int:
             return fail("only qwerty must retain the narrow event path")
         if fake.can_write(["bans", "Spammer"], QWERTY) or fake.can_write(["users", player, "cups"], QWERTY):
             return fail("qwerty retains database administration outside events")
-        if not fake.can_write(["users", "qwertyuiopaj1234", "cups"], QWERTY):
+        if not fake.can_write(["users", "qwertyuiopajcb", "cups"], QWERTY):
             return fail("qwerty lost normal own-profile access")
         if not fake.can_write(["event"], OWNER) or not fake.can_write(["bans", "Spammer"], OWNER):
             return fail("owner lost database administration access")
@@ -148,7 +151,7 @@ def main() -> int:
             return fail("owner cannot maintain player gifts")
         if fake.can_write(["bans", "dimasi4ek229"], OWNER):
             return fail("owner must remain protected from self-ban")
-        if not fake.can_write(["bans", "qwertyuiopaj1234"], OWNER):
+        if not fake.can_write(["bans", "qwertyuiopajcb"], OWNER):
             return fail("qwerty is still incorrectly protected as an admin")
         kept = {"cups": 99, "w": fake.SECRET, "gifts": {"poop": 2}}
         lost = {"cups": 99, "w": "x", "gifts": {"poop": 2}}
