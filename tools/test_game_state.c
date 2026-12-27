@@ -943,6 +943,7 @@ void tex_alpha(float x, float y, const char *name, float angle, float scale, dou
 }
 
 static int gift_tex_draws;
+static int turret_tex_draws;
 static const char *last_gift_tex;
 static double last_tex_scale;
 static double last_tex_x, last_tex_y;
@@ -958,6 +959,9 @@ void tex(float x, float y, const char *name, float angle, float scale) {
     if (name && strncmp(name, "gift_", 5) == 0) {
         gift_tex_draws++;
         last_gift_tex = name;
+    }
+    if (name && (strcmp(name, DESPENSER_TEX) == 0 || strcmp(name, EBUC_ELF_DESPENSER_TEX) == 0)) {
+        turret_tex_draws++;
     }
     if (name && SNOWFLAKE_TEX && strcmp(name, SNOWFLAKE_TEX) == 0) {
         snowflake_draws++;
@@ -12139,6 +12143,41 @@ int main(void) {
             assert(fabs(cups - 50) < 1e-9);
             cups = saved_cups;
             cups_awarded = saved_awarded;
+        }
+        /* Boss body must use a sprite/square shadow, never a giant circle. */
+        {
+            double saved_shield = boss_shield_t;
+            double saved_parry = egrab_parry_t;
+            boss_shield_t = 0;
+            egrab_parry_t = 0;
+            fx_big_circle_count = 0;
+            boss_draw_body();
+            assert(fx_big_circle_count == 0);
+            boss_shield_t = saved_shield;
+            egrab_parry_t = saved_parry;
+        }
+        /* Boss stage must render ebuC turrets and hit bosses with ball preview. */
+        {
+            double saved_cls = player_class;
+            double saved_ex = enemy->x, saved_ey = enemy->y;
+            double saved_px = player->x, saved_py = player->y;
+            player_class = CLASS_EBUC;
+            player->x = 300;
+            player->y = 300;
+            place_turret();
+            assert(turret_count_alive() == 1);
+            turret_tex_draws = 0;
+            draw_boss_stage();
+            assert(turret_tex_draws >= 1);
+            enemy->x = 400;
+            enemy->y = 400;
+            assert(ball_seg_hits_target(350, 400, 450, 400, BALL_RADIUS, 1) == 1);
+            destroy_turret(last_turret_slot);
+            player_class = saved_cls;
+            enemy->x = saved_ex;
+            enemy->y = saved_ey;
+            player->x = saved_px;
+            player->y = saved_py;
         }
         /* Azum (10 HP) must not get a red low-HP screen at full or 60% HP. */
         {

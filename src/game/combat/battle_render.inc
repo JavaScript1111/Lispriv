@@ -845,6 +845,8 @@ static void draw_result(const char *title) {
         }
     } else if (admin_cups_allowed() == 0) {
         ctext_scaled(finished == 2 ? tr_cups_admin() : tr_cups_cheated(), y + 126, 0xFFFFFF, 0.9);
+    } else if (game_state == ST_BOSS && boss_level == 1 && finished == 2) {
+        ctext_scaled(language == 1 ? "Босс: кубки не снимаются" : "Boss: no Cups lost", y + 126, 0xFFFFFF, 0.9);
     } else if (finished == 2) {
         ctext_scaled(tr_cups_lose(reward), y + 126, 0xFFFFFF, 0.9);
     } else {

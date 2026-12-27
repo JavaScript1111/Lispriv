@@ -55,7 +55,6 @@ static void boss_draw_body(void) {
         return;
     }
     death_collapse_pose(FLOOK_BOT, &bx, &by, &bang);
-    circle(bx - shadow_off, by + shadow_off, half_px, ui_alpha_color(0x00000000u, (0x30 / 255.0) * alpha));
     const char *name = boss_idle_tex;
     if (boss_shoot_t > 0 || death_strike_pose(FLOOK_BOT, 0) == 1) {
         name = boss_punch_tex;
@@ -65,6 +64,8 @@ static void boss_draw_body(void) {
         name = ASTRA_XASTRA_BLOCK_PUNCH_TEX;
     }
     if (tex_ready(name) == 1) {
+        draw_shadow_blur_tex(bx - shadow_off, by + shadow_off, half_px, sc, name, sprite_a(bang),
+                             shadow_alpha * 2.5 * clamp(alpha, 0, 1), half_px * 0.07);
         if (alpha >= 1) {
             tex(bx - half_px, by - half_px, name, sprite_a(bang), sc);
             tex_tint(bx - half_px, by - half_px, name, sprite_a(bang), sc, (uint32_t)(int)enemy_pale_tint());
@@ -76,6 +77,8 @@ static void boss_draw_body(void) {
             tex_alpha(bx - half_px, by - half_px, name, sprite_a(bang), sc, alpha);
         }
     } else {
+        rect(bx - half_px - shadow_off, by - half_px + shadow_off, half_px * 2, half_px * 2,
+             ui_alpha_color(0x00000000u, (0x30 / 255.0) * alpha));
         rect(bx - half_px, by - half_px, half_px * 2, half_px * 2, ui_alpha_color(fighter_fallback_rgb, alpha));
         draw_solid_cube_sunlight(bx, by, half_px);
     }

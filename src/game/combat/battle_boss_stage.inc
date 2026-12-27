@@ -118,7 +118,16 @@ static void draw_boss_stage(void) {
     draw_arena_background();
     draw_dust();
     draw_player_shadow_layer();
+    draw_turret_shadows();
+    draw_christmas_snowballs();
     draw_player_hitbox_layer();
+    draw_ability_hitboxes();
+    draw_gift();
+    draw_boom();
+    draw_universe();
+    draw_station();
+    draw_ball();
+    draw_codecracker_fx_local();
     tick_fighter_blends();
     draw_player_body_layer();
     draw_status_aura(player->x, player->y, player->size, freeze_rgb, freeze_rim, pfreeze_a * death_killer_fade_of(FLOOK_ME));
