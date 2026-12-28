@@ -306,6 +306,8 @@ double net_load_pin2(void);
 int net_save_pin2(int hash);
 double net_load_hitboxes(void);
 void net_save_settings(double language, double hitboxes);
+double net_load_ultra_graphics(void);
+void net_save_ultra_graphics(double enabled);
 double net_load_ground_won(void);
 void net_save_ground_won(double won);
 double net_load_music_volume(void);

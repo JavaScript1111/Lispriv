@@ -44,6 +44,13 @@ static const char *tr_theme_label(void) {
 }
 
 
+static const char *tr_ultra_graphics_toggle(void) {
+    if (language == 1) {
+        return ultra_graphics == 1 ? "Ультра графика: ВКЛ" : "Ультра графика: ВЫКЛ";
+    }
+    return ultra_graphics == 1 ? "Ultra Graphics: ON" : "Ultra Graphics: OFF";
+}
+
 static const char *tr_graphics_mode_name(double mode) {
     if (mode == 1) {
         return "MSAA";

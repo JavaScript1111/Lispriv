@@ -31,6 +31,9 @@ static const char *arena_ground_tex(void) {
             return SNOW_TEX;
         }
     }
+    if (ultra_graphics == 1 && tex_ready(GRASS_ULTRA) == 1) {
+        return GRASS_ULTRA;
+    }
     return GRASS;
 }
 
@@ -61,14 +64,25 @@ static void draw_arena_background(void) {
     if (tex_ready(ground) == 0) {
         return;
     }
+    int is_ice = strcmp(ground, ICE_TEX) == 0;
+    int is_snow = strcmp(ground, SNOW_TEX) == 0;
     double y = first_y;
     while (y < last_y) {
         double x = first_x;
         while (x < last_x) {
-            tex(x, y, ground, 0, 1);
+            if (ultra_graphics == 1 && is_ice) {
+                /* Ultra graphics: directional sunlight on every ice tile. */
+                tex_sunlight_strength(x, y, ground, 0, 1, 0.85f);
+            } else {
+                tex(x, y, ground, 0, 1);
+            }
             x = x + arena_tile_size;
         }
         y = y + arena_tile_size;
+    }
+    if (ultra_graphics == 1 && !is_ice) {
+        /* Ultra graphics: directional sunlight across the entire grass/snow ground. */
+        roundrect_sunlight(battle_camera_x, battle_camera_y, screen_w, screen_h, 0, is_snow ? 0.55f : 0.72f);
     }
 }
 

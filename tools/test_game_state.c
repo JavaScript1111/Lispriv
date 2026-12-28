@@ -1136,6 +1136,9 @@ void net_promo_2027_mark_used(void) { stub_promo2027_used = 1; }
 void net_leaderboard_fetch(const char *url) { (void)url; }
 double net_load_language(void) { return 0; }
 double net_load_hitboxes(void) { return 0; }
+static double stub_saved_ultra = 0;
+double net_load_ultra_graphics(void) { return stub_saved_ultra; }
+void net_save_ultra_graphics(double enabled) { stub_saved_ultra = enabled ? 1 : 0; }
 void net_save_settings(double language, double hitboxes) {
     (void)language;
     (void)hitboxes;

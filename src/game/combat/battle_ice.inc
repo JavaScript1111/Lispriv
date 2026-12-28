@@ -497,6 +497,32 @@ static void draw_ice(void) {
         }
         (void)core;
         (void)inset;
+        if (ultra_graphics == 1 && winter_theme_on() == 1) {
+            /* Frosted-glass blur behind ice blocks in snowy Ultra Graphics mode. */
+            double r = b->r;
+            double x0 = b->x - r, y0 = b->y - r, d = r * 2;
+            unsigned blur_outer = (unsigned)(int)(0.16 * b->a * 255.0 + 0.5);
+            unsigned blur_mid = (unsigned)(int)(0.24 * b->a * 255.0 + 0.5);
+            unsigned frost = (unsigned)(int)(0.34 * b->a * 255.0 + 0.5);
+            unsigned sheen = (unsigned)(int)(0.26 * b->a * 255.0 + 0.5);
+            if (blur_outer > 0) {
+                roundrect(x0 - 6, y0 - 6, d + 12, d + 12, 14, (blur_outer << 24) | 0xDDEEFFu);
+            }
+            if (blur_mid > 0) {
+                roundrect(x0 - 3, y0 - 3, d + 6, d + 6, 12, (blur_mid << 24) | 0xC8E4F8u);
+            }
+            if (frost > 0) {
+                roundrect(x0, y0, d, d, 10, (frost << 24) | 0xEAF6FFu);
+            }
+            roundrect(x0, y0, d, d, 10, (a << 24) | 0x9BD8F7u);
+            /* Soft blurred internal snow/ice band for translucent depth. */
+            if (sheen > 0) {
+                roundrect(x0 + 4, y0 + 4, d - 8, d * 0.42, 7, (sheen << 24) | 0xFFFFFFu);
+            }
+            roundrect_sunlight(x0, y0, d, d, 10, 0.95 * b->a);
+            roundrect_outline(x0, y0, d, d, 10, 3, (edge << 24) | 0xE8F6FFu);
+            continue;
+        }
         roundrect(b->x - b->r, b->y - b->r, b->r * 2, b->r * 2, 10, (a << 24) | 0x9BD8F7u);
         roundrect_sunlight(b->x - b->r, b->y - b->r, b->r * 2, b->r * 2, 10, 0.95 * b->a);
         roundrect_outline(b->x - b->r, b->y - b->r, b->r * 2, b->r * 2, 10, 3, (edge << 24) | 0xE8F6FFu);

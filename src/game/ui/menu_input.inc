@@ -651,6 +651,11 @@ static void settings_activate(double kind) {
         recording_open_picker();
         return;
     }
+    if (row == 6) {
+        ultra_graphics = 1 - ultra_graphics;
+        net_save_ultra_graphics(ultra_graphics);
+        return;
+    }
 }
 
 static void touch_settings(double x, double y, double action, double id) {

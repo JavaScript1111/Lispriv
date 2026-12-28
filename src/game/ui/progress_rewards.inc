@@ -370,6 +370,7 @@ static void progress_reset_on_signout(void) {
 static void settings_from_storage(void) {
     language = net_load_language();
     show_hitboxes = net_load_hitboxes();
+    ultra_graphics = net_load_ultra_graphics() ? 1 : 0;
     music_volume = clamp(net_load_music_volume(), 0, 100);
     winter_theme = net_load_winter_theme();
     new_theme = net_load_new_theme();
