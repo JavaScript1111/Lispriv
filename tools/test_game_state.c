@@ -7431,7 +7431,7 @@ static void test_two_super_kits(void) {
     reset_battle();
     assert(class_has_super(CLASS_IZUM) == 1 && strcmp(super_label_for(CLASS_IZUM, 2), "Reroll") == 0);
     assert(IZUM_BORROW_COUNT == 9 && fabs(izum_ability_cd_time - super_cd_time) < 1e-9 &&
-           fabs(izum_reroll_cd_time - 5) < 1e-9);
+           fabs(izum_reroll_cd_time - 2.5) < 1e-9);
     assert(strcmp(tr_class_izum_desc(), "IDK") == 0);
 
     izum_first_ability = IZUM_BORROW_DASH;
@@ -7502,7 +7502,7 @@ static void test_two_super_kits(void) {
     izum_reroll_cd = 0;
     double before_reroll = izum_first_ability;
     fire_super2();
-    assert(fabs(izum_reroll_cd - 5) < 1e-9 && izum_first_ability >= 0 && izum_first_ability < IZUM_BORROW_COUNT &&
+    assert(fabs(izum_reroll_cd - 2.5) < 1e-9 && izum_first_ability >= 0 && izum_first_ability < IZUM_BORROW_COUNT &&
            izum_first_ability != before_reroll && strcmp(stub_last_snd, "reroll.wav") == 0);
 
     player_class = CLASS_AZUM;

@@ -155,7 +155,7 @@ izum_cost = 999;
 /* Borrowed first-pad actions use the normal three-second super cadence.
  * Izum's Random/Reroll action itself has the requested five-second cooldown. */
 izum_ability_cd_time = 3.0;
-izum_reroll_cd_time = 5.0;
+izum_reroll_cd_time = 2.5;
 /* Keep every lobby track 35% below the player-selected music level. */
 lobby_music_gain = 0.65;
 santa_candy_cost = 125;

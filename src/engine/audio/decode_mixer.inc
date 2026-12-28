@@ -8,8 +8,8 @@
 /* Core music, ambient beds and the expanded set of distinct ability effects
  * can coexist in one session. Sixteen slots made lazy-loaded duel music fail
  * after startup had already filled the mixer with combat sounds. */
-#define SND_MAX_SOUNDS 32
-#define SND_VOICES 8
+#define SND_MAX_SOUNDS 48
+#define SND_VOICES 12
 #define SND_MAX_BYTES (64u << 20)
 
 typedef struct {
@@ -127,7 +127,7 @@ static int snd_open_by_name(const char *base, uint8_t **out, size_t *sz) {
 
     size_t n = strlen(base);
     int has_waw = n > 4 && strcmp(base + n - 4, ".waw") == 0;
-    static const char *const folders[] = { "sounds/tracks/", "sounds/sfx/", "sounds/" };
+    static const char *const folders[] = { "sounds/tracks/", "sounds/sfx/", "sounds/", "audio/tracks/", "audio/sfx/" };
     for (size_t f = 0; f < sizeof(folders) / sizeof(folders[0]); f++) {
         snprintf(path, sizeof(path), "%s%s", folders[f], base);
         if (snd_open_candidate(path, out, sz))

@@ -7,6 +7,7 @@
 static double battle_intro_t;
 static double eclipse_music_ok;
 static double eclipse_music_level;
+static double eclipse_music_retry_cd;
 
 static double battle_intro_active(void) { return battle_intro_t > 0; }
 
@@ -157,17 +158,20 @@ static void eclipse_silence_other_music(void) {
 
 static void update_eclipse_music(void) {
     double target = clamp(music_volume / 100.0, 0, 1);
+    eclipse_music_retry_cd = tick_down(eclipse_music_retry_cd);
     if (eclipse_should_play() == 1) {
         if (eclipse_music_ok != 1) {
+            if (eclipse_music_retry_cd > 0) {
+                return;
+            }
             eclipse_music_ok = snd_load(ECLIPSE_OF_TWO_MUSIC);
             if (eclipse_music_ok == 1) {
                 ds_log("eclipse: duel theme ready (%s)", ECLIPSE_OF_TWO_MUSIC);
             } else {
+                eclipse_music_retry_cd = 1.0;
                 ds_log("eclipse: no duel theme (%s)", ECLIPSE_OF_TWO_MUSIC);
+                return;
             }
-        }
-        if (eclipse_music_ok != 1) {
-            return;
         }
         eclipse_silence_other_music();
         if (snd_playing(ECLIPSE_OF_TWO_MUSIC) == 0) {
@@ -175,6 +179,7 @@ static void update_eclipse_music(void) {
             snd_volume(ECLIPSE_OF_TWO_MUSIC, 0);
             if (snd_loop(ECLIPSE_OF_TWO_MUSIC) == 0) {
                 eclipse_music_ok = 0;
+                eclipse_music_retry_cd = 1.0;
                 return;
             }
         }
