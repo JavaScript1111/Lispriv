@@ -19,3 +19,5 @@ static void draw_codecracker_fx_enemy(void);
 static double codecracker_match_look(void);
 static double codecracker_enemy_match_look(void);
 static void codecracker_look_reset(void);
+static void codecracker_reset_hits(void);
+static void codecracker_reset_local_hits(void);

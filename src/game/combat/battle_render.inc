@@ -131,6 +131,7 @@ static void finish_game(double result) {
     enemy_codecracker_t = 0;
     codecracker_touch_cd_left = 0;
     enemy_codecracker_touch_cd = 0;
+    codecracker_reset_hits();
     azum_revive_fx_t = 0;
     revive_prot = 0;
     enemy_revive_prot = 0;

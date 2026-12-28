@@ -255,6 +255,8 @@ static void fire_super(void) {
         }
         queued_super = 0;
         codecracker_super_t = codecracker_super_time;
+        codecracker_touch_cd_left = 0;
+        codecracker_reset_local_hits();
         ability_snd(current_skin() == SKIN_PUPPET ? "puppet_strings.wav" : OVERCLOCK_SOUND);
                 return;
     }

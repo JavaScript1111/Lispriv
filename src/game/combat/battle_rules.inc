@@ -255,6 +255,15 @@ static double player_max_hp_for(double cls) {
 static const double codecracker_lv1_damage_bonus = 0.10;
 static const double codecracker_lv2_cd_bonus = 0.25;
 static const double codecracker_lv3_absorb_bonus = 0.10;
+static const double codecracker_hit_decay_step = 0.15;
+static const double codecracker_hit_decay_min = 0.40;
+
+static double codecracker_bite_decay_mult(double hits) {
+    if (hits <= 0) {
+        return 1.0;
+    }
+    return fmax(codecracker_hit_decay_min, 1.0 - codecracker_hit_decay_step * hits);
+}
 
 static double codecracker_bite_damage(double lv) {
     double d = codecracker_touch_damage;
@@ -262,6 +271,10 @@ static double codecracker_bite_damage(double lv) {
         d = d * (1 + codecracker_lv1_damage_bonus);
     }
     return player_damage_bonus(d);
+}
+
+static double codecracker_bite_damage_hit(double lv, double hits) {
+    return codecracker_bite_damage(lv) * codecracker_bite_decay_mult(hits);
 }
 
 static double enemy_codecracker_bite_damage(void) { return enemy_codecracker_touch_damage; }

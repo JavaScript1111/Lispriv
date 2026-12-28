@@ -213,6 +213,7 @@ static void reset_battle(void) {
     blk_id = -1;
     codecracker_touch_cd_left = 0;
     codecracker_super_t = 0;
+    codecracker_reset_hits();
     super_cd = 0;
     arr_clear(codecracker_touch_cds);
     double cci = 0;

@@ -15,8 +15,12 @@
 static double battle_camera_x;
 static double battle_camera_y;
 
-static double battle_world_w(void) { return fmax((double)screen_w * BATTLE_WORLD_SCALE, BATTLE_WORLD_MIN_W); }
-static double battle_world_h(void) { return fmax((double)screen_h * BATTLE_WORLD_SCALE, BATTLE_WORLD_MIN_H); }
+static double battle_world_w(void) {
+    return game_state == ST_BOSS ? (double)screen_w : fmax((double)screen_w * BATTLE_WORLD_SCALE, BATTLE_WORLD_MIN_W);
+}
+static double battle_world_h(void) {
+    return game_state == ST_BOSS ? (double)screen_h : fmax((double)screen_h * BATTLE_WORLD_SCALE, BATTLE_WORLD_MIN_H);
+}
 
 static double battle_world_center_x(void) { return battle_world_w() * 0.5; }
 static double battle_world_center_y(void) { return battle_world_h() * 0.5; }

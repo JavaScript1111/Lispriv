@@ -8858,12 +8858,12 @@ int main(void) {
     codecracker_refresh();
     assert(class_visible(CLASS_CODECRACKER) == 1 && astra_ability_allowed() == 1);
     assert(player_max_hp_for(CLASS_CODECRACKER) == 16 * round_hp_mult() && codecracker_hp == 16);
-    assert(codecracker_speed_mult == 3.5 && codecracker_touch_damage == 2.4 && codecracker_touch_heal == 0.8);
+    assert(codecracker_speed_mult == 3.5 && fabs(codecracker_touch_damage - 2.16) < 1e-9 && codecracker_touch_heal == 0.8);
     assert(codecracker_super_time == 8 && codecracker_super_absorb == 0.65 && codecracker_touch_cd == 0.25);
     assert(codecracker_super_cd == 4);
     assert(enemy_codecracker_hp == 11 && enemy_codecracker_speed_mult == 2.85 &&
            enemy_codecracker_super_time == 6.5 && enemy_codecracker_super_cd == 4.25 &&
-           enemy_codecracker_touch_damage == 1.45 && enemy_codecracker_touch_heal == 0.50 &&
+           fabs(enemy_codecracker_touch_damage - 1.305) < 1e-9 && enemy_codecracker_touch_heal == 0.50 &&
            enemy_codecracker_touch_interval == 0.37);
     assert(class_has_super(CLASS_CODECRACKER) == 1 && codecracker_super_active() == 0);
     player_class = CLASS_CODECRACKER;
@@ -8915,6 +8915,11 @@ int main(void) {
         assert(fabs(codecracker_bite_damage(0) - codecracker_touch_damage * PLAYER_DAMAGE_BONUS) < 1e-9);
         assert(fabs(codecracker_bite_damage(1) - codecracker_touch_damage * 1.10 * PLAYER_DAMAGE_BONUS) < 1e-9);
         assert(fabs(codecracker_bite_damage(3) - codecracker_bite_damage(1)) < 1e-9);
+        /* Each Overclock hit decays damage down to the 40% minimum floor. */
+        assert(codecracker_bite_damage_hit(1, 0) > codecracker_bite_damage_hit(1, 1));
+        assert(codecracker_bite_damage_hit(1, 1) > codecracker_bite_damage_hit(1, 2));
+        assert(fabs(codecracker_bite_damage_hit(1, 4) - codecracker_bite_damage(1) * 0.40) < 1e-9);
+        assert(fabs(codecracker_bite_damage_hit(1, 10) - codecracker_bite_damage(1) * 0.40) < 1e-9);
         assert(codecracker_super_cd_for(0) == codecracker_super_cd);
         assert(codecracker_super_cd_for(1) == codecracker_super_cd);
         assert(codecracker_super_cd_for(2) == 3 && codecracker_super_cd_for(3) == 3);
@@ -12142,6 +12147,8 @@ int main(void) {
         assert(strcmp(boss_name_of(1), "Громила") == 0 && strcmp(boss_display_name, "Громила") == 0);
         /* CodeCracker Overclock must reach across separate_fighters()'s 24 px gap. */
         assert(codecracker_touch_reach(enemy_half()) > player_half() + enemy_half() + 24);
+        /* No camera in bosses: arena border matches the visible screen. */
+        assert(fabs(battle_world_w() - screen_w) < 1e-9 && fabs(battle_world_h() - screen_h) < 1e-9);
         /* Losing to Brute does not deduct cups. */
         {
             double saved_cups = cups;

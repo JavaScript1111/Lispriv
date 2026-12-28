@@ -97,6 +97,7 @@ static void izum_start_back_dash(void) {
 static void izum_start_overclock(void) {
     codecracker_super_t = codecracker_super_time;
     codecracker_touch_cd_left = 0;
+    codecracker_reset_local_hits();
     ability_snd(OVERCLOCK_SOUND);
     ds_log("izum borrowed overclock");
 }
