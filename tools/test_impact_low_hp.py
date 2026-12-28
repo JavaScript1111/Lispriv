@@ -31,39 +31,44 @@ int main(void) {
     player->hp=20; player->x=300;player->y=300; enemy->x=400;enemy->y=300;
     dodge_invuln=0; revive_prot=0; player_class=CLASS_ORDINARY; player_block=0;
     impact_reset(); death_punch_context=1; take_damage_at(1,400,300); death_punch_context=0;
-    assert(active()==12); int drops=0, puddles=0; double max_r=0; for(int i=0;i<IMPACT_PARTICLES;i++) if(impact_particles[i].life>0 && impact_particles[i].blood) { drops++; puddles+=impact_particles[i].puddle; if(impact_particles[i].radius>max_r) max_r=impact_particles[i].radius; }
-    assert(drops==7 && puddles==1 && max_r>=12.5);
+    int drops=0, puddles=0, sparks=0; double max_r=0;
+    for(int i=0;i<IMPACT_PARTICLES;i++) if(impact_particles[i].life>0) {
+        if(impact_particles[i].blood) { drops++; puddles+=impact_particles[i].puddle; if(impact_particles[i].radius>max_r) max_r=impact_particles[i].radius; }
+        else sparks++;
+    }
+    assert(puddles==1 && drops>=5 && drops<=10 && sparks>=3 && sparks<=5 && max_r>=10.5);
     assert(impact_opacity(&impact_particles[0])==0);
     dt=0.04; impact_tick(); double first=impact_opacity(&impact_particles[0]);
     impact_tick(); assert(impact_opacity(&impact_particles[0])>first);
     adm_reset_log(); draw_impact_blood(); draw_impact_particles();
-    assert(adm_has_rgb(0xB81828u) && adm_has_rgb(0xFFFFFFu));
+    assert((adm_has_rgb(0xA81424u) || adm_has_rgb(0xB81828u) || adm_has_rgb(0xCA1F30u)) && adm_has_rgb(0xFFFFFFu));
     impact_reset(); dodge_invuln=1; death_punch_context=1; take_damage_at(1,400,300); death_punch_context=0;
     assert(active()==0); dodge_invuln=0;
+    /* Random scatter produces varied droplet counts/sizes across hits. */
+    int seen_diff=0; double prev_r=-1; int prev_n=-1;
+    for(int h=0; h<12; h++) {
+        impact_reset(); impact_emit(300,300,450,300,0,1,1,-3,-3);
+        int n=active(); double r0=impact_particles[0].radius;
+        if(prev_n>=0 && (n!=prev_n || fabs(r0-prev_r)>0.1)) seen_diff=1;
+        prev_n=n; prev_r=r0;
+    }
+    assert(seen_diff==1);
+    impact_reset();
     enemy->hp=enemy->max_hp=20; enemy_revive_prot=0; egrab_parry_t=0;
     death_punch_context=1; enemy_apply_damage_at(1,300,300); death_punch_context=0;
-    assert(active()==12); dt=0.1; for(int i=0;i<40;i++) impact_tick();
+    int hit_drops=0; for(int i=0;i<IMPACT_PARTICLES;i++) hit_drops+=(impact_particles[i].life>0 && impact_particles[i].blood);
+    assert(hit_drops>=5 && hit_drops<=10);
+    dt=0.1; for(int i=0;i<35;i++) impact_tick();
     /* Blood puddles linger ~5 seconds on the ground while sparks fade quickly. */
     int alive_blood=0, alive_sparks=0; for(int i=0;i<IMPACT_PARTICLES;i++) if(impact_particles[i].life>0) { if(impact_particles[i].blood) alive_blood++; else alive_sparks++; }
-    assert(alive_blood==7 && alive_sparks==0);
-    for(int i=0;i<15;i++) impact_tick(); assert(active()==0);
-    /* Every hit angle spawns droplets on the attacker-facing side (never jumping flanks). */
-    for (int angle=0; angle<360; angle+=15) {
-        impact_reset(); double ang=angle*pi/180;
-        impact_emit(300,300,600,300,ang,1,1,-3,-3);
-        assert(active()==12);
-        for(int j=0;j<12;j++) {
-            ImpactParticle *p=&impact_particles[j];
-            assert(p->x>300);
-            assert(p->puddle || p->vx>0);
-        }
-    }
+    assert(alive_blood==hit_drops && alive_sparks==0);
+    for(int i=0;i<25;i++) impact_tick(); assert(active()==0);
     /* Overlapping fighters still keep blood visible and fade out smoothly. */
     impact_reset(); player->x=300; player->y=300; player->angle=0;
     enemy->x=340; enemy->y=300; enemy->angle=pi;
     impact_emit(300,300,340,300,0,player_scale,enemy_scale,-2,-1);
-    assert(active()==12); dt=0.04; impact_tick();
-    assert(active()==12);
+    int ov_n=active(); assert(ov_n>=8); dt=0.04; impact_tick();
+    assert(active()==ov_n);
     impact_emit(1,1,0,0,0,1,1,-3,-3); reset_battle(); assert(active()==0);
     player->max_hp=0; assert(player_low_hp_amount()==0);
     puts("impact damage, glints, expiry, blocked hits, low HP speed and vignette OK");

@@ -1,15 +1,30 @@
-/* Cosmetic-only impacts: fixed pool, deterministic directions, no gameplay RNG. */
-#define IMPACT_PARTICLES 160
+/* Cosmetic-only impacts: fixed pool with isolated visual RNG (never touches gameplay rand()). */
+#define IMPACT_PARTICLES 220
 typedef struct {
     double x, y, angle, half;
 } ImpactBox;
 typedef struct {
-    double x, y, vx, vy, age, life, radius;
+    double x, y, vx, vy, age, life, radius, aspect_x, aspect_y, stop_at, drag;
+    unsigned rgb_core, rgb_outer;
     ImpactBox target, source;
     int blood, puddle, source_kind, target_kind, stopped;
 } ImpactParticle;
 static ImpactParticle impact_particles[IMPACT_PARTICLES];
 static unsigned impact_next, impact_serial;
+static uint32_t impact_rng = 0x5EED1234u;
+
+static double impact_rand01(void) {
+    uint32_t x = impact_rng;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    impact_rng = x ? x : 0x5EED1234u;
+    return (double)(impact_rng & 0xFFFFFFu) / (double)0x1000000u;
+}
+
+static double impact_rand_range(double lo, double hi) {
+    return lo + (hi - lo) * impact_rand01();
+}
 
 static void impact_reset(void) {
     memset(impact_particles, 0, sizeof(impact_particles));
@@ -59,8 +74,9 @@ static double impact_box_entry(const ImpactBox *b, double x0, double y0, double 
     }
     return hi >= 0 && lo <= 1 ? lo : 2;
 }
-/* Spawn one large ground blood puddle plus several smaller splatter drops
- * that fade in smoothly and linger for ~5 seconds, along with brief sparks. */
+/* Spawn one large organic ground blood puddle plus a random scatter of
+ * smaller splatter drops (varied count, size, spread, shape, shade and life
+ * around ~5 seconds), along with brief hit sparks above fighters. */
 static void impact_emit(double x, double y, double sx, double sy, double angle,
                         double scale, double source_scale, int source_kind, int target_kind) {
     ImpactBox target = impact_box(x, y, angle, scale);
@@ -74,62 +90,93 @@ static void impact_emit(double x, double y, double sx, double sy, double angle,
     double front_x = c * dx + s * dy, front_y = -s * dx + c * dy;
     double edge = target.half / fmax(fabs(front_x), fabs(front_y));
     double tan_x = -dy, tan_y = dx;
-    unsigned serial = impact_serial++;
-    for (int i = 0; i < 12; ++i) {
+    (void)impact_serial++;
+
+    /* 1 main large blood puddle with random size, slight offset and oval shape. */
+    {
         ImpactParticle *p = &impact_particles[impact_next++ % IMPACT_PARTICLES];
-        if (i == 0) {
-            /* Main large ground blood puddle, fading in smoothly at the hit spot. */
-            double off = edge * 0.45 + 4.0;
-            p->x = x + dx * off;
-            p->y = y + dy * off;
-            p->vx = 0;
-            p->vy = 0;
-            p->age = 0;
-            p->life = 5.0;
-            p->radius = 12.5 + (double)(serial % 4u) * 1.0;
-            p->blood = 1;
-            p->puddle = 1;
-            p->stopped = 1;
-        } else if (i <= 6) {
-            /* Companion smaller blood drops scattered gently around the puddle. */
-            double slot = (double)(i - 1) / 5.0 - 0.5;
-            double ang = slot * 1.55 + ((double)((serial * 31u + i * 17u) % 100u) / 100.0 - 0.5) * 0.35;
-            double ca = cos(ang), sa = sin(ang);
-            double out_x = dx * ca - dy * sa;
-            double out_y = dx * sa + dy * ca;
-            double radius = 3.6 + (double)((i + serial) % 3u) * 1.45;
-            double start_off = edge * 0.72 + radius * 0.6;
-            double spread = slot * target.half * 0.50;
-            double speed = 58.0 + (double)((i * 23u + serial * 11u) % 58u);
-            p->x = x + dx * start_off + tan_x * spread;
-            p->y = y + dy * start_off + tan_y * spread;
-            p->vx = out_x * speed;
-            p->vy = out_y * speed;
-            p->age = 0;
-            p->life = 4.4 + (double)((i + serial) % 3u) * 0.4;
-            p->radius = radius;
-            p->blood = 1;
-            p->puddle = 0;
-            p->stopped = 0;
-        } else {
-            /* Short bright hit sparks drawn above fighters. */
-            double slot = (double)(i - 7) / 4.0 - 0.5;
-            double out_x = dx * cos(slot * 1.05) - dy * sin(slot * 1.05);
-            double out_y = dx * sin(slot * 1.05) + dy * cos(slot * 1.05);
-            double radius = 2.0 + (double)(i % 3u) * 0.45;
-            double spread = slot * target.half * 0.42;
-            double speed = 52.0 + (double)((i * 17u + serial * 11u) % 36u);
-            p->x = x + dx * (edge + radius * 0.6) + tan_x * spread;
-            p->y = y + dy * (edge + radius * 0.6) + tan_y * spread;
-            p->vx = out_x * speed;
-            p->vy = out_y * speed;
-            p->age = 0;
-            p->life = 0.36 + (double)(i % 3u) * 0.05;
-            p->radius = radius;
-            p->blood = 0;
-            p->puddle = 0;
-            p->stopped = 0;
-        }
+        double off = edge * impact_rand_range(0.28, 0.72) + impact_rand_range(2.0, 9.0);
+        double side = impact_rand_range(-target.half * 0.35, target.half * 0.35);
+        int shade = (int)(impact_rand01() * 3.0);
+        p->x = x + dx * off + tan_x * side;
+        p->y = y + dy * off + tan_y * side;
+        p->vx = 0;
+        p->vy = 0;
+        p->age = 0;
+        p->life = impact_rand_range(4.6, 5.8);
+        p->radius = impact_rand_range(10.5, 17.5);
+        p->aspect_x = impact_rand_range(0.84, 1.24);
+        p->aspect_y = impact_rand_range(0.84, 1.24);
+        p->stop_at = 0;
+        p->drag = 0;
+        p->rgb_outer = shade == 0 ? 0x5E0B14u : (shade == 1 ? 0x6E0E18u : 0x78101Bu);
+        p->rgb_core = shade == 0 ? 0xA81424u : (shade == 1 ? 0xB81828u : 0xCA1F30u);
+        p->blood = 1;
+        p->puddle = 1;
+        p->stopped = 1;
+        p->target = target; p->source = source;
+        p->source_kind = source_kind; p->target_kind = target_kind;
+    }
+
+    /* Random number (4..9) of scattered smaller droplets with varied spread & size. */
+    int drop_count = 4 + (int)(impact_rand01() * 6.0);
+    for (int i = 0; i < drop_count; ++i) {
+        ImpactParticle *p = &impact_particles[impact_next++ % IMPACT_PARTICLES];
+        double ang = impact_rand_range(-1.35, 1.35);
+        double ca = cos(ang), sa = sin(ang);
+        double out_x = dx * ca - dy * sa;
+        double out_y = dx * sa + dy * ca;
+        double radius = impact_rand_range(2.6, 8.2);
+        double start_off = edge * impact_rand_range(0.35, 0.95) + radius * 0.5;
+        double spread = impact_rand_range(-target.half * 0.55, target.half * 0.55);
+        double speed = impact_rand_range(38.0, 148.0);
+        int shade = (int)(impact_rand01() * 3.0);
+        p->x = x + dx * start_off + tan_x * spread;
+        p->y = y + dy * start_off + tan_y * spread;
+        p->vx = out_x * speed;
+        p->vy = out_y * speed;
+        p->age = 0;
+        p->life = impact_rand_range(3.9, 5.6);
+        p->radius = radius;
+        p->aspect_x = impact_rand_range(0.80, 1.30);
+        p->aspect_y = impact_rand_range(0.80, 1.30);
+        p->stop_at = impact_rand_range(0.16, 0.36);
+        p->drag = impact_rand_range(5.2, 8.0);
+        p->rgb_outer = shade == 0 ? 0x5C0A13u : (shade == 1 ? 0x6E0E18u : 0x7A101Cu);
+        p->rgb_core = shade == 0 ? 0xA41322u : (shade == 1 ? 0xB81828u : 0xD02133u);
+        p->blood = 1;
+        p->puddle = 0;
+        p->stopped = 0;
+        p->target = target; p->source = source;
+        p->source_kind = source_kind; p->target_kind = target_kind;
+    }
+
+    /* Random number (3..5) of short bright sparks above fighters. */
+    int spark_count = 3 + (int)(impact_rand01() * 3.0);
+    for (int i = 0; i < spark_count; ++i) {
+        ImpactParticle *p = &impact_particles[impact_next++ % IMPACT_PARTICLES];
+        double ang = impact_rand_range(-1.15, 1.15);
+        double out_x = dx * cos(ang) - dy * sin(ang);
+        double out_y = dx * sin(ang) + dy * cos(ang);
+        double radius = impact_rand_range(1.8, 3.1);
+        double spread = impact_rand_range(-target.half * 0.45, target.half * 0.45);
+        double speed = impact_rand_range(44.0, 96.0);
+        p->x = x + dx * (edge + radius * 0.6) + tan_x * spread;
+        p->y = y + dy * (edge + radius * 0.6) + tan_y * spread;
+        p->vx = out_x * speed;
+        p->vy = out_y * speed;
+        p->age = 0;
+        p->life = impact_rand_range(0.30, 0.48);
+        p->radius = radius;
+        p->aspect_x = 1.0;
+        p->aspect_y = 1.0;
+        p->stop_at = 0;
+        p->drag = 3.2;
+        p->rgb_outer = 0;
+        p->rgb_core = 0xFFD58Bu;
+        p->blood = 0;
+        p->puddle = 0;
+        p->stopped = 0;
         p->target = target; p->source = source;
         p->source_kind = source_kind; p->target_kind = target_kind;
     }
@@ -146,16 +193,16 @@ static void impact_tick(void) {
         p->y += p->vy * step;
         if (p->blood) {
             /* Splatter drops glide out briefly, then settle onto the ground. */
-            double drag = fmax(0, 1 - step * 6.5);
+            double drag = fmax(0, 1 - step * p->drag);
             p->vx *= drag;
             p->vy *= drag;
-            if (p->age >= 0.28 || p->vx * p->vx + p->vy * p->vy < 25.0) {
+            if (p->age >= p->stop_at || p->vx * p->vx + p->vy * p->vy < 25.0) {
                 p->vx = 0;
                 p->vy = 0;
                 p->stopped = 1;
             }
         } else {
-            double drag = fmax(0, 1 - step * 3.2);
+            double drag = fmax(0, 1 - step * p->drag);
             p->vx *= drag;
             p->vy *= drag;
         }
@@ -183,20 +230,24 @@ static void draw_impact_blood(void) {
             if (fade <= 0) continue;
             double grow = clamp(p->age / (p->puddle ? 0.38 : 0.22), 0, 1);
             grow = grow * grow * (3 - 2 * grow);
-            double r = p->radius * ((p->puddle ? 0.62 : 0.55) + (p->puddle ? 0.38 : 0.45) * grow);
+            double scale = (p->puddle ? 0.62 : 0.55) + (p->puddle ? 0.38 : 0.45) * grow;
+            double rx = p->radius * scale * p->aspect_x;
+            double ry = p->radius * scale * p->aspect_y;
+            double rr = fmin(rx, ry);
             unsigned outer_a = (unsigned)(fade * (p->puddle ? 205 : 215) + 0.5);
             unsigned core_a = (unsigned)(fade * (p->puddle ? 225 : 230) + 0.5);
             unsigned glint_a = (unsigned)(fade * (p->puddle ? 75 : 105) + 0.5);
             if (outer_a > 0) {
-                roundrect(p->x - r, p->y - r, r * 2, r * 2, r, (outer_a << 24) | 0x6E0E18u);
+                roundrect(p->x - rx, p->y - ry, rx * 2, ry * 2, rr, (outer_a << 24) | p->rgb_outer);
             }
             if (core_a > 0) {
-                double cr = r * 0.78;
-                roundrect(p->x - cr, p->y - cr, cr * 2, cr * 2, cr, (core_a << 24) | 0xB81828u);
+                double crx = rx * 0.78;
+                double cry = ry * 0.78;
+                roundrect(p->x - crx, p->y - cry, crx * 2, cry * 2, fmin(crx, cry), (core_a << 24) | p->rgb_core);
             }
             if (glint_a > 0) {
-                double gr = fmax(1.2, r * 0.28);
-                roundrect(p->x - r * 0.38, p->y - r * 0.42, gr * 1.4, gr, gr * 0.5, (glint_a << 24) | 0xFFFFFFu);
+                double gr = fmax(1.2, rr * 0.28);
+                roundrect(p->x - rx * 0.38, p->y - ry * 0.42, gr * 1.4, gr, gr * 0.5, (glint_a << 24) | 0xFFFFFFu);
             }
         }
     }
