@@ -193,6 +193,7 @@ static void draw_online(void) {
     battle_camera_end();
     draw_hacker_world();
     battle_camera_begin();
+    draw_impact_blood();
     draw_dust();
     draw_player_shadow_layer();
     double i = 0;

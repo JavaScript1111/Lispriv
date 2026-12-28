@@ -31,22 +31,22 @@ int main(void) {
     player->hp=20; player->x=300;player->y=300; enemy->x=400;enemy->y=300;
     dodge_invuln=0; revive_prot=0; player_class=CLASS_ORDINARY; player_block=0;
     impact_reset(); death_punch_context=1; take_damage_at(1,400,300); death_punch_context=0;
-    assert(active()==12); int drops=0; double max_r=0; for(int i=0;i<IMPACT_PARTICLES;i++) if(impact_particles[i].life>0 && impact_particles[i].blood) { drops++; if(impact_particles[i].radius>max_r) max_r=impact_particles[i].radius; }
-    assert(drops==7 && max_r>=4.5);
+    assert(active()==12); int drops=0, puddles=0; double max_r=0; for(int i=0;i<IMPACT_PARTICLES;i++) if(impact_particles[i].life>0 && impact_particles[i].blood) { drops++; puddles+=impact_particles[i].puddle; if(impact_particles[i].radius>max_r) max_r=impact_particles[i].radius; }
+    assert(drops==7 && puddles==1 && max_r>=12.5);
     assert(impact_opacity(&impact_particles[0])==0);
-    dt=0.02; impact_tick(); double first=impact_opacity(&impact_particles[0]);
-    impact_tick(); assert(impact_opacity(&impact_particles[0])>=first);
-    adm_reset_log(); draw_impact_particles();
-    assert(adm_has_rgb(0xC81D2Eu) && adm_has_rgb(0xFFFFFFu));
+    dt=0.04; impact_tick(); double first=impact_opacity(&impact_particles[0]);
+    impact_tick(); assert(impact_opacity(&impact_particles[0])>first);
+    adm_reset_log(); draw_impact_blood(); draw_impact_particles();
+    assert(adm_has_rgb(0xB81828u) && adm_has_rgb(0xFFFFFFu));
     impact_reset(); dodge_invuln=1; death_punch_context=1; take_damage_at(1,400,300); death_punch_context=0;
     assert(active()==0); dodge_invuln=0;
     enemy->hp=enemy->max_hp=20; enemy_revive_prot=0; egrab_parry_t=0;
     death_punch_context=1; enemy_apply_damage_at(1,300,300); death_punch_context=0;
-    assert(active()==12); dt=0.05; for(int i=0;i<10;i++) impact_tick();
-    /* Blood persists well past 0.5 s instead of vanishing instantly. */
-    int alive_blood=0; for(int i=0;i<IMPACT_PARTICLES;i++) alive_blood+=impact_particles[i].life>0 && impact_particles[i].blood;
-    assert(alive_blood==7);
-    for(int i=0;i<20;i++) impact_tick(); assert(active()==0);
+    assert(active()==12); dt=0.1; for(int i=0;i<40;i++) impact_tick();
+    /* Blood puddles linger ~5 seconds on the ground while sparks fade quickly. */
+    int alive_blood=0, alive_sparks=0; for(int i=0;i<IMPACT_PARTICLES;i++) if(impact_particles[i].life>0) { if(impact_particles[i].blood) alive_blood++; else alive_sparks++; }
+    assert(alive_blood==7 && alive_sparks==0);
+    for(int i=0;i<15;i++) impact_tick(); assert(active()==0);
     /* Every hit angle spawns droplets on the attacker-facing side (never jumping flanks). */
     for (int angle=0; angle<360; angle+=15) {
         impact_reset(); double ang=angle*pi/180;
@@ -55,7 +55,7 @@ int main(void) {
         for(int j=0;j<12;j++) {
             ImpactParticle *p=&impact_particles[j];
             assert(p->x>300);
-            assert(p->vx>0);
+            assert(p->puddle || p->vx>0);
         }
     }
     /* Overlapping fighters still keep blood visible and fade out smoothly. */

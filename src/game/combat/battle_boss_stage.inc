@@ -128,6 +128,7 @@ static void draw_boss_stage(void) {
     resolve_fighter_looks();
     motion_blur_track();
     draw_arena_background();
+    draw_impact_blood();
     draw_dust();
     draw_player_shadow_layer();
     draw_turret_shadows();

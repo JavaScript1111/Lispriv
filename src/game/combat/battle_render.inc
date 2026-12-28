@@ -872,6 +872,7 @@ static void draw_game(void) {
     draw_disco();
     draw_field();
     battle_camera_begin();
+    draw_impact_blood();
     draw_dust();
     draw_player_shadow_layer();
     draw_enemy_shadow();
