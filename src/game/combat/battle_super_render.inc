@@ -123,6 +123,8 @@ static void draw_turret_at_skin(double x, double y, double hp, double max_hp, do
     }
     double hw = 25 * scale;
     tex(x - hw, y - hw, dispenser_tex_of(is_elf), 0, scale);
+    /* Match the fighter cubes: a directional sunlight highlight on the turret. */
+    tex_sunlight(x - hw, y - hw, dispenser_tex_of(is_elf), 0, scale);
     double bw = 46 * scale;
     double bh = 7;
     hud_bar(x - bw / 2, y - hw - 12, bw, bh, hp, max_hp, 0x7ED321, 0);

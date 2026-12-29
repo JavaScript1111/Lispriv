@@ -70,19 +70,23 @@ static void draw_arena_background(void) {
     while (y < last_y) {
         double x = first_x;
         while (x < last_x) {
-            if (ultra_graphics == 1 && is_ice) {
-                /* Ultra graphics: directional sunlight on every ice tile. */
-                tex_sunlight_strength(x, y, ground, 0, 1, 0.85f);
-            } else {
-                tex(x, y, ground, 0, 1);
-            }
+            tex(x, y, ground, 0, 1);
             x = x + arena_tile_size;
         }
         y = y + arena_tile_size;
     }
-    if (ultra_graphics == 1 && !is_ice) {
-        /* Ultra graphics: directional sunlight across the entire grass/snow ground. */
-        roundrect_sunlight(battle_camera_x, battle_camera_y, screen_w, screen_h, 0, is_snow ? 0.55f : 0.72f);
+    if (ultra_graphics == 1) {
+        /* Ultra graphics: a single directional sunlight pass across the whole
+         * ground. A per-tile highlight resets at every tile edge, which paints
+         * a visible grid on the continuous ice/snow/grass floor, so one viewport
+         * wide pass reads as one lit surface instead. */
+        float strength = 0.72f;
+        if (is_snow == 1) {
+            strength = 0.55f;
+        } else if (is_ice == 1) {
+            strength = 0.65f;
+        }
+        roundrect_sunlight(battle_camera_x, battle_camera_y, screen_w, screen_h, 0, strength);
     }
 }
 
