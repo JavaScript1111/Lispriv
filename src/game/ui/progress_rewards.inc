@@ -49,7 +49,7 @@ static void check_achievements(void) {
 }
 
 static void check_buk_elf_achievement(void) {
-    /* Achievement "Подарок буКа" removed from standard gameplay; restricted to Battle Pass only */
+    /* BUK gift achievement: removed from normal play, Battle Pass only */
     return;
 }
 

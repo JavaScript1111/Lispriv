@@ -79,7 +79,7 @@ static const char *achievement_toast_text(void) {
     if (ach_toast_bit == ACH_TRUE_PUPPET) {
         return tr_achievement_true_puppet();
     }
-    /* Achievement "Подарок буКа" removed from standard gameplay; restricted to Battle Pass only */
+    /* BUK gift achievement: removed from normal play, Battle Pass only */
     /* if (ach_toast_bit == ACH_BUK_GIFT) { */
     /*     return tr_achievement_buk(); */
     /* } */
@@ -87,8 +87,8 @@ static const char *achievement_toast_text(void) {
 }
 
 static const char *rank_toast_text(void) {
-    /* Keep this separator ASCII-only: the active game font used to render the
-     * em dash as a question mark ("Астра ? Ранг 1"). */
+    /* Keep the separator ASCII-only: the game font renders em dashes
+     * as question marks. */
     snprintf(rank_toast_text_buf, sizeof(rank_toast_text_buf), "%s %s %d",
              class_name_of(rank_toast_class), language == 1 ? "Ранг" : "Rank", (int)rank_toast_value);
     return rank_toast_text_buf;

@@ -29,7 +29,7 @@ static double achievement_bit(double i) {
     if (i == 5) {
         return ACH_TRUE_PUPPET;
     }
-    /* Achievement "Подарок буКа" removed from standard gameplay; restricted to Battle Pass only */
+    /* BUK gift achievement: removed from normal play, Battle Pass only */
     /* if (i == 5) { */
     /*     return ACH_BUK_GIFT; */
     /* } */
@@ -55,7 +55,7 @@ static const char *achievement_title(double i) {
     if (i == 5) {
         return tr_achievement_true_puppet();
     }
-    /* Achievement "Подарок буКа" removed from standard gameplay; restricted to Battle Pass only */
+    /* BUK gift achievement: removed from normal play, Battle Pass only */
     /* if (i == 5) { */
     /*     return tr_achievement_buk(); */
     /* } */
@@ -81,7 +81,7 @@ static const char *achievement_desc(double i) {
     if (i == 5) {
         return tr_achievement_true_puppet_desc();
     }
-    /* Achievement "Подарок буКа" removed from standard gameplay; restricted to Battle Pass only */
+    /* BUK gift achievement: removed from normal play, Battle Pass only */
     /* if (i == 5) { */
     /*     return tr_achievement_buk_desc(); */
     /* } */

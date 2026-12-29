@@ -218,7 +218,7 @@ static double impact_opacity(const ImpactParticle *p) {
     out = out * out * (3 - 2 * out);
     return in * out;
 }
-/* Ground blood puddles & splatter drops — rendered beneath fighters and shadows. */
+/* Ground blood puddles & splatter drops - rendered beneath fighters and shadows. */
 static void draw_impact_blood(void) {
     for (int pass = 0; pass < 2; ++pass) {
         /* Draw big puddles first, smaller drops on top. */
@@ -252,7 +252,7 @@ static void draw_impact_blood(void) {
         }
     }
 }
-/* Brief hit sparks — rendered above fighters. */
+/* Brief hit sparks - rendered above fighters. */
 static void draw_impact_particles(void) {
     for (int i = 0; i < IMPACT_PARTICLES; ++i) {
         ImpactParticle *p = &impact_particles[i];
