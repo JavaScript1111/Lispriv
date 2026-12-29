@@ -246,6 +246,7 @@
             "xbdx": { ".validate": "newData.isNumber() && newData.val() >= -1.001 && newData.val() <= 1.001" },
             "xbdy": { ".validate": "newData.isNumber() && newData.val() >= -1.001 && newData.val() <= 1.001" },
             "xball": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000" },
+            "crash": { ".validate": "newData.isNumber() && (newData.val() == 0 || newData.val() == 1)" },
             "cls": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7 && newData.val() != 5" },
             "level": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4" },
             "skin": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },

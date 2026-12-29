@@ -260,7 +260,7 @@ punch_damage = 1.5; /* three 0.5-damage snowballs */
  * both distributed over eased animation frames instead of teleporting. */
 punch_lunge_distance = 20.0;
 punch_knockback_distance = 18;
-punch_stretch_max = 0; /* ordinary punches never stretch, charged or held */
+punch_stretch_max = 0.10; /* punch: a brief, very slight texture stretch, then a quick return */
 joy_speed = 220.8;
 player_scale = 1.8;
 enemy_scale = 1.8;

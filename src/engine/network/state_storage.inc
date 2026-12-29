@@ -99,6 +99,8 @@ typedef struct {
     double brick_x, brick_y, brick_dx, brick_dy, brick;
     /* Christmas snowball origin, velocity, and shot counter. */
     double xball_x, xball_y, xball_dx, xball_dy, xball;
+    /* Ruby crash request: 0 = idle, 1 = this player fired a crash. */
+    double crash;
     double cls, level, skin;
     int online;
     char nick[24];

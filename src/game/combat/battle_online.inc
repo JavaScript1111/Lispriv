@@ -86,6 +86,10 @@ static void read_remotes(void) {
                 arr_set(remotes, b + 6, net_p);
                 start_remote_punch(s);
             }
+            /* A remote Ruby crash request ends this client too. */
+            if (net_player_crash(s) == 1) {
+                ds_request_game_exit();
+            }
         } else {
             arr_set(remotes, b, 0);
             arr_set(remotes, b + 5, 0);

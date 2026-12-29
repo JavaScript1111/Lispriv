@@ -103,7 +103,13 @@ static double update_remote_grab(double slot) {
             arr_set(rgrab_box_a, slot, 1);
             if (revive_prot <= 0) {
                 stun_player(astra_strike_stun_for(lv));
-                if (take_damage_at(player_astra_strike_damage_for(lv), gx, gy) == 1) {
+                death_punch_context = 1;
+                death_punch_remote_slot = slot;
+                int astra_online_dead =
+                    take_damage_at(player_astra_strike_damage_for(lv), gx, gy);
+                death_punch_context = 0;
+                death_punch_remote_slot = -1;
+                if (astra_online_dead == 1) {
                     remote_grab_stop(slot);
                     return 1;
                 }

@@ -621,9 +621,9 @@ static void draw_super_pad(double cx, double cy, uint32_t col, const char *label
  * the same positions, colours, opacity, font, scales, cooldown labels and
  * class availability as this path, so the live presentation stays stable. */
 static void recording_show_native_controls(void) {
-    float state[40] = {0};
-    const char *labels[6] = {"", "", "", "", "", ""};
-    char packed[320];
+    float state[45] = {0};
+    const char *labels[7] = {"", "", "", "", "", "", ""};
+    char packed[360];
     double santa_dodge = boss_is_santa_dodge();
     double visible = ui_battle_controls_scale();
     double punch_on = santa_dodge == 1 ? 0 : 1;
@@ -634,6 +634,7 @@ static void recording_show_native_controls(void) {
     const char *right_dash_label = dodge_right_cd > 0 ? ds_num_to_string(ceil(dodge_right_cd)) : ">";
     const char *first_label = "";
     const char *second_label = "";
+    const char *crash_label = "";
     double first_left = super_cd;
     double second_left = super2_cd;
     double first_disabled = 0;
@@ -642,6 +643,7 @@ static void recording_show_native_controls(void) {
     double dash_scale = 0.75;
     double first_scale = 0;
     double second_scale = 0;
+    double crash_scale = 0;
     double christmas_scale = christmas_cooldown_left() > 0 ? 0.95 :
         fit_text_scale(tr_snowball(), christmas_pad_r() * 1.65, 0.55);
 
@@ -674,6 +676,10 @@ static void recording_show_native_controls(void) {
                           ? 0.95 : fit_text_scale(first_label, battle_super_pad_r() * visible * 1.62, 0.42);
         second_scale = (second_left > 0 || second_disabled == 1)
                            ? 0.95 : fit_text_scale(second_label, battle_super_pad_r() * visible * 1.62, 0.42);
+        if (player_class == CLASS_RUBY) {
+            crash_label = super_label_for(player_class, 3);
+            crash_scale = fit_text_scale(crash_label, battle_super_pad_r() * visible * 1.62, 0.42);
+        }
     }
 
     state[0] = (float)screen_w;
@@ -709,6 +715,13 @@ static void recording_show_native_controls(void) {
         state[22] = (float)SUPER_PAD_SECOND_COL;
         labels[2] = first_label;
         labels[3] = second_label;
+        if (player_class == CLASS_RUBY) {
+            state[40] = (float)ui_battle_control_x(atk4_x);
+            state[41] = (float)atk4_y;
+            state[42] = (float)(battle_super_pad_r() * visible);
+            state[43] = (float)SUPER_PAD_SECOND_COL;
+            labels[6] = crash_label;
+        }
     }
     if (christmas_snowballs_on() == 1 && (game_state == ST_SOLO || game_state == ST_ONLINE)) {
         state[23] = (float)ui_battle_control_x(christmas_pad_x());
@@ -726,14 +739,19 @@ static void recording_show_native_controls(void) {
     state[32] = (float)(second_scale * visible);
     state[33] = (float)(christmas_scale * visible);
     state[34] = (float)visible;
+    state[44] = (float)(crash_scale * visible);
     state[35] = (float)ui_battle_control_x(dodge_pad_x(1));
     state[36] = (float)dodge_pad_y();
     state[37] = (float)(dodge_pad_r() * visible);
     state[38] = 0;
     state[39] = (float)(dash_scale * visible);
     labels[5] = right_dash_label;
-    snprintf(packed, sizeof(packed), "%s\n%s\n%s\n%s\n%s\n%s", labels[0], labels[1], labels[2], labels[3], labels[4], labels[5]);
-    ds_recording_controls(state, 40, packed);
+    if (labels[6][0] != '\0') {
+        snprintf(packed, sizeof(packed), "%s\n%s\n%s\n%s\n%s\n%s\n%s", labels[0], labels[1], labels[2], labels[3], labels[4], labels[5], labels[6]);
+    } else {
+        snprintf(packed, sizeof(packed), "%s\n%s\n%s\n%s\n%s\n%s", labels[0], labels[1], labels[2], labels[3], labels[4], labels[5]);
+    }
+    ds_recording_controls(state, 45, packed);
     recording_native_controls_visible = 1;
 }
 
@@ -814,6 +832,11 @@ static void draw_controls(void) {
         }
         draw_super_pad(atk2_x, atk2_y, first_col, first, first_left, first_disabled);
         draw_super_pad(atk3_x, atk3_y, second_col, second, second_left, second_disabled);
+        if (player_class == CLASS_RUBY) {
+            /* Ruby's crash is always ready: it is an emergency exit, not a
+             * cooldown action, so it shows no countdown. */
+            draw_super_pad(atk4_x, atk4_y, SUPER_PAD_SECOND_COL, super_label_for(player_class, 3), 0, 0);
+        }
     }
     draw_christmas_pad();
 }

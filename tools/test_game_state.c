@@ -277,6 +277,10 @@ double ds_mod(double value, double divisor) {
 /* Real frame length, the number the FPS counter reads from the engine. */
 static double stub_frame_seconds;
 double ds_frame_seconds(void) { return stub_frame_seconds; }
+static int stub_game_exit_requested = 0;
+void ds_request_game_exit(void) { stub_game_exit_requested = 1; }
+int ds_game_exit_requested(void) { return stub_game_exit_requested; }
+void ds_clear_game_exit(void) { stub_game_exit_requested = 0; }
 int str_eq(const char *a, const char *b) {
     return a && b && strcmp(a, b) == 0 ? 1 : 0;
 }
@@ -416,6 +420,11 @@ void net_publish_grab(double x, double y, double dx, double dy, double grab) {
     (void)dy;
     (void)grab;
 }
+static double stub_crash[4];
+void net_publish_crash(double crash) {
+    stub_crash[0] = crash;
+}
+double net_player_crash(double slot) { return stub_crash[(int)slot]; }
 static double stub_brick[4], stub_bkx[4], stub_bky[4], stub_bkdx[4], stub_bkdy[4];
 void net_publish_brick(double x, double y, double dx, double dy, double shot) {
     (void)x;
@@ -4785,8 +4794,13 @@ static void test_instant_punch(void) {
     assert(fabs(punch_lunge_distance - 20.0) < 1e-9);
     assert(fabs(punch_knockback_distance - 18.0) < 1e-9);
     assert(fabs(punch_damage_multiplier() - 1.0) < 1e-9);
-    assert(punch_stretch_max == 0 && punch_visual_stretch() == 0);
-    assert(punch_visual_stretch_for(99, 0.5) == 0);
+    assert(punch_stretch_max > 0 && punch_stretch_max <= 0.2);
+    /* The stretch is a smooth hump: zero at the start and end of the punch
+     * and a small peak in the middle, so the texture pulls in and snaps back. */
+    assert(punch_visual_stretch_for(99, 0.0) == 0);
+    assert(punch_visual_stretch_for(99, 1.0) == 0);
+    assert(punch_visual_stretch_for(99, 0.5) > 0 &&
+           punch_visual_stretch_for(99, 0.5) <= punch_stretch_max);
 
     /* The press itself starts the hit. Release and holding time cannot charge
      * it, alter its sequence, or create a second punch. */
@@ -10331,7 +10345,7 @@ int main(void) {
         adm_reset_log();
         draw_controls();
         assert(adm_circle_n == 0); /* joystick/action circles stay out of the app-owned stream */
-        assert(stub_recording_controls_count == 40);
+        assert(stub_recording_controls_count == 45);
         assert(stub_recording_controls[9] > 0 && stub_recording_controls[10] == (float)0xE94560u);
         assert(strstr(stub_recording_control_labels, tr_punch()) != NULL);
         assert(recording_back() == 1 && stub_recording_stop_calls == 1);

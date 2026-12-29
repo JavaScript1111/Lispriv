@@ -52,7 +52,7 @@ def main() -> int:
         "return recording_phase == RECORDING_ACTIVE || recording_phase == RECORDING_STOPPING;",
         "recording state",
     )
-    require(battle, "ds_recording_controls(state, 40, packed);", "control mirror")
+    require(battle, "ds_recording_controls(state, 45, packed);", "control mirror")
     require(battle, "state[27] = (float)ui_battle_controls_alpha();", "control opacity")
     require(battle, "state[28] = (float)ds_gfx_winter_font();", "control font")
     overlay = java.split("private class RecordingControlsView", 1)[-1].split("private EditText chatEditor", 1)[0]

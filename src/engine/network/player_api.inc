@@ -95,6 +95,19 @@ void net_publish_universe(double x, double y, double counter) {
     unlock();
 }
 
+/* Ruby crash: publish a 1 so every peer learns the crash before it exits. */
+void net_publish_crash(double crash) {
+    lock();
+    if (net.me.crash != crash)
+        net.urgent = 1;
+    net.me.crash = crash;
+    if (net.slot >= 0) {
+        net.players[net.slot] = net.me;
+        net.players[net.slot].online = 1;
+    }
+    unlock();
+}
+
 void net_publish_block(double on) {
     double b = on ? 1 : 0;
     lock();
@@ -419,6 +432,7 @@ READER(net_player_xball_y, net.players[i].xball_y)
 READER(net_player_xball_dx, net.players[i].xball_dx)
 READER(net_player_xball_dy, net.players[i].xball_dy)
 READER(net_player_xball, net.players[i].xball)
+READER(net_player_crash, net.players[i].crash)
 READER(net_player_class, net.players[i].cls)
 #undef READER
 double net_player_level(double slot) {

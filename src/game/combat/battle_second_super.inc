@@ -22,7 +22,7 @@ static const char *izum_borrowed_label(void) {
 }
 
 static const char *super_label_for(double cls, double slot) {
-    if (cls == CLASS_RUBY) return slot == 1 ? "Stone" : "Push";
+    if (cls == CLASS_RUBY) return slot == 1 ? "Stone" : slot == 2 ? "Push" : "Crash";
     if (cls == CLASS_IZUM) return slot == 1 ? izum_borrowed_label() : "Reroll";
     if (cls == CLASS_AZUM) {
         return slot == 1 ? "Dash" : "Life";
@@ -283,4 +283,22 @@ static void fire_super2(void) {
     if (player_class == CLASS_CODECRACKER) {
         codecracker_cancel_overclock_dash();
     }
+}
+
+/* Ruby's crash ability: instantly ends the game. Online it first publishes the
+ * crash to the room so every peer learns it through the server, then this
+ * client exits locally. Solo and boss modes exit immediately. */
+static void fire_super3(void) {
+    if (boss_is_santa_dodge() == 1) {
+        return;
+    }
+    if (player_class != CLASS_RUBY || ruby_allowed() != 1 || finished != 0 ||
+        player_stun > 0 || player_freeze > 0 || player_grabbed() == 1) {
+        return;
+    }
+    if (game_state == ST_ONLINE) {
+        /* Tell everyone on the server first, then take this client down. */
+        net_publish_crash(1);
+    }
+    ds_request_game_exit();
 }

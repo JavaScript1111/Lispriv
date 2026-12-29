@@ -561,6 +561,7 @@ static void touch_game(double x, double y, double action, double id) {
         double dp = dist(x, y, ui_battle_control_x(atk_x), atk_y);
         double dsu = class_has_super(player_class) == 1 ? dist(x, y, ui_battle_control_x(atk2_x), atk2_y) : 1e9;
         double dsu2 = class_has_super(player_class) == 1 ? dist(x, y, ui_battle_control_x(atk3_x), atk3_y) : 1e9;
+        double dsu3 = player_class == CLASS_RUBY ? dist(x, y, ui_battle_control_x(atk4_x), atk4_y) : 1e9;
         double scale = ui_battle_controls_scale();
         double left = ui_battle_control_x(dodge_pad_x(-1));
         double right = ui_battle_control_x(dodge_pad_x(1));
@@ -595,6 +596,16 @@ static void touch_game(double x, double y, double action, double id) {
                 }
             } else if (game_state == ST_SOLO || game_state == ST_BOSS) {
                 fire_super2();
+            }
+            return;
+        }
+        if (player_class == CLASS_RUBY && action == 0 && dsu3 <= sr) {
+            if (game_state == ST_ONLINE) {
+                if (online_ready == 1) {
+                    fire_super3();
+                }
+            } else if (game_state == ST_SOLO || game_state == ST_BOSS) {
+                fire_super3();
             }
             return;
         }

@@ -376,6 +376,8 @@ static int pc_run_headless(PcArgs *args) {
         pc_headless_skip_raster = 0;
         if (ds_game_has_error())
             failed = 1;
+        if (ds_game_exit_requested())
+            break;
         if (args->pace_ms > 0) {
             uint64_t target = (uint64_t)args->pace_ms * 1000000ull;
             uint64_t used = monotonic_ns() - t0;

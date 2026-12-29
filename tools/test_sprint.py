@@ -195,7 +195,7 @@ int main(void) {
     assert(player->hp==100 && punch_player_push_left==0);
     /* Mirrored recording contains both controls. */
     recording_show_native_controls();
-    assert(stub_recording_controls_count==40 && stub_recording_controls[13]>0 && stub_recording_controls[37]>0);
+    assert(stub_recording_controls_count==45 && stub_recording_controls[13]>0 && stub_recording_controls[37]>0);
     assert(strstr(stub_recording_control_labels,"\n2\n"));
     dodge_left_cd=0; dodge_right_cd=0; recording_show_native_controls();
     assert(strstr(stub_recording_control_labels,"<") && strstr(stub_recording_control_labels,">"));

@@ -12,6 +12,10 @@ r = rules['rooms']['$room']['players']['$slot']['cls']['.validate']
 assert 'newData.val() <= 7' in r
 assert 'newData.val() <= 3' in rules['rooms']['$room']['players']['$slot']['skin']['.validate']
 assert '\\"punch\\":%.1f' in (ROOT / 'src/engine/network/room_sync.inc').read_text()
+assert '\\"crash\\":%.0f' in (ROOT / 'src/engine/network/room_sync.inc').read_text()
+assert 'net_player_crash' in (ROOT / 'src/engine/network.h').read_text()
+rules = json.loads((ROOT / 'firebase.rules.json').read_text())['rules']
+assert 'newData.val() == 0 || newData.val() == 1' in rules['rooms']['$room']['players']['$slot']['crash']['.validate']
 harness = r'''
 #define main unused_full_game_test
 #include "tools/test_game_state.c"
@@ -164,7 +168,39 @@ int main(void) {
     ruby_stone_t = 0;
     snprintf(stub_nicks[1], sizeof(stub_nicks[1]), "someone_else");
     start_remote_punch(1); assert(arr_get(remote_punches, punch_fields + 6) == 0);
-    state_destroy(); puts("Ruby access, stone, drain, lethal damage, push and online identity OK");
+    /* A remote crash request ends this client too. */
+    stub_net_slot = 0; stub_online[1] = 1;
+    net_publish_crash(0);
+    stub_crash[1] = 1; /* seed a remote crash on slot 1 */
+    ds_clear_game_exit();
+    read_remotes();
+    assert(ds_game_exit_requested() == 1);
+    ds_clear_game_exit();
+    stub_crash[1] = 0;
+    /* Ruby crash: solo exits instantly without any network publish. */
+    player_class = CLASS_RUBY; game_state = ST_SOLO; finished = 0;
+    player_stun = player_freeze = 0;
+    net_publish_crash(0);
+    ds_clear_game_exit();
+    fire_super3();
+    assert(ds_game_exit_requested() == 1);
+    assert(net_player_crash(0) == 0); /* solo does not notify the server */
+    ds_clear_game_exit();
+    /* Online crash publishes the crash to the room first, then exits locally. */
+    player_class = CLASS_RUBY; game_state = ST_ONLINE; finished = 0;
+    player_stun = player_freeze = 0;
+    net_publish_crash(0);
+    ds_clear_game_exit();
+    fire_super3();
+    assert(net_player_crash(0) == 1); /* crash was published */
+    assert(ds_game_exit_requested() == 1);
+    ds_clear_game_exit();
+    /* A crash request is ignored while stunned, frozen or grabbed. */
+    net_publish_crash(0); player_stun = 1; ds_clear_game_exit();
+    fire_super3();
+    assert(ds_game_exit_requested() == 0 && net_player_crash(0) == 0); /* no publish, no exit */
+    ds_clear_game_exit();
+    state_destroy(); puts("Ruby access, stone, drain, lethal damage, push, crash and online identity OK");
     return 0;
 }
 '''

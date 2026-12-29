@@ -23,14 +23,33 @@ static void start_punch_now(void) {
 }
 
 static double punch_visual_stretch_for(double level, double progress) {
-    /* Holding or playing any ordinary punch frame never stretches the cube. */
+    /* A punch briefly and very slightly pulls the texture along the strike,
+     * then snaps back. The hump is zero at the start and the end of the punch
+     * and peaks in the middle, so the stretch is smooth and quick in/out. */
     (void)level;
-    (void)progress;
-    return 0;
+    if (punch_stretch_max <= 0) {
+        return 0;
+    }
+    double p = progress;
+    if (p < 0) {
+        p = 0;
+    }
+    if (p > 1) {
+        p = 1;
+    }
+    if (p == 0 || p == 1) {
+        return 0;
+    }
+    return punch_stretch_max * sin(p * 3.14159265358979323846);
 }
 
 static double punch_visual_stretch(void) {
-    return 0;
+    if (punch_stretch_max <= 0 || punch_left <= 0 || punch_time <= 0.001) {
+        return 0;
+    }
+    /* Remaining punch time runs down to zero: progress 0 at the press, 1 at
+     * the end of the punch window. */
+    return punch_visual_stretch_for(0, 1.0 - punch_left / punch_time);
 }
 
 static double station_boom_visual_busy(void) {
