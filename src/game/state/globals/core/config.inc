@@ -227,6 +227,7 @@ double astra_skin;
 double arena_tile_size;
 double ultra_graphics;
 double grass_ultra_tex_ok;
+double snow_ultra_tex_ok;
 double grass_tex_ok;
 double snow_tex_ok;
 double ice_tex_ok;

@@ -235,6 +235,7 @@ astra_skin = 0;
 arena_tile_size = 256;
 ultra_graphics = 0;
 grass_ultra_tex_ok = 0;
+snow_ultra_tex_ok = 0;
 grass_tex_ok = 0;
 snow_tex_ok = 0;
 ice_tex_ok = 0;

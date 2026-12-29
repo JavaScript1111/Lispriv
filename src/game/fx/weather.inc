@@ -25,16 +25,26 @@ static const char *arena_ground_tex(void) {
                 return ICE_TEX;
             }
             if (snow_tex_ok == 1) {
-                return SNOW_TEX;
+                return arena_snow_tex();
             }
         } else if (snow_tex_ok == 1) {
-            return SNOW_TEX;
+            return arena_snow_tex();
         }
     }
     if (ultra_graphics == 1 && tex_ready(GRASS_ULTRA) == 1) {
         return GRASS_ULTRA;
     }
     return GRASS;
+}
+
+/* Ultra graphics upgrades the winter snow floor to a richer, high-resolution
+ * snow texture. Falls back to the ordinary snow tile when the upgrade is off
+ * or the asset is not ready, so a missing texture never leaves a bare ground. */
+static const char *arena_snow_tex(void) {
+    if (ultra_graphics == 1 && tex_ready(SNOW_ULTRA) == 1) {
+        return SNOW_ULTRA;
+    }
+    return SNOW_TEX;
 }
 
 static double arena_ground_rgb(void) {
@@ -65,7 +75,7 @@ static void draw_arena_background(void) {
         return;
     }
     int is_ice = strcmp(ground, ICE_TEX) == 0;
-    int is_snow = strcmp(ground, SNOW_TEX) == 0;
+    int is_snow = strcmp(ground, SNOW_TEX) == 0 || strcmp(ground, SNOW_ULTRA) == 0;
     double y = first_y;
     while (y < last_y) {
         double x = first_x;

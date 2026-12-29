@@ -75,6 +75,7 @@ qwerty_head_color = RGB(51,168,255);
 codecracker_cost = 550;
 GRASS = "grass.png";
 GRASS_ULTRA = "grass_ultra.png";
+SNOW_ULTRA = "snow_ultra.png";
 ORDINARY_TEX = "ordinary.png";
 PUNCH_TEX = "ordinary_punch.png";
 ORDINARY_GOLD_TEX = "ordinary_gold.png";

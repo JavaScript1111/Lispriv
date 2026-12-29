@@ -13011,6 +13011,19 @@ int main(void) {
             assert(solo_ice_active() == 0);
             assert(strcmp(arena_ground_tex(), SNOW_TEX) == 0);
 
+            /* Ultra graphics upgrades the snow floor to the high-resolution snow
+             * tile; with it off the ordinary snow tile stays in use. */
+            {
+                double s_ultra = ultra_graphics, s_snow_ultra = snow_ultra_tex_ok;
+                ultra_graphics = 1;
+                snow_ultra_tex_ok = 1;
+                assert(strcmp(arena_ground_tex(), SNOW_ULTRA) == 0);
+                ultra_graphics = 0;
+                assert(strcmp(arena_ground_tex(), SNOW_TEX) == 0);
+                ultra_graphics = s_ultra;
+                snow_ultra_tex_ok = s_snow_ultra;
+            }
+
             /* Measure player stopping distance on snow vs ice. */
             dt = 1.0 / 60.0;
             game_state = ST_SOLO;
