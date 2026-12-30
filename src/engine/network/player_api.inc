@@ -108,13 +108,14 @@ void net_publish_crash(double crash) {
     unlock();
 }
 
-void net_publish_poke(double x, double y, double poke) {
+/* Ruby stone form: publish the transformed object (0 normal, 1 stone, 2 ice)
+ * so every peer renders and applies the correct form. The Ruby push is synced
+ * through the punch fractional-shot path, so it needs no separate field. */
+void net_publish_form(double form) {
     lock();
-    if (net.me.poke != poke)
+    if (net.me.form != form)
         net.urgent = 1;
-    net.me.poke_x = x;
-    net.me.poke_y = y;
-    net.me.poke = poke;
+    net.me.form = form;
     if (net.slot >= 0) {
         net.players[net.slot] = net.me;
         net.players[net.slot].online = 1;
@@ -473,9 +474,7 @@ READER(net_player_xball_dx, net.players[i].xball_dx)
 READER(net_player_xball_dy, net.players[i].xball_dy)
 READER(net_player_xball, net.players[i].xball)
 READER(net_player_crash, net.players[i].crash)
-READER(net_player_poke, net.players[i].poke)
-READER(net_player_poke_x, net.players[i].poke_x)
-READER(net_player_poke_y, net.players[i].poke_y)
+READER(net_player_form, net.players[i].form)
 READER(net_player_invis, net.players[i].invis)
 READER(net_player_class, net.players[i].cls)
 #undef READER

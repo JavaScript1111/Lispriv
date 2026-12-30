@@ -42,7 +42,7 @@ static int push_state(PushCache *pc, unsigned gen) {
              "\"dady\":%.5f,\"dash\":%.0f,\"gbx\":%.5f,\"gby\":%.5f,\"gbdx\":%.5f,\"gbdy\":%.5f,\"grab\":%.0f,\"uzx\":%"
              ".5f,\"uzy\":%.5f,\"universe\":%.0f,\"thud\":%.0f,\"blk\":%.0f,\"ccu\":%.0f,\"bkx\":%.5f,\"bky\":%.5f,"
              "\"bkdx\":%.5f,\"bkdy\":%.5f,\"brick\":%.0f,\"xbx\":%.5f,\"xby\":%.5f,"
-             "\"xbdx\":%.5f,\"xbdy\":%.5f,\"xball\":%.0f,\"crash\":%.0f,\"cls\":%.0f,\"level\":%.0f,\"skin\":%.0f}",             uid, enick, clamp01(a.x), clamp01(a.y), safe(a.a), safe(a.hp), safe(a.alive), seq, clamp01(a.punch_x),
+             "\"xbdx\":%.5f,\"xbdy\":%.5f,\"xball\":%.0f,\"crash\":%.0f,\"form\":%.0f,\"invis\":%.0f,\"cls\":%.0f,\"level\":%.0f,\"skin\":%.0f}",             uid, enick, clamp01(a.x), clamp01(a.y), safe(a.a), safe(a.hp), safe(a.alive), seq, clamp01(a.punch_x),
              clamp01(a.punch_y), clamp11(a.punch_dx), clamp11(a.punch_dy), safe(a.punch), clamp01(a.snow_x),
              clamp01(a.snow_y), clamp11(a.snow_dx), clamp11(a.snow_dy), safe(a.snow), clamp01(a.station_x),
              clamp01(a.station_y), safe(a.station_hp), clamp01(a.station2_x), clamp01(a.station2_y),
@@ -52,7 +52,7 @@ static int push_state(PushCache *pc, unsigned gen) {
              clamp01(a.universe_x), clamp01(a.universe_y), safe(a.universe), safe(a.thud), safe(a.block), safe(a.ccu),
              clamp01(a.brick_x), clamp01(a.brick_y), clamp11(a.brick_dx), clamp11(a.brick_dy), safe(a.brick),
              clamp01(a.xball_x), clamp01(a.xball_y), clamp11(a.xball_dx), clamp11(a.xball_dy), safe(a.xball),
-             safe(a.crash), safe(a.cls), safe(a.level), safe(a.skin));    net_seal_body(body, sizeof(body));
+             safe(a.crash), safe(a.form), safe(a.invis), safe(a.cls), safe(a.level), safe(a.skin));    net_seal_body(body, sizeof(body));
     long long started = now_ms();
     int c = fb_http("PUT", url, body, NULL, 0);
     long long completed = now_ms();
@@ -250,7 +250,7 @@ static int claim_slot(unsigned gen) {
                 "\"dax\":0,\"day\":0,\"dadx\":0,\"dady\":0,\"dash\":0,\"gbx\":0,\"gby\":0,\"gbdx\":0,\"gbdy\":0,"
                 "\"grab\":0,\"uzx\":0,\"uzy\":0,\"universe\":0,\"thud\":0,\"blk\":0,\"ccu\":0,\"bkx\":0,\"bky\":0,"
                 "\"bkdx\":0,\"bkdy\":0,\"brick\":0,\"xbx\":0,\"xby\":0,\"xbdx\":0,\"xbdy\":0,"
-                "\"xball\":0,\"crash\":0,\"cls\":%.0f,\"level\":%.0f,\"skin\":%.0f}",                net.uid, enick, safe(net.me.cls), safe(net.me.level), safe(net.me.skin));
+                "\"xball\":0,\"crash\":0,\"form\":0,\"invis\":0,\"cls\":%.0f,\"level\":%.0f,\"skin\":%.0f}",                net.uid, enick, safe(net.me.cls), safe(net.me.level), safe(net.me.skin));
         }
         net_seal_body(body, sizeof(body));
         code = fb_http_ex("PUT", url, body, NULL, 0, etag[0] ? "if-match" : NULL, etag[0] ? etag : NULL, NULL, 0);
@@ -325,9 +325,7 @@ static void parse_slot_actor(const char *sjson, Actor *a) {
     a->xball_dy = num(sjson, "xbdy", 0);
     a->xball = num(sjson, "xball", 0);
     a->crash = num(sjson, "crash", 0);
-    a->poke = num(sjson, "poke", 0);
-    a->poke_x = num(sjson, "pkx", 0);
-    a->poke_y = num(sjson, "pky", 0);
+    a->form = num(sjson, "form", 0);
     a->invis = num(sjson, "invis", 0);
     a->cls = num(sjson, "cls", 0);
     a->level = num(sjson, "level", 0);

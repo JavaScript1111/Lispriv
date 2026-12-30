@@ -338,7 +338,7 @@ static void reset_battle(void) {
     {
         int pk = 0;
         while (pk < NET_SLOTS) {
-            remote_poke_t[pk] = 0;
+            remote_push_t[pk] = 0;
             pk = pk + 1;
         }
     }

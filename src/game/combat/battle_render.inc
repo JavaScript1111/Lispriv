@@ -340,8 +340,8 @@ static void draw_player_hitbox_layer(void) {
     if (aim_a > 0) {
         draw_punch_box(punch->x, punch->y, punch->dx, punch->dy, punch_reach, punch_width, aim_a);
     }
-    if (ruby_poke_t > 0 && player_class == CLASS_RUBY) {
-        draw_hit_circle(player->x, player->y, RUBY_POKE_RADIUS, 1);
+    if (ruby_push_t > 0 && player_class == CLASS_RUBY) {
+        draw_hit_circle(ruby_push_x, ruby_push_y, RUBY_PUSH_RADIUS, 1);
     }
 }
 
@@ -394,12 +394,17 @@ static void draw_player_body_layer(void) {
         draw_dash_cube_trail(px, py, pang, look, punching, player_scale);
     }
     draw_fighter_body_stretched(px, py, draw_angle, look, punching, alpha, punch_visual_stretch());
-    double self_tint = player_class == CLASS_RUBY ? (ruby_stone_t > 0 ? 0x70A0A0A0 : 0x70D82040) : codecracker_tint_local();
+    double self_tint = player_class == CLASS_RUBY
+        ? (ruby_form == RUBY_FORM_STONE ? 0x70A0A0A0
+           : ruby_form == RUBY_FORM_ICE ? 0x70A0C8FF : 0x70D82040)
+        : codecracker_tint_local();
     draw_fighter_tint(px, py, draw_angle, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
     draw_guard(player->x, player->y, player->angle, player_block * alpha, player_scale);
     draw_purple_guard(player->x, player->y, player_purple_guard_visible() * alpha, player_scale);
-    if (player_class == CLASS_RUBY && ruby_stone_t > 0)
-        ring(player->x, player->y, 38 * player_scale, 5, 0xCCAAAAAA);
+    if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL) {
+        double ring_col = ruby_form == RUBY_FORM_STONE ? 0xCCAAAAAA : 0xCCBBDDFF;
+        ring(player->x, player->y, 38 * player_scale, 5, ring_col);
+    }
 }
 
 static double enemy_pale_tint(void) {

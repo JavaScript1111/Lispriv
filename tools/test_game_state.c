@@ -425,16 +425,13 @@ void net_publish_crash(double crash) {
     stub_crash[0] = crash;
 }
 double net_player_crash(double slot) { return stub_crash[(int)slot]; }
-static double stub_poke[4], stub_pkx[4], stub_pky[4], stub_invis[4], stub_pubcls[4];
-void net_publish_poke(double x, double y, double poke) {
-    (void)x; (void)y;
-    stub_poke[0] = poke;
+static double stub_form[4], stub_invis[4], stub_pubcls[4];
+void net_publish_form(double form) {
+    stub_form[0] = form;
 }
 void net_publish_invis(double on) { stub_invis[0] = on; }
 void net_publish_cls(double cls) { stub_pubcls[0] = cls; }
-double net_player_poke(double slot) { return stub_poke[(int)slot]; }
-double net_player_poke_x(double slot) { return stub_pkx[(int)slot]; }
-double net_player_poke_y(double slot) { return stub_pky[(int)slot]; }
+double net_player_form(double slot) { return stub_form[(int)slot]; }
 double net_player_invis(double slot) { return stub_invis[(int)slot]; }
 static double stub_brick[4], stub_bkx[4], stub_bky[4], stub_bkdx[4], stub_bkdy[4];
 void net_publish_brick(double x, double y, double dx, double dy, double shot) {

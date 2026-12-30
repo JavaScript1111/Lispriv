@@ -20,7 +20,8 @@ static double player_walk_speed(void) {
     /* +5% at healthy HP, smoothly falling to 75% of that speed at
      * approximately three ordinary punches remaining. Dodges are unchanged. */
     spd *= WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount());
-    if (player_class == CLASS_RUBY && ruby_stone_t > 0) spd *= 0.1;
+    if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_STONE) spd *= 0.1;
+    if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_ICE) spd *= 0.3;
     if (player_class == CLASS_AZUM && player_level >= 2) {
         spd = spd * (1 + azum_speed_bonus);
     } else if (player_class == CLASS_ORDINARY && player_level >= 2) {

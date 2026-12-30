@@ -15,7 +15,7 @@ static void start_punch_now(void) {
     punch->hit = 0;
     punch_left = punch_time;
     punch_cd = player_class == CLASS_ORDINARY ? punch_cooldown * 0.80 : punch_cooldown;
-    punch_lunge_total = player_class == CLASS_RUBY && ruby_stone_t > 0 ? 0 : punch_lunge_distance;
+    punch_lunge_total = player_class == CLASS_RUBY && ruby_form == RUBY_FORM_STONE ? 0 : punch_lunge_distance;
     punch_lunge_left = punch_lunge_total;
     punch_lunge_t = 0;
     queued_punch = 0;
@@ -143,7 +143,7 @@ static void start_dash_now(void) {
 static void fire_quick_dash(void) {
     double jm;
     if (boss_is_santa_dodge() == 1) return;
-    if (player_class == CLASS_RUBY && ruby_stone_t > 0) return;
+    if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_STONE) return;
     if (finished != 0 || quick_dash_t > 0 || quick_dash_cd > 0 || player_stun > 0 || player_freeze > 0 ||
         player_grabbed() == 1 || plates_lock_me == 1 || astra_locked() == 1 || player_block == 1) {
         return;
@@ -180,7 +180,7 @@ static void fire_dodge(int side) {
         quick_dash_t > 0 || dash_active > 0 || player_stun > 0 || player_freeze > 0 ||
         player_grabbed() == 1 || plates_lock_me == 1 || astra_locked() == 1 ||
         astra_parry_active() == 1 || player_block == 1 || pthrow_t > 0 ||
-        punch_player_push_left > 0 || (player_class == CLASS_RUBY && ruby_stone_t > 0)) return;
+        punch_player_push_left > 0 || (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_STONE)) return;
     quick_dash_dx = -side * sin(player->angle);
     quick_dash_dy = side * cos(player->angle);
     quick_dash_t = DODGE_TIME;
@@ -206,11 +206,20 @@ static void fire_super(void) {
         return;
     }
     if (player_class == CLASS_RUBY) {
-        if (ruby_allowed() != 1 || finished != 0 || super_cd > 0 || ruby_stone_t > 0 ||
+        if (ruby_allowed() != 1 || finished != 0 || super_cd > 0 ||
             player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || quick_dash_t > 0) return;
-        ruby_stone_t = 4;
+        /* Stone: transform into an object. Each press cycles the form:
+         * normal Ruby -> stone -> ice -> normal Ruby. Each non-normal form
+         * lasts RUBY_FORM_TIME seconds, then reverts automatically. */
+        double next_form = RUBY_FORM_NORMAL;
+        if (ruby_form == RUBY_FORM_NORMAL) next_form = RUBY_FORM_STONE;
+        else if (ruby_form == RUBY_FORM_STONE) next_form = RUBY_FORM_ICE;
+        else next_form = RUBY_FORM_NORMAL;
+        ruby_form = next_form;
+        ruby_form_t = (next_form == RUBY_FORM_NORMAL) ? 0 : RUBY_FORM_TIME;
         punch_lunge_left = 0;
         player_vel_reset();
+        if (game_state == ST_ONLINE) net_publish_form(next_form);
         super_cd = admin_cheat_nocd() == 1 ? 0 : (player_level >= 3 ? 10 : 12);
         return;
     }

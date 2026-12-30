@@ -100,7 +100,7 @@ void net_publish_turrets(double x1, double y1, double hp1, double x2, double y2,
 
 void net_publish_dash(double x, double y, double dx, double dy, double dash);
 void net_publish_crash(double crash);
-void net_publish_poke(double x, double y, double poke);
+void net_publish_form(double form);
 void net_publish_invis(double on);
 void net_publish_cls(double cls);
 
@@ -182,9 +182,7 @@ double net_player_xball_dx(double slot);
 double net_player_xball_dy(double slot);
 double net_player_xball(double slot);
 double net_player_crash(double slot);
-double net_player_poke(double slot);
-double net_player_poke_x(double slot);
-double net_player_poke_y(double slot);
+double net_player_form(double slot);
 double net_player_invis(double slot);
 double net_player_codecracker_super(double slot);
 double net_player_dash(double slot);

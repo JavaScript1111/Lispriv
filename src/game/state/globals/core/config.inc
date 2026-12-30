@@ -132,11 +132,13 @@ double CLASS_ASTRA;
 double CLASS_CODECRACKER;
 double CLASS_IZUM;
 double CLASS_RUBY;
-double ruby_stone_t;
+/* Ruby stone form: ruby_form selects the transformed object (0 normal,
+ * 1 stone, 2 ice); ruby_form_t is the remaining duration before reverting
+ * to normal Ruby. The old ruby_stone_t boolean is replaced by this. */
+double ruby_form;
+double ruby_form_t;
 double ruby_drain_t;
 double ruby_push_t, ruby_push_x, ruby_push_y, ruby_push_dx, ruby_push_dy;
-/* Ruby poke: a short-range tap. ruby_poke_t counts down while active. */
-double ruby_poke_t;
 /* Ruby invisibility: remaining seconds while hidden from foes. */
 double ruby_invis_t;
 /* Ruby class switch: target class and remaining seconds before returning. */
