@@ -52,14 +52,15 @@ static void draw_lobby(void) {
     text("Cubic Battle 4", ui_button_draw_x(lobby_label_x(text_ink_width("Cubic Battle 4")), title_y), title_y,
          text_color);
     if (christmas_active() == 1) {
+        /* New Year inscription at the very top of the lobby, above the title. */
+        const char *greet = tr_new_year_greeting();
+        double greet_y = 50;
+        text_scaled(greet, ui_button_draw_x(lobby_label_x(text_ink_width(greet) * 0.7), greet_y), greet_y,
+                    christmas_gold + RGB(0,0,0), 0.7);
         const char *banner = tr_christmas_banner();
         double banner_y = title_y + 34;
         text_scaled(banner, ui_button_draw_x(lobby_label_x(text_ink_width(banner) * 0.6), banner_y), banner_y,
                     christmas_gold + RGB(0,0,0), 0.6);
-        const char *greet = tr_new_year_greeting();
-        double greet_y = banner_y + 40;
-        text_scaled(greet, ui_button_draw_x(lobby_label_x(text_ink_width(greet) * 0.55), greet_y), greet_y,
-                    christmas_gold + RGB(0,0,0), 0.55);
     }
     draw_menu_button(0, tr_play());
     draw_menu_button(1, tr_shop());
