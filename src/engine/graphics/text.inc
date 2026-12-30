@@ -1,6 +1,6 @@
-/* Build glyph quads for solid, rainbow, and subtle shimmer text runs. */
+/* build glyph quads for solid, rainbow, and subtle shimmer text runs. */
 
-/* Map hue in [0, 1) to packed RGB. */
+/* map hue in [0, 1) to packed rgb. */
 static uint32_t rainbow_rgb(float hue) {
     hue = hue - floorf(hue);
     float r = fabsf(hue * 6.0f - 3.0f) - 1.0f;
@@ -13,7 +13,7 @@ static uint32_t rainbow_rgb(float hue) {
            (uint32_t)(b * 255.0f);
 }
 
-/* Shift base color gently in hue and brightness for subtle per-glyph shimmer. */
+/* shift base color gently in hue and brightness for subtle per-glyph shimmer. */
 static uint32_t shimmer_rgb(uint32_t base, float w) {
     uint32_t a = (base >> 24) & 0xFFu;
     if (!a)

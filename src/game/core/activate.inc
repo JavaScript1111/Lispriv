@@ -1,13 +1,13 @@
-/* Deferred activation for ordinary controls.
+/* deferred activation for ordinary controls.
  *
- * A button in this game never runs its command on the touch itself: the finger
+ * a button in this game never runs its command on the touch itself: the finger
  * claims the control on the way down and the command runs on the way up, while
- * the finger still rests on that very control. A finger that slides away, or a
+ * the finger still rests on that very control. a finger that slides away, or a
  * touch the system cancels, never fires anything, and one release fires
  * exactly one command.
  *
- * The screen owns the numbering: `kind` must stay the same for one control and
- * must differ for every other control of the same screen. The engine keeps one
+ * the screen owns the numbering: `kind` must stay the same for one control and
+ * must differ for every other control of the same screen. the engine keeps one
  * small table of claims, so every screen shares this rule instead of keeping
  * its own copy of it.
  */
@@ -27,7 +27,7 @@ static void ui_act_reset(void) {
     }
 }
 
-/* Remember the control this finger landed on. */
+/* remember the control this finger landed on. */
 static void ui_act_claim(double kind, double id) {
     double i = 0;
     while (i < UI_ACT_SLOTS) {
@@ -46,12 +46,12 @@ static void ui_act_claim(double kind, double id) {
         }
         i = i + 1;
     }
-    /* Every slot is busy: the newest finger takes the first one. */
+    /* every slot is busy: the newest finger takes the first one. */
     ui_act_kind[0] = kind;
     ui_act_id[0] = id;
 }
 
-/* Take the claim of this finger, if it still has one. */
+/* take the claim of this finger, if it still has one. */
 static double ui_act_take(double id) {
     double i = 0;
     while (i < UI_ACT_SLOTS) {
@@ -72,8 +72,8 @@ static double ui_act_take(double id) {
     return UI_ACT_NONE;
 }
 
-/* The command runs only when the finger lifts on the very same control: the
- * screen tells which control lies under the release point. A claim that does
+/* the command runs only when the finger lifts on the very same control: the
+ * screen tells which control lies under the release point. a claim that does
  * not match is dropped, so a second release can never fire it again. */
 static double ui_act_release(double id, double kind_at_release) {
     double kind = ui_act_take(id);

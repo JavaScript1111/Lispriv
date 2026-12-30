@@ -78,7 +78,7 @@ static double circle_hits_box(double cx, double cy, double r, double bx, double 
     return circle_hits_rect(cx, cy, r, bx, by, bang, bh, bh);
 }
 
-/* Test circle against fighter cube body and side hands matching 50x50 sprite pixels. */
+/* test circle against fighter cube body and side hands matching 50x50 sprite pixels. */
 static double ball_hits_fighter_r(double cx, double cy, double r, double fx, double fy, double fang, double scale) {
     double s = cube_scale * scale;
     double body_h = 16.5 * s;
@@ -90,7 +90,7 @@ static double ball_hits_fighter_r(double cx, double cy, double r, double fx, dou
     return circle_hits_rect(cx, cy, r, fx, fy, fang, hand_u, hand_v);
 }
 
-/* Test swept projectile segment against fighter cube body and side hands. */
+/* test swept projectile segment against fighter cube body and side hands. */
 static double ball_seg_hits_fighter(double ox, double oy, double nx, double ny, double r, double fx, double fy,
                                     double fang, double scale) {
     if (ball_hits_fighter_r(ox, oy, r, fx, fy, fang, scale) == 1 ||

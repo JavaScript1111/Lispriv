@@ -18,10 +18,10 @@ typedef struct {
     int loaded, has_file;
     int language, hitboxes, musicvol, winter, theme, mode, chosen, graphics, ultra;
     int legal;
-    int pin2;       /* Active account extra-password hash. */
+    int pin2;       /* active account extra-password hash. */
     char pin2_nick[LOGIN_NICK_MAX + 1];
-    int pdc, pdv; /* Personal data consent timestamp and revision. */
-    int ground;   /* Ground campaign progress: highest beaten boss level. */
+    int pdc, pdv; /* personal data consent timestamp and revision. */
+    int ground;   /* ground campaign progress: highest beaten boss level. */
     int extra_line_n;
     char extra_lines[SETTINGS_EXTRA_LINES_MAX][128];
     int pin2_file_version;
@@ -31,8 +31,8 @@ typedef struct {
     char pin2_future_lines[PIN2_EXTRA_LINES_MAX][128];
 } Settings;
 static Settings st = {.lock = DS_MUTEX_INIT};
-/* Serialize snapshots through disk writes so an older settings snapshot cannot
- * overwrite a newer PIN during concurrent account/settings operations. */
+/* serialize snapshots through disk writes so an older settings snapshot cannot
+ * overwrite a newer pin during concurrent account/settings operations. */
 static DSMutex settings_file_lock = DS_MUTEX_INIT;
 
 static void st_lock(void) { ds_mutex_lock(st.lock); }
@@ -168,7 +168,7 @@ static void pin2_vault_write_file_locked(char *out_buf, size_t out_cap, int *has
         *has_entries = count > 0;
 }
 
-static char sys_lang[8]; /* Device ISO 639-1 language code. */
+static char sys_lang[8]; /* device iso 639-1 language code. */
 
 void net_set_system_language(const char *code) {
     st_lock();
@@ -176,7 +176,7 @@ void net_set_system_language(const char *code) {
     st_unlock();
 }
 
-/* Fresh installs always start in English. Language selection remains an
+/* fresh installs always start in english. language selection remains an
  * explicit in-game choice instead of following a device-locale guess. */
 static int system_language_default(void) {
     return 0;
@@ -350,7 +350,7 @@ static void settings_read(void) {
         }
     }
     st_lock();
-    /* Another thread may have initialized or modified settings while this
+    /* another thread may have initialized or modified settings while this
      * thread was reading disk; never replace that newer in-memory state. */
     if (st.loaded) { st_unlock(); return; }
     st.language = language ? 1 : 0;
@@ -360,7 +360,7 @@ static void settings_read(void) {
     st.theme = theme ? 1 : 0;
     st.mode = mode >= 0 && mode <= 1 ? mode : 0;
     st.chosen = chosen > 0 ? 1 : 0;
-    /* MSAA is the default and the removed upscale mode is migrated to it. */
+    /* msaa is the default and the removed upscale mode is migrated to it. */
     st.graphics = graphics >= 0 && graphics <= 2 ? graphics : 1;
     st.ultra = ultra ? 1 : 0;
     st.legal = legal;
@@ -368,7 +368,7 @@ static void settings_read(void) {
     snprintf(st.pin2_nick, sizeof(st.pin2_nick), "%s", pin2_nick);
     st.pdc = pdc > 0 ? pdc : 0;
     st.pdv = pdc > 0 && pdv > 0 ? pdv : 0;
-    st.ground = ground >= 0 && ground <= 8 ? ground : 0; /* BOSS_LEVELS_COUNT */
+    st.ground = ground >= 0 && ground <= 8 ? ground : 0; /* boss_levels_count */
     st.extra_line_n = extra_line_n;
     memcpy(st.extra_lines, extra_lines, sizeof(st.extra_lines));
     st.pin2_file_version = vault_ver;
@@ -376,7 +376,7 @@ static void settings_read(void) {
     memcpy(st.pin2_vault, vault, sizeof(st.pin2_vault));
     st.pin2_future_line_n = future_n;
     memcpy(st.pin2_future_lines, future_lines, sizeof(st.pin2_future_lines));
-    /* Migrate legacy settings.dat pin2 + pin2_nick into the multi-account vault,
+    /* migrate legacy settings.dat pin2 + pin2_nick into the multi-account vault,
      * and recover active account's pin2 if settings.dat had 0 or lost pin2_nick
      * while the vault still holds an active extra password. */
     if (st.pin2_nick[0]) {
@@ -511,7 +511,7 @@ void net_save_winter_theme(double on) {
     settings_push_to_cloud();
 }
 
-/* Return local menu theme flag. */
+/* return local menu theme flag. */
 double net_load_new_theme(void) {
     double v;
     settings_read();
@@ -530,7 +530,7 @@ void net_save_new_theme(double on) {
     settings_write();
 }
 
-/* Menu theme: 0 ordinary, 1 New Year. Anything else is treated as ordinary. */
+/* menu theme: 0 ordinary, 1 new year. anything else is treated as ordinary. */
 double net_load_theme_mode(void) {
     double v;
     settings_read();
@@ -549,7 +549,7 @@ void net_save_theme_mode(double mode) {
     settings_write();
 }
 
-/* Whether the player ever pressed the theme button. Old saves with a style
+/* whether the player ever pressed the theme button. old saves with a style
  * line count as an explicit choice, so their theme is respected at once. */
 double net_load_theme_chosen(void) {
     double v;
@@ -569,7 +569,7 @@ void net_save_theme_chosen(double on) {
     settings_write();
 }
 
-/* Rendering preference is device-local: a phone and a PC can support different
+/* rendering preference is device-local: a phone and a pc can support different
  * antialiasing paths, so this is intentionally not synchronized to cloud. */
 double net_load_graphics_mode(void) {
     double v;
@@ -620,7 +620,7 @@ void net_save_settings(double language, double hitboxes) {
     settings_push_to_cloud();
 }
 
-/* Grounds is player progress rather than a visual device preference.  Keep a
+/* grounds is player progress rather than a visual device preference.  keep a
  * separate little file for a device-only profile so two local names cannot
  * unlock campaign stages for one another. */
 static int local_ground_read(void) {
@@ -634,7 +634,7 @@ static int local_ground_read(void) {
             ground = 0;
         fclose(f);
     }
-    /* Grounds ladder size (BOSS_LEVELS_COUNT in the game TU). */
+    /* grounds ladder size (boss_levels_count in the game tu). */
     return ground >= 0 && ground <= 8 ? ground : 0;
 }
 
@@ -657,7 +657,7 @@ double net_load_ground_won(void) {
 }
 
 void net_save_ground_won(double won) {
-    int value = won >= 0 && won <= 8 ? (int)won : 0; /* BOSS_LEVELS_COUNT */
+    int value = won >= 0 && won <= 8 ? (int)won : 0; /* boss_levels_count */
     if (net_local_profile_active() == 1) {
         local_ground_write(value);
         return;
@@ -722,7 +722,7 @@ double settings_legal_ts(void) {
     return v;
 }
 
-/* Record personal data consent version and timestamp locally (0 = withdrawn). */
+/* record personal data consent version and timestamp locally (0 = withdrawn). */
 void settings_set_pd_consent(double version) {
     settings_read();
     st_lock();
@@ -742,7 +742,7 @@ double settings_pd_consent_version(void) {
     return v;
 }
 
-/* Upload personal data consent version and timestamp to cloud profile. */
+/* upload personal data consent version and timestamp to cloud profile. */
 void net_pd_consent_upload(void) {
     char nick[LOGIN_NICK_MAX + 1] = "", url[URL], body[BODY];
     int pdc, pdv;
@@ -764,13 +764,13 @@ void net_pd_consent_upload(void) {
     http_patch_async(url, body);
 }
 
-/* Keep the secondary-password hash in a private per-account node so it
+/* keep the secondary-password hash in a private per-account node so it
  * survives reinstall without exposing it through the public user profile,
  * while also maintaining a versioned multi-account local vault for full
  * backwards and forwards compatibility across versions. */
 static int settings_pin2_push_to_cloud(void);
 
-/* Returns: 2 = found hash, 1 = missing, -2 = HTTP 403 (rule not deployed), 0 = error. */
+/* returns: 2 = found hash, 1 = missing, -2 = http 403 (rule not deployed), 0 = error. */
 static int settings_pin2_fetch_key(const char *key, int *out_hash) {
     char url[URL], resp[RESP];
     const char *p;
@@ -886,11 +886,11 @@ static int settings_pin2_sync_from_cloud_ex(const char *nick, const char *typed_
 
     if (!any_found) {
         if (any_forbidden) {
-            /* Unknown is not "no password": do not bypass a cloud PIN on
+            /* unknown is not "no password": do not bypass a cloud pin on
              * a new device or claim synchronization succeeded. */
             return 0;
         } else if (local_hash > 0 && !local_cleared) {
-            /* Migrate pre-cloud or offline extra password into cloud. */
+            /* migrate pre-cloud or offline extra password into cloud. */
             hash = local_hash;
             need_push = 1;
         } else {
@@ -898,10 +898,10 @@ static int settings_pin2_sync_from_cloud_ex(const char *nick, const char *typed_
         }
     }
 
-    /* A zero from an older/cloud copy cannot safely erase a positive local
-     * vault. Without a shared revision we cannot distinguish a deliberate
+    /* a zero from an older/cloud copy cannot safely erase a positive local
+     * vault. without a shared revision we cannot distinguish a deliberate
      * removal on another device, so keep the local lock and do not write it
-     * back to the server automatically. An explicit change resolves it. */
+     * back to the server automatically. an explicit change resolves it. */
     if (any_found && hash == 0 && local_hash > 0 && !local_cleared) {
         hash = local_hash;
         need_push = 0;
@@ -920,10 +920,6 @@ static int settings_pin2_sync_from_cloud_ex(const char *nick, const char *typed_
     return 1;
 }
 
-static int settings_pin2_sync_from_cloud(const char *nick) {
-    return settings_pin2_sync_from_cloud_ex(nick, nick);
-}
-
 static int settings_pin2_patch_key(const char *key, int hash) {
     char url[URL], body[128];
     if (!key || !*key || !net.base[0])
@@ -935,7 +931,7 @@ static int settings_pin2_patch_key(const char *key, int hash) {
     return fb_http("PATCH", url, body, NULL, 0);
 }
 
-/* The canonical key is authoritative. A failed compatibility mirror must
+/* the canonical key is authoritative. a failed compatibility mirror must
  * not undo a successful canonical save; a failed primary must never be
  * reported as saved, even if an alias happened to accept the write. */
 static int settings_pin2_push_value(const char *nick, int hash) {
@@ -953,8 +949,8 @@ static int settings_pin2_push_value(const char *nick, int hash) {
         int mirror = settings_pin2_patch_key(lower_nick, hash);
         if (mirror != 200) {
             if (net_log_ok()) LOGERR("extra-password compatibility mirror failed: HTTP %d", mirror);
-            /* On deletion a stale positive alias would resurrect the PIN.
-             * Keep the local PIN and report failure until both nodes agree. */
+            /* on deletion a stale positive alias would resurrect the pin.
+             * keep the local pin and report failure until both nodes agree. */
             if (hash == 0) return 0;
         }
     }
@@ -1001,8 +997,8 @@ static void settings_pin2_forget_account(const char *nick) {
     settings_write();
 }
 
-/* Restore active extra password from the vault for a remembered account
- * before deciding whether autologin is permitted. Returns the active hash. */
+/* restore active extra password from the vault for a remembered account
+ * before deciding whether autologin is permitted. returns the active hash. */
 static int settings_pin2_restore_for_nick(const char *nick) {
     int local_hash = 0, local_cleared = 0;
     if (!nick || !*nick)
@@ -1040,8 +1036,8 @@ int net_save_pin2(int hash) {
         is_local = 1;
     }
     lg_unlock();
-    /* Do not replace a working local password unless the account write has
-     * succeeded. A failed update is retryable and leaves the previous PIN. */
+    /* do not replace a working local password unless the account write has
+     * succeeded. a failed update is retryable and leaves the previous pin. */
     if (!is_local && !settings_pin2_push_value(nick, clean_hash)) return 0;
     st_lock();
     st.pin2 = clean_hash;

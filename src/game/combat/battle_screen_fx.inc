@@ -28,7 +28,7 @@ static void draw_vignette(void) {
     }
 }
 
-/* Peak red hit-feedback opacity; an alpha of zero is opaque to the renderer. */
+/* peak red hit-feedback opacity; an alpha of zero is opaque to the renderer. */
 #define HURT_FLASH_ALPHA 0.07
 #define HURT_FLASH_RGB 0xB04848
 
@@ -40,15 +40,15 @@ static void draw_hurt_flash(void) {
     rect(0, 0, screen_w, screen_h, (((uint32_t)a) << 24) | HURT_FLASH_RGB);
 }
 
-/* Draw pre-HUD screen FX. */
+/* draw pre-hud screen fx. */
 static void draw_screen_fx(void) {
     draw_vignette();
 }
 
-/* Record per-frame fighter displacement for motion-blur trails. */
+/* record per-frame fighter displacement for motion-blur trails. */
 static void motion_blur_track(void) {
-    /* Keep the last real displacement while the finisher's shared alpha fades
-     * its ghosts. Updating stationary bodies here used to zero the trace in a
+    /* keep the last real displacement while the finisher's shared alpha fades
+     * its ghosts. updating stationary bodies here used to zero the trace in a
      * single frame. */
     if (death_active() == 1) {
         return;

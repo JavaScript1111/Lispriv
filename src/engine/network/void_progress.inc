@@ -1,4 +1,4 @@
-/* Independent optional skin state, stored outside the legacy bitmask. */
+/* independent optional skin state, stored outside the legacy bitmask. */
 #define VOID_PROGRESS_FILE "void_skin.dat"
 static void void_progress_read(int *owned, int *selected) {
     char path[320]; FILE *f;

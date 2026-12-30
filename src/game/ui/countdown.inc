@@ -1,20 +1,12 @@
-/* Minute-accurate countdown to New Year 2027 in Votkinsk (UTC+4).
- *
- * ds_wall_clock() is UTC epoch time.  New Year in Votkinsk is therefore
- * 2026-12-31 20:00 UTC, one hour before Moscow.  The display deliberately
- * has no badge or panel: it is a small, plain line at the top of the lobby. */
+/* days left until new year 2027 in votkinsk (utc+4), for the lobby npc dialogue.
+ * the lobby itself no longer shows a countdown timer - it shows the new year
+ * greeting right away - but the npc still says how many days are left. */
 
 #define COUNTDOWN_YEAR 2027
 #define COUNTDOWN_UTC_OFFSET (4L * 60L * 60L)
-#define COUNTDOWN_MIN_CLOCK 1767225600L /* 2026-01-01T00:00:00Z; earlier means an unset clock */
-#define COUNTDOWN_TEXT_MAX 72
+#define COUNTDOWN_MIN_CLOCK 1767225600L /* 2026-01-01t00:00:00z; earlier means an unset clock */
 
-static char countdown_text[COUNTDOWN_TEXT_MAX];
-static double countdown_ok;
-static long countdown_last_minute = -1;
-static double countdown_last_language = -1;
-
-/* Days from 1970-01-01 to a civil date (Howard Hinnant's days_from_civil). */
+/* days from 1970-01-01 to a civil date (howard hinnant's days_from_civil). */
 static double countdown_days_from_civil(long y, long m, long d) {
     long era, yoe, doy, doe;
     y = m <= 2 ? y - 1 : y;
@@ -25,13 +17,13 @@ static double countdown_days_from_civil(long y, long m, long d) {
     return (double)(era * 146097L + doe - 719468L);
 }
 
-/* 1 January 2027 at 00:00 in Votkinsk, expressed as a UTC epoch second. */
+/* 1 january 2027 at 00:00 in votkinsk, expressed as a utc epoch second. */
 static long countdown_target(void) {
     return (long)(countdown_days_from_civil(COUNTDOWN_YEAR, 1, 1) * 86400.0) - COUNTDOWN_UTC_OFFSET;
 }
 
-/* Remaining minutes, rounded up so the countdown never reaches zero before
- * midnight.  It still changes only once a minute. */
+/* remaining minutes, rounded up so the count never reaches zero before
+ * midnight. it still changes only once a minute. */
 static long countdown_minutes_left(long now) {
     long target;
     if (now < COUNTDOWN_MIN_CLOCK) {
@@ -52,55 +44,14 @@ static long countdown_days_left(long now) {
     return left / (24L * 60L);
 }
 
-/* A compact timer only - it deliberately does not say what it counts down to. */
-static void countdown_build(void) {
-    long now = ds_wall_clock();
-    long left = countdown_minutes_left(now);
-    long minute = now / 60L;
-    long days, hours, minutes;
-    if (left < 0) {
-        countdown_ok = 0;
-        countdown_text[0] = 0;
-        return;
-    }
-    countdown_ok = 1;
-    if (minute == countdown_last_minute && language == countdown_last_language && countdown_text[0]) {
-        return;
-    }
-    countdown_last_minute = minute;
-    countdown_last_language = language;
-    days = left / (24L * 60L);
-    hours = (left / 60L) % 24L;
-    minutes = left % 60L;
-    if (language == 1) {
-        snprintf(countdown_text, sizeof(countdown_text), "%ld д. %ld ч. %ld мин.", days, hours, minutes);
-    } else {
-        snprintf(countdown_text, sizeof(countdown_text), "%ld d. %ld h. %ld min.", days, hours, minutes);
-    }
-}
-
-static double countdown_font(void) {
-    return clamp(screen_w / 1500.0, 0.30, 0.42);
-}
-
-static double countdown_x(void) {
-    return (screen_w - text_ink_width(countdown_text) * countdown_font()) / 2;
-}
-
-static double countdown_y(void) {
-    return 60;
-}
-
-/* The countdown belongs to the lobby only.  It stays clear of gameplay and
- * other menus, and it has no background behind it. */
-static void draw_countdown(void) {
+/* the new year greeting at the top of the lobby, where the countdown timer
+ * used to be. shown right away, no waiting for the date. */
+static void draw_lobby_greeting(void) {
     if (game_state != ST_LOBBY) {
         return;
     }
-    countdown_build();
-    if (countdown_ok == 0 || countdown_text[0] == 0) {
-        return;
-    }
-    text_scaled(countdown_text, ui_button_draw_x(countdown_x(), countdown_y()), countdown_y(), 0xFFFFFFFF,
-                countdown_font());
+    const char *greet = tr_new_year_greeting();
+    double greet_y = 60;
+    text_scaled(greet, ui_button_draw_x(lobby_label_x(text_ink_width(greet) * 0.7), greet_y), greet_y,
+                christmas_gold + RGB(0, 0, 0), 0.7);
 }

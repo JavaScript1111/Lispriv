@@ -95,7 +95,7 @@ void net_publish_universe(double x, double y, double counter) {
     unlock();
 }
 
-/* Ruby crash: publish a 1 so every peer learns the crash before it exits. */
+/* ruby crash: publish a 1 so every peer learns the crash before it exits. */
 void net_publish_crash(double crash) {
     lock();
     if (net.me.crash != crash)
@@ -108,8 +108,8 @@ void net_publish_crash(double crash) {
     unlock();
 }
 
-/* Ruby stone form: publish the transformed object (0 normal, 1 stone, 2 ice)
- * so every peer renders and applies the correct form. The Ruby push is synced
+/* ruby stone form: publish the transformed object (0 normal, 1 stone, 2 ice)
+ * so every peer renders and applies the correct form. the ruby push is synced
  * through the punch fractional-shot path, so it needs no separate field. */
 void net_publish_form(double form) {
     lock();
@@ -135,7 +135,7 @@ void net_publish_invis(double on) {
     unlock();
 }
 
-/* Re-publish the battle class after a Ruby class switch so every peer sees the
+/* re-publish the battle class after a ruby class switch so every peer sees the
  * new class through the normal actor sync. */
 void net_publish_cls(double cls) {
     lock();
@@ -177,7 +177,7 @@ void net_publish_brick(double x, double y, double dx, double dy, double shot) {
     unlock();
 }
 
-/* Publish a Christmas snowball launch for the other clients to simulate. */
+/* publish a christmas snowball launch for the other clients to simulate. */
 void net_publish_xball(double x, double y, double dx, double dy, double shot) {
     lock();
     if (net.me.xball != shot)
@@ -358,7 +358,7 @@ double net_event(void) {
 
 double net_event_ts(void) {
     double v;
-    /* Promote a due transition before exposing its shared start time. */
+    /* promote a due transition before exposing its shared start time. */
     (void)net_event();
     lock();
     v = (double)net.event_at;

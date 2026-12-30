@@ -47,21 +47,6 @@ static const char *tr_punch(void) {
     return "Punch";
 }
 
-static const char *tr_quick_dash(void) {
-    if (language == 1) {
-        return "Рывок";
-    }
-    return "Dash";
-}
-
-/* Astra's class skill remains a purple shield, not the removed generic block. */
-static const char *tr_astra_shield(void) {
-    if (language == 1) {
-        return "Щит";
-    }
-    return "Shield";
-}
-
 static const char *tr_tap_to_return(void) {
     if (language == 1) {
         return "Нажмите, чтобы выйти";
@@ -116,13 +101,6 @@ static const char *tr_close(void) {
         return "Закрыть";
     }
     return "Close";
-}
-
-static const char *tr_type_message(void) {
-    if (language == 1) {
-        return "Введите сообщение...";
-    }
-    return "Type a message...";
 }
 
 static const char *tr_send(void) {
@@ -208,20 +186,6 @@ static const char *tr_achievement_true_puppet_desc(void) {
         return "Побывать на ивенте с Дедом Морозом, который швыряется конфетами. Награда: скин Puppet для CodeCracker";
     }
     return "Visit the candy-throwing Ded Moroz event. Reward: CodeCracker's Puppet skin";
-}
-
-static const char *tr_achievement_buk(void) {
-    if (language == 1) {
-        return "Подарок буКа";
-    }
-    return "ebuC's gift";
-}
-
-static const char *tr_achievement_buk_desc(void) {
-    if (language == 1) {
-        return "Быть на ивенте Дедом Морозом в онлайне";
-    }
-    return "Be at the event as Santa online";
 }
 
 static const char *tr_achievement_open(void) {

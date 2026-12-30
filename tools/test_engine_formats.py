@@ -77,7 +77,7 @@ def check(path):
         if not parts:
             continue
         if name in ("fscanf", "sscanf"):
-                        # The first argument is the file, the second is the format.
+                        # the first argument is the file, the second is the format.
             if len(parts) < 3:
                 continue
             fm = re.match(r'\s*"((?:[^"\\]|\\.)*)"', parts[1])

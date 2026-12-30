@@ -91,8 +91,8 @@ static double admin_header(void) { return 0xFF000000; }
 
 static double admin_frame(void) { return 0xFFFFFFFF; }
 
-/* CCP uses the same treatment as the epilepsy-warning actions: black/dark
- * faces, white lettering and a proper white outline. Selection must never
+/* ccp uses the same treatment as the epilepsy-warning actions: black/dark
+ * faces, white lettering and a proper white outline. selection must never
  * turn a control into a flat white tile. */
 static double admin_on(void) { return 0xFF303030; }
 

@@ -141,8 +141,8 @@ static int kb_call_void_method(const char *name) {
 
 void ds_set_activity(void *act) { kb_activity = (ANativeActivity *)act; }
 
-/* Wall clock for the New Year countdown: the Java bridge hands over the device
- * time in milliseconds, in seconds here. A missing bridge returns 0 and the
+/* wall clock for the new year countdown: the java bridge hands over the device
+ * time in milliseconds, in seconds here. a missing bridge returns 0 and the
  * badge simply stays hidden. */
 static long kb_call_long_method(const char *name) {
     int attached = 0;
@@ -205,7 +205,7 @@ void keyboard_hide(void) {
         ANativeActivity_hideSoftInput(kb_activity, ANATIVEACTIVITY_HIDE_SOFT_INPUT_IMPLICIT_ONLY);
 }
 
-/* Copy active IME text into caller-owned buffer. */
+/* copy active ime text into caller-owned buffer. */
 void keyboard_get_text_to(char *dst, size_t cap) {
     if (!dst || cap == 0) {
         return;
@@ -302,7 +302,7 @@ void keyboard_type(const char *text) {
     kb_sync_editor();
 }
 
-/* Delete exactly one trailing UTF-8 codepoint; never clear a whole streak. */
+/* delete exactly one trailing utf-8 codepoint; never clear a whole streak. */
 void keyboard_backspace(void) {
     pthread_mutex_lock(&kb_mutex);
     while (kb_len > 0) {
@@ -326,7 +326,7 @@ void keyboard_cancel_repeat(void) {
     pthread_mutex_unlock(&kb_repeat_mutex);
 }
 
-/* Called once per Android game loop with CLOCK_MONOTONIC milliseconds. */
+/* called once per android game loop with clock_monotonic milliseconds. */
 void keyboard_tick(uint64_t now_ms) {
     int show;
     pthread_mutex_lock(&kb_mutex);

@@ -1,4 +1,4 @@
-/* Read-only UI geometry and test hooks for PC controls and headless runs. */
+/* read-only ui geometry and test hooks for pc controls and headless runs. */
 
 double game_pc_state(void) { return game_state; }
 
@@ -41,13 +41,13 @@ void game_pc_pads(float *ax, float *ay, float *a2x, float *a2y, float *dash_x, f
         *radius = (float)battle_pad_r();
 }
 
-/* Left and right dodges have separate cooldowns and virtual touch IDs. */
+/* left and right dodges have separate cooldowns and virtual touch ids. */
 void game_pc_dodge_left(float *x, float *y) {
     if (x) *x = (float)dodge_pad_x(-1);
     if (y) *y = (float)dodge_pad_y();
 }
 
-/* Second class-super pad position for the PC keyboard bridge. */
+/* second class-super pad position for the pc keyboard bridge. */
 void game_pc_super2_pad(float *x, float *y, float *r) {
     battle_sync_super_layout();
     if (x)
@@ -58,14 +58,14 @@ void game_pc_super2_pad(float *x, float *y, float *r) {
         *r = (float)battle_super_pad_r();
 }
 
-/* Christmas snowball pad position for the PC keyboard bridge. */
+/* christmas snowball pad position for the pc keyboard bridge. */
 void game_pc_xmas_pad(float *x, float *y, float *r) {
     if (x) *x = (float)christmas_pad_x();
     if (y) *y = (float)christmas_pad_y();
     if (r) *r = (float)christmas_pad_r();
 }
 
-/* The super pad is drawn (and armed) only for classes that have a super. */
+/* the super pad is drawn (and armed) only for classes that have a super. */
 int game_pc_has_super(void) { return class_has_super(player_class) == 1 ? 1 : 0; }
 
 double game_pc_player_hp(void) { return player ? player->hp : 0.0; }
@@ -114,7 +114,7 @@ double game_pc_remote_bricks(void) { return remote_bricks_live(); }
 double game_pc_class(void) { return player_class; }
 double game_pc_block(void) { return player_block; }
 
-    /* Select owned class for headless tests. */
+    /* select owned class for headless tests. */
 void game_pc_pick_class(double cls) { pick_class(cls); }
 double game_pc_charge(void) { return 0; }
 void game_pc_wheel(float steps) {
@@ -133,7 +133,7 @@ void game_pc_wheel(float steps) {
     }
 }
 
-/* Return login consent checkbox bounds for PC mouse input. */
+/* return login consent checkbox bounds for pc mouse input. */
 void game_pc_login_consent(float *x, float *y, float *size) {
     if (x)
         *x = (float)(login_consent_x() + login_box_sz() * 0.5);
@@ -149,7 +149,7 @@ double game_pc_login_status(void) { return login_status; }
 
 const char *game_pc_login_nick(void) { return login_nick; }
 
-/* Join or create a named online room from the headless test harness. */
+/* join or create a named online room from the headless test harness. */
 static char pc_room_name[25];
 static double pc_room_waiting;
 

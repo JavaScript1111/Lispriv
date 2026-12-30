@@ -58,7 +58,7 @@ def check_firebase_rules() -> None:
         | body_keys("promo.inc")
         | (body_keys("auth_session.inc") - auth_only)
     )
-    # Ruby and Void fields are explicitly validated so undeclared extra keys
+    # ruby and void fields are explicitly validated so undeclared extra keys
     # can be rejected at the database rules layer.
     optional_ruby = {"ruby_level", "ruby_levels", "void_owned", "void_selected"}
     assert optional_ruby <= user, f"Profile rules lack Ruby/Void fields: {sorted(optional_ruby - user)}"
@@ -82,7 +82,7 @@ def check_firebase_rules() -> None:
 
     ban_write = rules["bans"]["$nick"][".write"]
     assert "newData.exists()" in ban_write
-    # The owner is the sole moderator and may not ban themself.
+    # the owner is the sole moderator and may not ban themself.
     assert "$nick.toLowerCase() != 'dimasi4ek229'" in ban_write
     assert "qwertyuiopaj1234@cb4.game" not in ban_write and "qwertyuiopajcb@cb4.game" not in ban_write
 
@@ -132,15 +132,15 @@ def check_assets() -> None:
         for source in directory.rglob("*.inc"):
             names |= set(re.findall(r'"([A-Za-z0-9_./-]+\.png)"', source.read_text(encoding="utf-8")))
     assert names, "No texture references found in the sources"
-    # Android's asset packager rejects the old non-ASCII import names.  Texture
-    # packs use these names as their public API too, so keep them lowercase,
-    # ASCII, and free of spaces.
+    # android's asset packager rejects the old non-ascii import names.  texture
+    # packs use these names as their public api too, so keep them lowercase,
+    # ascii, and free of spaces.
     texture_names = [path.relative_to(ROOT / "assets" / "textures").as_posix()
                      for path in (ROOT / "assets" / "textures").rglob("*") if path.is_file()]
     bad_texture_names = [name for name in texture_names
                          if not name.isascii() or name != name.lower() or " " in name]
     assert not bad_texture_names, f"Invalid texture filenames: {bad_texture_names}"
-    # The uploaded Azum portrait is used unchanged for the normal class card.
+    # the uploaded azum portrait is used unchanged for the normal class card.
     azum_card = ROOT / "assets/textures/azum_card.png"
     azum_source = ROOT / "artwork/source/azum/azum_card_original.png"
     assert azum_card.read_bytes() == azum_source.read_bytes(), "Azum portrait must match the uploaded render"
@@ -394,11 +394,11 @@ def check_assets() -> None:
     assert card_header[:8] == b"\x89PNG\r\n\x1a\n", "The shared Placeholder card must be PNG"
     assert (int.from_bytes(card_header[16:20], "big"), int.from_bytes(card_header[20:24], "big")) == (512, 512), \
         "The shared Placeholder card must be 512x512"
-    # A grayscale PNG is an enforceable guard against bringing back the rejected
-    # purple/cyan question-mark card. The word itself is rendered by the asset.
+    # a grayscale png is an enforceable guard against bringing back the rejected
+    # purple/cyan question-mark card. the word itself is rendered by the asset.
     assert card_header[25] == 0, "The shared Placeholder card must be monochrome grayscale"
-    # Class-super pads are text-only.  Keeping old icon files around makes it
-    # too easy for the HUD to regress to image glyphs.
+    # class-super pads are text-only.  keeping old icon files around makes it
+    # too easy for the hud to regress to image glyphs.
     assert not list((ROOT / "assets" / "textures").glob("super_*.png")), \
         "Ability pads must not ship image icons"
     missing = [
@@ -430,9 +430,9 @@ def check_assets() -> None:
     for asset in required:
         assert asset.is_file(), f"Missing asset: {asset.relative_to(ROOT)}"
 
-    # The complete runtime set is 17 distinct ability sounds, one UI click,
-    # two lobby themes, two ambient beds, disco, and Eclipse Of Two. Keep room
-    # for all 24 so lazy-loaded duel music cannot disappear after SFX preload.
+    # the complete runtime set is 17 distinct ability sounds, one ui click,
+    # two lobby themes, two ambient beds, disco, and eclipse of two. keep room
+    # for all 24 so lazy-loaded duel music cannot disappear after sfx preload.
     mixer = (ROOT / "src" / "engine" / "audio" / "decode_mixer.inc").read_text(encoding="utf-8")
     sound_slots = re.search(r"#define\s+SND_MAX_SOUNDS\s+(\d+)", mixer)
     assert sound_slots and int(sound_slots.group(1)) >= 24, \
@@ -472,7 +472,7 @@ def check_assets() -> None:
             duration = audio.getnframes() / audio.getframerate()
             assert abs(duration - expected) < 0.001, f"Wrong duration for {name}: {duration}"
 
-    # The user's supplied master must be the audible ordinary lobby music;
+    # the user's supplied master must be the audible ordinary lobby music;
     # importing it may add metadata, but may not change the samples or speed.
     config = (ROOT / "src/game/state/create/core/config.inc").read_text(encoding="utf-8")
     assert 'LOBBY_MUSIC = "calm.wav";' in config
@@ -482,13 +482,13 @@ def check_assets() -> None:
         assert master.readframes(master.getnframes()) == shipped.readframes(shipped.getnframes()), \
             "Calm PCM samples changed during import"
 
-    # The old "Azum vs Astra" song and its reference mp3 must stay removed.
+    # the old "azum vs astra" song and its reference mp3 must stay removed.
     assert not (ROOT / "assets" / "audio" / "azum_vs_astra.wav").exists(), "The old song azum_vs_astra.wav is back"
     assert not (ROOT / "assets" / "audio" / "tracks" / "azum_vs_astra.wav").exists(), "The old song is back"
     assert not (ROOT / "And_The_Seraphim_Wept.mp3").exists(), "A third-party mp3 is in the repository again"
     assert not (ROOT / "tools" / "generate_seraphim.py").exists(), "The generator of the old song is back"
 
-    # The requested Azum-Astra theme has its own bundled WAV. The unrelated
+    # the requested azum-astra theme has its own bundled wav. the unrelated
     # removed duel track must stay absent, and quiet menu beds remain lower than themes.
     assert not (ROOT / "assets" / "audio" / "tracks" / "duel.wav").exists(), "The old duel theme is back"
     import struct, math
@@ -567,7 +567,7 @@ def check_audio_rights() -> None:
         assert info.get("ISFT", "").startswith("tools/"), f"{name}: no generator recorded"
         assert "third-party" in info.get("ICMT", ""), f"{name}: the notice must state the sound is original"
 
-    # A leaked recording would be the one thing the notice cannot cover.
+    # a leaked recording would be the one thing the notice cannot cover.
     for pattern in ("*.mp3", "*.m4a", "*.ogg", "*.flac", "*.aac"):
         stray = sorted((ROOT / "assets").rglob(pattern)) + sorted(ROOT.glob(pattern))
         assert not stray, f"Third-party audio in the repository: {[p.name for p in stray]}"
@@ -621,8 +621,8 @@ def check_pc_icon() -> None:
     import sign_pc_exe
     import tempfile
 
-    # Verify PE checksum + CB4EMBED round-trip even when an Authenticode WIN_CERTIFICATE
-    # table sits at the end of a PE32+ executable.
+    # verify pe checksum + cb4embed round-trip even when an authenticode win_certificate
+    # table sits at the end of a pe32+ executable.
     with tempfile.TemporaryDirectory(prefix="cb4-pe-pub-") as tmp_dir:
         tmp = Path(tmp_dir)
         sample_assets = tmp / "assets"
@@ -633,7 +633,7 @@ def check_pc_icon() -> None:
         pe_off = 0x80
         fake_pe[0x3C:0x40] = pe_off.to_bytes(4, "little")
         fake_pe[pe_off : pe_off + 4] = b"PE\x00\x00"
-        # num_sections=1, opt_size=240 (PE32+)
+        # num_sections=1, opt_size=240 (pe32+)
         fake_pe[pe_off + 6 : pe_off + 8] = (1).to_bytes(2, "little")
         fake_pe[pe_off + 20 : pe_off + 22] = (240).to_bytes(2, "little")
         opt_off = pe_off + 24
@@ -642,7 +642,7 @@ def check_pc_icon() -> None:
         exe_file = tmp / "CubicBattle4.exe"
         exe_file.write_bytes(bytes(fake_pe))
         embed_assets.embed(sample_assets, exe_file)
-        # Simulate an Authenticode WIN_CERTIFICATE appended at the end of the file.
+        # simulate an authenticode win_certificate appended at the end of the file.
         signed_bytes = bytearray(exe_file.read_bytes())
         cert_off = len(signed_bytes)
         fake_cert = (16).to_bytes(4, "little") + (0x0200).to_bytes(2, "little") + (0x0002).to_bytes(2, "little") + b"PKCS7DER"
@@ -654,7 +654,7 @@ def check_pc_icon() -> None:
         assert csum != 0
         assert check_embedded_assets.main([str(exe_file)]) == 0, \
             "check_embedded_assets.py must find CB4EMBED before Authenticode WIN_CERTIFICATE"
-        # Re-embedding must cleanly strip both the Authenticode tail and old CB4EMBED.
+        # re-embedding must cleanly strip both the authenticode tail and old cb4embed.
         before_reembed = len(fake_pe)
         stripped = embed_assets.strip(exe_file.read_bytes())
         assert len(stripped) == before_reembed, f"strip() left {len(stripped)} vs {before_reembed} bytes"
@@ -677,7 +677,7 @@ def main() -> int:
     check_firebase_rules()
     check_write_secret()
     check_audio_rights()
-    # The rules check depends on a migrated live database, so it is reported but
+    # the rules check depends on a migrated live database, so it is reported but
     # never hides the other problems (and never blocks the disco soundtrack).
     try:
         check_disco_loops()

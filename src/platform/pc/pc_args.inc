@@ -1,4 +1,4 @@
-/* Command-line parser for PC window and headless harness builds. */
+/* command-line parser for pc window and headless harness builds. */
 #ifndef PC_ARGS_H
 #define PC_ARGS_H
 
@@ -37,7 +37,7 @@ static void pc_args_push_event(PcArgs *a, const char *name, const char *value) {
     a->eventc++;
 }
 
-/* Tokenize command line on whitespace, respecting double quotes. */
+/* tokenize command line on whitespace, respecting double quotes. */
 #define PC_MAX_TOKENS 1024
 
 static void pc_args_parse(const char *cmdline, PcArgs *a) {
@@ -123,7 +123,7 @@ static void pc_args_parse(const char *cmdline, PcArgs *a) {
 
 #endif
 
-/* Join argv into space-separated command string within `cap` bytes. */
+/* join argv into space-separated command string within `cap` bytes. */
 static void pc_args_join(int argc, char **argv, char *dst, size_t cap) {
     size_t used = 0;
     int i;
@@ -143,7 +143,7 @@ static void pc_args_join(int argc, char **argv, char *dst, size_t cap) {
     }
 }
 
-/* The --gfx-test path from the argument string (gfx_test.bmp by default). */
+/* the --gfx-test path from the argument string (gfx_test.bmp by default). */
 static void pc_args_dump_path(const char *cmdline, char *dst, size_t cap) {
     const char *dump = "gfx_test.bmp";
     const char *p = cmdline ? strstr(cmdline, "--dump ") : NULL;

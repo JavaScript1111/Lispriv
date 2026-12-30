@@ -69,7 +69,7 @@ double class_msg_kind;
 double level_msg_t;
 double level_msg_kind;
 double skin_msg_t;
-/* The exact locked card that produced the skin notification.  Skin IDs are
+/* the exact locked card that produced the skin notification.  skin ids are
  * reused by different classes, so both parts of the identity are required. */
 double skin_msg_class;
 double skin_msg_skin;
@@ -79,7 +79,6 @@ double ACH_ALL_CHARACTERS;
 double ACH_LEGENDS;
 double ACH_LAST_HP;
 double ACH_EAX229;
-double ACH_BUK_GIFT;
 double ACH_TRUE_PUPPET;
 double ACH_LEGENDS_NEED;
 double azum_revive_count;
@@ -99,8 +98,6 @@ double candy_win;
 double cup_lose;
 double candy_enabled;
 double promo_2027_cups;
-double promo_reward_cups;
-double promo_reward_candies;
 double money_scale;
 double money_gap;
 double money_line_h;
@@ -122,7 +119,6 @@ double foes_seen_t;
 double foes_seen_min;
 double foes_gone_t;
 double foes_dead_min;
-double foes_gone_min;
 double net_st_playing;
 double CLASS_ORDINARY;
 double CLASS_AZUM;
@@ -132,16 +128,16 @@ double CLASS_ASTRA;
 double CLASS_CODECRACKER;
 double CLASS_IZUM;
 double CLASS_RUBY;
-/* Ruby stone form: ruby_form selects the transformed object (0 normal,
+/* ruby stone form: ruby_form selects the transformed object (0 normal,
  * 1 stone, 2 ice); ruby_form_t is the remaining duration before reverting
- * to normal Ruby. The old ruby_stone_t boolean is replaced by this. */
+ * to normal ruby. the old ruby_stone_t boolean is replaced by this. */
 double ruby_form;
 double ruby_form_t;
 double ruby_drain_t;
 double ruby_push_t, ruby_push_x, ruby_push_y, ruby_push_dx, ruby_push_dy;
-/* Ruby invisibility: remaining seconds while hidden from foes. */
+/* ruby invisibility: remaining seconds while hidden from foes. */
 double ruby_invis_t;
-/* Ruby class switch: target class and remaining seconds before returning. */
+/* ruby class switch: target class and remaining seconds before returning. */
 double ruby_switch_cls;
 double ruby_switch_t;
 double ruby_switch_from;
@@ -157,8 +153,8 @@ double flash_sale_active;
 double revive_prot;
 double azum_cost;
 double izum_cost;
-/* Borrowed actions retain the normal super cadence.  Izum's separate
- * Random/Reroll pad, which changes that borrowed action, has a five-second cooldown. */
+/* borrowed actions retain the normal super cadence.  izum's separate
+ * random/reroll pad, which changes that borrowed action, has a five-second cooldown. */
 double izum_ability_cd_time;
 double izum_reroll_cd_time;
 double lobby_music_gain;
@@ -177,7 +173,6 @@ double SKIN_ASTRA_ARCTIC;
 double SKIN_GARLAND;
 double SKIN_MEME;
 double SKIN_PUPPET;
-double SKIN_COUNT;
 double codecracker_skin;
 double void_skin_owned, void_skin_selected;
 double ordinary_gold_skin;
@@ -244,7 +239,7 @@ double ice_tex_ok;
 double snow_t;
 double candy_tex_ok;
 double winter_theme;
-/* Graphics: 0 - low, 1 - ultra (shadows, colour correction, vignette). */
+/* graphics: 0 - low, 1 - ultra (shadows, colour correction, vignette). */
 double show_hitboxes;
 double hitbox_rgb;
 double hitbox_zone_alpha;
@@ -259,7 +254,7 @@ double punch_reach;
 double punch_width;
 double punch_forward_offset;
 double punch_damage;
-/* Fixed ordinary-punch movement and impact tuning. */
+/* fixed ordinary-punch movement and impact tuning. */
 double punch_lunge_distance;
 double punch_knockback_distance;
 double punch_stretch_max;
@@ -291,8 +286,6 @@ double enemy_cooldown_min;
 double enemy_cooldown_max;
 double enemy_base_hp;
 double enemy_first_delay;
-double enemy_dodge_time;
-double enemy_dodge_cooldown;
 double enemy_think_min;
 double enemy_think_max;
 double enemy_lead;
@@ -415,16 +408,6 @@ double codecracker_ok;
 double astra_grab_reach;
 double astra_grab_width;
 double astra_grab_forward_offset;
-double astra_catch_time;
-double astra_hit_interval;
-double astra_hit_count;
-double astra_hit_show;
-double astra_hit_fraction;
-double astra_final_delay;
-double astra_final_fraction;
-double astra_throw_dist;
-double astra_throw_time;
-double astra_throw_stun;
 double astra_grab_cd;
 double astra_grab_miss_cd;
 double astra_level_cd_bonus;
@@ -440,7 +423,7 @@ double GRAB_DY;
 double GRAB_T;
 double GRAB_CAUGHT;
 double GRAB_HITS;
-/* Cached Astra kit flag for a remote grab attacker. */
+/* cached astra kit flag for a remote grab attacker. */
 double GRAB_ASTRA_KIT;
 double grab_fields;
 double grab_slot_bot;
@@ -482,9 +465,9 @@ double station_fields;
 double dash_fields;
 const char *FIREBASE;
 const char *ROOM;
-/* Room theme chosen at creation: 0 = normal, 1 = snow, 2 = ice. */
+/* room theme chosen at creation: 0 = normal, 1 = snow, 2 = ice. */
 double room_theme;
-/* Room obstacle seed: deterministic permanent walls for the whole match. */
+/* room obstacle seed: deterministic permanent walls for the whole match. */
 double room_seed;
 /* 1 once the room meta (theme/seed) has been loaded for this room. */
 double room_meta_loaded;
@@ -528,19 +511,18 @@ const char *AMBIENT_WINTER;
 double ambient_volume_pct;
 const char *BUTTON_CLICK_SOUND;
 double button_click_ok;
-/* Active UI theme: 1 = new purple gradient, 0 = classic flat rose. */
+/* active ui theme: 1 = new purple gradient, 0 = classic flat rose. */
 double new_theme;
-double theme_mode;   /* 0 = ordinary, 1 = New Year */
+double theme_mode;   /* 0 = ordinary, 1 = new year */
 /* 1 once the player has pressed the theme button; saved in settings.dat. */
 double theme_chosen;
-/* Navigation generation counter used to scope button press pulses to one screen. */
+/* navigation generation counter used to scope button press pulses to one screen. */
 double ui_nav_gen;
-/* Shared screen-button entrance and exit motion. */
+/* shared screen-button entrance and exit motion. */
 double ui_button_phase;
 double ui_button_t;
 double ui_button_in_time;
 double ui_button_out_time;
-double ui_button_stagger;
 const char *CUBE_NPC_TEX;
 const char *HELPY_NPC_TEX;
 double cube_npc_tex_ok;

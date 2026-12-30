@@ -27,14 +27,14 @@ static double meme_skin_nick(const char *nick) {
                : 0;
 }
 
-/* The primary owner remains the only full administrator.  qwerty has a
+/* the primary owner remains the only full administrator.  qwerty has a
  * deliberately narrow live-event role below, never account-management or
  * moderation access. */
 static double admin_slot(const char *nick) {
     return admin_nick_equal(nick, ADMIN_NICK) == 1 ? 1 : 0;
 }
 
-/* The owner and qwerty may operate every live event.  This deliberately
+/* the owner and qwerty may operate every live event.  this deliberately
  * grants event launch only, never account-management or moderation access. */
 static double admin_events_allowed(void) {
     if (net_login_status() != 2 || net_local_profile_active() == 1) {
@@ -44,7 +44,7 @@ static double admin_events_allowed(void) {
            admin_nick_equal(net_login_nick(), QWERTY_NICK) == 1;
 }
 
-/* Return 1 when signed-in player has full admin privileges. */
+/* return 1 when signed-in player has full admin privileges. */
 static double admin_playing(void) {
     if (net_login_status() != 2 || net_local_profile_active() == 1) {
         return 0;
@@ -52,7 +52,7 @@ static double admin_playing(void) {
     return admin_slot(net_login_nick()) != 0 ? 1 : 0;
 }
 
-/* Return 1 when signed-in player has access to combat modifiers in CCP. */
+/* return 1 when signed-in player has access to combat modifiers in ccp. */
 static double admin_modifiers_allowed(void) {
     if (net_login_status() != 2 || net_local_profile_active() == 1) {
         return 0;
@@ -66,7 +66,7 @@ static double admin_modifiers_allowed(void) {
     return 0;
 }
 
-/* Every New Year feature follows the live Christmas flag from Firebase. */
+/* every new year feature follows the live christmas flag from firebase. */
 static double seasonal_content_allowed(void) { return net_christmas() == 1 ? 1 : 0; }
 
 static double active_theme_mode(void) {
@@ -76,13 +76,13 @@ static double active_theme_mode(void) {
     return theme_mode;
 }
 
-/* The designated event operator can launch the scripted raid too; it still
+/* the designated event operator can launch the scripted raid too; it still
  * has no access to unrelated moderation or account commands. */
 static double admin_hack_event_allowed(void) {
     return admin_events_allowed();
 }
 
-/* Gift management remains exclusive to the primary owner. */
+/* gift management remains exclusive to the primary owner. */
 static double admin_gifts_allowed(void) {
     if (net_login_status() != 2 || net_local_profile_active() == 1) {
         return 0;
@@ -93,16 +93,16 @@ static double admin_gifts_allowed(void) {
     return 0;
 }
 
-/* New Year progression and candy awards are open to all players during the event. */
+/* new year progression and candy awards are open to all players during the event. */
 static double bpass_allowed(void) { return seasonal_content_allowed(); }
 static double candy_awards_allowed(void) { return seasonal_content_allowed(); }
 
-/* Seasonal rewards are available only while the Firebase Christmas flag is on. */
+/* seasonal rewards are available only while the firebase christmas flag is on. */
 static double bpass_rewards_allowed(void) {
     return seasonal_content_allowed() == 1 ? 1 : 0;
 }
 
-/* Chat actions sign with the actor's own nick.  qwerty may sign event
+/* chat actions sign with the actor's own nick.  qwerty may sign event
  * launches but has no broader administrative identity. */
 static const char *admin_nick_of(double slot) {
     (void)slot;

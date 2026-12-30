@@ -1,4 +1,4 @@
-/* ---- BMP screenshot (headless checks read them) ------------------------- */
+/* ---- bmp screenshot (headless checks read them) ------------------------- */
 static int pc_write_bmp(const char *path, const uint32_t *px, int w, int h, int stride) {
     FILE *f;
     int row, pad;
@@ -41,7 +41,7 @@ static int pc_write_bmp(const char *path, const uint32_t *px, int w, int h, int 
             const uint32_t *src = px + (size_t)row * (size_t)stride;
             int x;
             for (x = 0; x < w; x++) {
-                /* BMP stores blue first; the engine's pixels are r | g<<8 | b<<16. */
+                /* bmp stores blue first; the engine's pixels are r | g<<8 | b<<16. */
                 line[x * 3 + 0] = (unsigned char)((src[x] >> 16) & 0xff);
                 line[x * 3 + 1] = (unsigned char)((src[x] >> 8) & 0xff);
                 line[x * 3 + 2] = (unsigned char)(src[x] & 0xff);

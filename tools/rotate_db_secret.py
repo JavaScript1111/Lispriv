@@ -62,11 +62,11 @@ def write_secret(header: str, prefix: str, secret: str) -> str:
         pattern = re.compile(r'#define\s+%s_%d\s+"(?:\\?[0-7]{3})*"' % (prefix, index))
         if not pattern.search(header):
             raise SystemExit(f"В network.h нет макроса {prefix}_{index}")
-                # The replacement goes through a lambda: the pieces contain escape
+                # the replacement goes through a lambda: the pieces contain escape
                 # sequences, and re.sub would eat the backslashes otherwise.
         header = pattern.sub(lambda _m, line="#define %s_%d %s" % (prefix, index, chunk): line,
                              header, count=1)
-        # Drop the tail pieces left over from a longer secret.
+        # drop the tail pieces left over from a longer secret.
     index = len(chunks)
     while True:
         pattern = re.compile(r'#define\s+%s_%d\s+"(?:\\?[0-7]{3})*"\n' % (prefix, index))

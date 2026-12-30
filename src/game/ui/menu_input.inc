@@ -1,6 +1,6 @@
 #ifdef CB_ASYNC_LOGIN
-/* The HTTP authentication sequence can take several network timeouts. It must
- * never run on the thread responsible for drawing and Android input. Only one
+/* the http authentication sequence can take several network timeouts. it must
+ * never run on the thread responsible for drawing and android input. only one
  * request may exist: net_auth also changes the active session and progress. */
 #ifdef _WIN32
 static SRWLOCK login_job_lock = SRWLOCK_INIT;
@@ -102,7 +102,7 @@ static void draw_login_loading(void) {
         ? (language == 1 ? "Сервер отвечает долго. Подождите" : "The server is taking longer. Please wait")
         : (language == 1 ? "Загрузка аккаунта" : "Loading account");
     const char *dots[] = {".", "..", "..."};
-    /* Avoid reading account/network state while the worker owns auth. */
+    /* avoid reading account/network state while the worker owns auth. */
     rect(0, 0, screen_w, screen_h, 0x101c38);
     ctext_scaled(title, screen_h * 0.33, 0xf5f8ff, 0.8);
     ctext_scaled(message, screen_h * 0.50, text_color, fit_text_scale(message, fit_w(screen_w) - 24, 0.55));
@@ -178,7 +178,7 @@ static void draw_login(void) {
     draw_login_field(tr_nick(), login_nick, tr_nick_ph(), login_nick_y(), login_field == 1);
     if (login_local_mode == 0) {
         draw_login_field(tr_pass(), login_pass, tr_pass_ph(), login_pass_y(), login_field == 2);
-        /* Keep the extra-password field visible but blank until the user types;
+        /* keep the extra-password field visible but blank until the user types;
          * a newly installed app learns whether the account uses it after sign-in. */
         draw_login_field(tr_login_pin2(), login_masked(login_pin2), tr_login_pin2_ph(), login_pin2_y(), login_field == 3);
     }
@@ -190,7 +190,7 @@ static void draw_login(void) {
     if (str_len(err) > 0) {
         login_ctext_scaled(err, login_msg_y(), text_color, 1);
     } else {
-        /* 152-FZ: the nick must stay a pseudonym, so no personal data is collected. */
+        /* 152-fz: the nick must stay a pseudonym, so no personal data is collected. */
         const char *hint1 = login_local_mode == 1
                                 ? (language == 1 ? "Сохраняется только на этом устройстве." : "Saved only on this device.")
                                 : (language == 1 ? "Ник - это псевдоним." : "A nick is a pseudonym.");
@@ -251,7 +251,7 @@ static void login_open(void) {
     login_nick = "";
     login_pass = "";
     login_pin2 = "";
-        /* Reset consent checkbox on every login screen entry. */
+        /* reset consent checkbox on every login screen entry. */
         login_consent = 0;
     keyboard_clear();
     keyboard_hide();
@@ -262,8 +262,8 @@ static void login_finish(double res) {
         login_status = res;
         return;
     }
-    /* A fresh install has no local PIN cache. The authenticated account syncs
-     * its private PIN hash during net_auth, so verify it before entering. */
+    /* a fresh install has no local pin cache. the authenticated account syncs
+     * its private pin hash during net_auth, so verify it before entering. */
     if (net_load_pin2() > 0 && pin2_hash(login_pin2) != net_load_pin2()) {
         net_logout();
         login_status = 10;
@@ -360,13 +360,13 @@ static void draw_studio(void) {
 }
 
 static void open_online(void) {
-    /* A device-only identity has no server credentials or room presence. */
+    /* a device-only identity has no server credentials or room presence. */
     if (net_login_status() != 2 || net_local_profile_active() == 1) {
         login_after = ST_ROOMS;
         start_transition(ST_LOGIN);
         return;
     }
-        /* Online play and chat process data: no entry without consent. */
+        /* online play and chat process data: no entry without consent. */
     if (consent_ok() == 0) {
         docs_transition(LEGAL_PAGE_CONSENT, 1);
         return;
@@ -376,7 +376,7 @@ static void open_online(void) {
         start_transition(ST_LOBBY);
         return;
     }
-    /* Online is a room list now, not one shared room for everyone. */
+    /* online is a room list now, not one shared room for everyone. */
     start_transition(ST_ROOMS);
 }
 
@@ -388,7 +388,7 @@ static void open_leaderboard(void) {
     start_transition(ST_LEADERBOARD);
 }
 
-/* A lobby control is claimed on touch-down and activated on touch-up: while
+/* a lobby control is claimed on touch-down and activated on touch-up: while
  * the finger rests on it, the control keeps its dark pressed face and only
  * the release opens the screen. */
 #define LOBBY_CTRL_NONE 0
@@ -401,7 +401,7 @@ static void open_leaderboard(void) {
 #define LOBBY_CTRL_BPASS 7
 #define LOBBY_CTRL_PACKS 8
 
-/* Which lobby control lies under this point, if any. */
+/* which lobby control lies under this point, if any. */
 static double lobby_control_at(double x, double y) {
     double i = 0;
     while (i <= 4) {
@@ -422,7 +422,7 @@ static double lobby_control_at(double x, double y) {
     return LOBBY_CTRL_NONE;
 }
 
-/* Open the screen or the panel that the released control owns. */
+/* open the screen or the panel that the released control owns. */
 static void lobby_activate(double kind) {
     if (kind == LOBBY_CTRL_PLAY) {
         start_transition(ST_MODES);
@@ -437,7 +437,7 @@ static void lobby_activate(double kind) {
         return;
     }
     if (kind == LOBBY_CTRL_ACCOUNT) {
-        /* Open account panel when signed in, or login screen otherwise. */
+        /* open account panel when signed in, or login screen otherwise. */
         if (net_login_status() == 2) {
             acct_pending = 1;
             start_transition(ST_LOBBY);
@@ -467,12 +467,12 @@ static void lobby_activate(double kind) {
 
 static void touch_lobby(double x, double y, double action, double id) {
     if (action == 3) {
-        /* A cancelled touch never activates a lobby control. */
+        /* a cancelled touch never activates a lobby control. */
         (void)ui_act_take(id);
         return;
     }
     if (action == 1) {
-        /* The control acts when the finger lifts on it. */
+        /* the control acts when the finger lifts on it. */
         double kind = ui_act_release(id, lobby_control_at(x, y));
         if (kind == LOBBY_CTRL_NONE) {
             return;
@@ -484,14 +484,14 @@ static void touch_lobby(double x, double y, double action, double id) {
     if (action != 0) {
         return;
     }
-    /* Advance/close Helpy's dialogue first so it shields the menu underneath. */
+    /* advance/close helpy's dialogue first so it shields the menu underneath. */
     if (new_theme == 1 && cube_npc_dialogue_active == 1) {
         play_button_click();
         cube_npc_tap(1);
         (void)ui_act_take(id);
         return;
     }
-    /* The control is only claimed here: it waits for the release. */
+    /* the control is only claimed here: it waits for the release. */
     {
         double kind = lobby_control_at(x, y);
         if (kind != LOBBY_CTRL_NONE) {
@@ -499,7 +499,7 @@ static void touch_lobby(double x, double y, double action, double id) {
             return;
         }
     }
-    /* Menu controls take priority over Helpy where their hit areas overlap. */
+    /* menu controls take priority over helpy where their hit areas overlap. */
     if (new_theme == 1 && hit_npc_helpy(x, y) == 1) {
         play_button_click();
         cube_npc_tap(1);
@@ -507,7 +507,7 @@ static void touch_lobby(double x, double y, double action, double id) {
     }
 }
 
-/* The Play/Modes screen owns six rows and the promo corner. Every control
+/* the play/modes screen owns six rows and the promo corner. every control
  * waits for the release before it runs its command. */
 #define MODES_CTRL_NONE 0
 #define MODES_CTRL_PROMO 1
@@ -532,7 +532,7 @@ static void modes_activate(double kind) {
     }
     double row = kind - MODES_CTRL_ROW0;
     if (row == 4) {
-        /* One press = next theme. Start from the effective one. */
+        /* one press = next theme. start from the effective one. */
         theme_mode = active_theme_mode() + 1;
         if (theme_mode > 1) {
             theme_mode = 0;
@@ -588,7 +588,7 @@ static void touch_modes(double x, double y, double action, double id) {
     }
 }
 
-/* The Settings rows are ordinary buttons: they cycle their value when the
+/* the settings rows are ordinary buttons: they cycle their value when the
  * finger lifts on them. */
 #define SETTINGS_CTRL_NONE 0
 #define SETTINGS_CTRL_ROW0 1
@@ -632,7 +632,7 @@ static void settings_activate(double kind) {
         return;
     }
     if (row == 1) {
-        /* English is the fresh-install default; the only language button
+        /* english is the fresh-install default; the only language button
          * simply moves to the next available language. */
         language = language == 0 ? 1 : 0;
         save_settings();
@@ -677,7 +677,7 @@ static void touch_settings(double x, double y, double action, double id) {
     }
     double kind = settings_control_at(x, y);
     if (kind == SETTINGS_CTRL_VOLUME_DOWN || kind == SETTINGS_CTRL_VOLUME_UP) {
-        /* Volume responds on touch-down, so it changes immediately instead of
+        /* volume responds on touch-down, so it changes immediately instead of
          * requiring a long hold followed by release. */
         play_button_click();
         settings_activate(kind);
@@ -688,7 +688,7 @@ static void touch_settings(double x, double y, double action, double id) {
     }
 }
 
-/* The Levels rows and the Back control both wait for the release. */
+/* the levels rows and the back control both wait for the release. */
 #define LEVELS_CTRL_NONE 0
 #define LEVELS_CTRL_BACK 1
 #define LEVELS_CTRL_ROW0 2
@@ -738,7 +738,7 @@ static void touch_levels(double x, double y, double action, double id) {
     }
 }
 
-/* The skin cards and the Back control both wait for the release. */
+/* the skin cards and the back control both wait for the release. */
 #define SKINS_CTRL_NONE 0
 #define SKINS_CTRL_BACK 1
 #define SKINS_CTRL_CARD0 2
@@ -837,7 +837,7 @@ static void touch_leaderboard(double x, double y, double action, double id) {
     else if (back_hit(x, y) == 1) ui_act_claim(1, id);
 }
 
-/* The Login screen mixes three kinds of control: the text fields stay a field
+/* the login screen mixes three kinds of control: the text fields stay a field
  * interaction, the consent box stays a toggle, and every real button waits
  * for the release. */
 #define LOGIN_CTRL_NONE 0
@@ -888,8 +888,8 @@ static void login_activate(double kind) {
         login_sync_field();
         keyboard_hide();
         keyboard_clear();
-        /* The first account choice is mandatory.  Once an account is active,
-         * Back retains its normal navigation behavior. */
+        /* the first account choice is mandatory.  once an account is active,
+         * back retains its normal navigation behavior. */
         if (net_login_status() != 2) {
             return;
         }
@@ -919,7 +919,7 @@ static void touch_login(double x, double y, double action, double id) {
     if (action != 0) {
         return;
     }
-    /* The text fields keep their own behaviour: they open the keyboard on the
+    /* the text fields keep their own behaviour: they open the keyboard on the
      * touch itself, not on a release. */
     if (hit_login_field(x, y, login_nick_y()) == 1) {
         login_focus_nick();
@@ -933,15 +933,15 @@ static void touch_login(double x, double y, double action, double id) {
         login_focus_pin2();
         return;
     }
-    /* The order of the old screen is kept: the sign-in button, the account
+    /* the order of the old screen is kept: the sign-in button, the account
      * chooser and the documents link come first, then the consent checkbox,
-     * and Back last. */
+     * and back last. */
     double kind = login_control_at(x, y);
     if (kind == LOGIN_CTRL_BTN || kind == LOGIN_CTRL_MODE || kind == LOGIN_CTRL_MORE) {
         ui_act_claim(kind, id);
         return;
     }
-    /* The consent box is a toggle, not a command: it flips on the touch. */
+    /* the consent box is a toggle, not a command: it flips on the touch. */
     if (login_local_mode == 0 && hit_login_consent(x, y) == 1) {
         login_consent = 1 - login_consent;
         if (login_status == 8) {
@@ -976,10 +976,10 @@ static void update_wheel(void) {
     }
 }
 
-/* Reject the short tail of a uniformly built range so a +100 result is
+/* reject the short tail of a uniformly built range so a +100 result is
  * exactly one of 100,000 equally likely values (0.001%), not a modulo-biased
- * approximation.  Android and desktop libc have a large RAND_MAX, but build
- * the range from several draws too so a valid smaller C runtime cannot loop
+ * approximation.  android and desktop libc have a large rand_max, but build
+ * the range from several draws too so a valid smaller c runtime cannot loop
  * forever with a zero rejection limit. */
 static double wheel_jackpot_roll(void) {
     const unsigned long long target = 100000ULL;
@@ -1009,8 +1009,8 @@ static void wheel_spin_do(void) {
     wheel_result_kind = 0;
     wheel_result_cups = 0;
     int selected_slice;
-    /* Pumpkin Cube is an existing exclusive skin, never a wheel reward.
-     * The only exceptional wheel result is the visible +100-cup jackpot. */
+    /* pumpkin cube is an existing exclusive skin, never a wheel reward.
+     * the only exceptional wheel result is the visible +100-cup jackpot. */
     if (wheel_jackpot_roll() == 1) {
         cups = cups + 100;
         wheel_result_cups = 100;
@@ -1035,7 +1035,7 @@ static void wheel_spin_do(void) {
     net_save_wheel_progress(spins, wins);
 }
 
-/* The wheel has two ordinary controls: Back and the spin button. */
+/* the wheel has two ordinary controls: back and the spin button. */
 #define WHEEL_CTRL_NONE 0
 #define WHEEL_CTRL_BACK 1
 #define WHEEL_CTRL_SPIN 2

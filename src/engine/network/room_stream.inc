@@ -1,4 +1,4 @@
-/* Firebase REST SSE stream for room player slots with polling fallback. */
+/* firebase rest sse stream for room player slots with polling fallback. */
 static char stream_players_cache[RESP];
 static unsigned stream_gen;
 
@@ -31,7 +31,7 @@ static int stream_is_live(void) {
     at = net.stream_live_at;
     active = net.stream_active;
     unlock();
-    /* Fall back to ETag polling when the SSE stream goes silent so remote
+    /* fall back to etag polling when the sse stream goes silent so remote
      * player updates never freeze on a stalled socket. */
     return active && at && now_ms() - at < 45000;
 }
@@ -75,7 +75,7 @@ static void sse_dispatch_players_ctx(SseParser *sp, char *cache, size_t cache_ca
                 snprintf(cache, cache_cap, "%s", "{}");
         }
     } else {
-        /* Convert SSE slot path/data payload into an object patch. */
+        /* convert sse slot path/data payload into an object patch. */
         char patch[RESP], eslot[64];
         const char *slot = path + 1;
         size_t slen = strlen(slot), si;
@@ -99,9 +99,9 @@ static void sse_dispatch_players_ctx(SseParser *sp, char *cache, size_t cache_ca
     }
     if (net_gen_ok(gen)) {
         read_players(cache, gen);
-        /* Only a parsed player snapshot/event proves the stream can deliver
-         * room state. Empty connect pings and SSE keep-alives must not suppress
-         * the REST polling fallback. */
+        /* only a parsed player snapshot/event proves the stream can deliver
+         * room state. empty connect pings and sse keep-alives must not suppress
+         * the rest polling fallback. */
         stream_mark_live(gen);
     }
 }
@@ -139,7 +139,7 @@ static void sse_line_ctx(SseParser *sp, char *cache, size_t cache_cap, unsigned 
     }
 }
 
-/* Reassemble SSE lines using isolated per-thread stream state when ctx is provided. */
+/* reassemble sse lines using isolated per-thread stream state when ctx is provided. */
 static int stream_players_chunk(void *ctx, const char *chunk, size_t len) {
     SseStreamCtx *sc = (SseStreamCtx *)ctx;
     SseParser *sp = sc ? &sc->sse : &sse;

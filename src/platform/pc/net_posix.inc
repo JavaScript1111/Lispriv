@@ -1,4 +1,4 @@
-/* Plain-HTTP POSIX socket transport for the Linux test harness. */
+/* plain-http posix socket transport for the linux test harness. */
 #include <errno.h>
 #include <netdb.h>
 #include <netinet/in.h>
@@ -63,7 +63,7 @@ static int pc_read_some(int fd, char *buf, size_t cap) {
     }
 }
 
-/* Read HTTP status line and response headers; return status code. */
+/* read http status line and response headers; return status code. */
 static int pc_read_headers(int fd, char *hdrs, size_t cap, long *content_length, int *chunked, char *etag,
                            size_t etag_cap) {
     size_t used = 0;
@@ -118,7 +118,7 @@ static int pc_out_sink(void *ctx, const char *data, size_t len) {
     PcOutBuf *b = (PcOutBuf *)ctx;
     if (!b->out || b->cap == 0)
         return 1;
-    /* Copy prefix up to buffer capacity and discard overflow tail. */
+    /* copy prefix up to buffer capacity and discard overflow tail. */
     if (b->used + 1 >= b->cap)
         return 1;
     if (b->used + len > b->cap - 1)
@@ -129,7 +129,7 @@ static int pc_out_sink(void *ctx, const char *data, size_t len) {
     return 1;
 }
 
-/* Chunked decoder over an open fd. Returns 1 when the last chunk is seen. */
+/* chunked decoder over an open fd. returns 1 when the last chunk is seen. */
 static int pc_read_chunked(int fd, int (*sink)(void *, const char *, size_t), void *ctx) {
     for (;;) {
         char line[64];

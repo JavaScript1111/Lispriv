@@ -210,7 +210,7 @@ function pin2Value(node) {
   return null;
 }
 function inspectUserSettings(settings) {
-  /* The extra-password store is a known root node: malformed entries are
+  /* the extra-password store is a known root node: malformed entries are
    * junk, the node itself is not. */
   if (settings === undefined || settings === null) return;
   if (!safeObject(settings)) { addFinding("bad_user",["user_settings"],"Узел user_settings имеет неверный формат."); return; }
@@ -266,7 +266,7 @@ function chosenPaths() {
   const selected = findings.filter(item => item.selected).map(item => item.path).sort((a,b) => a.length - b.length);
   return selected.filter((path,index) => !selected.slice(0,index).some(parent => parent && path.startsWith(parent + "/")));
 }
-/* --- Доступы игроков: просмотр ника, пароля и доп. пароля (pin2) --- */
+/* --- player access: view nickname, password and extra password (pin2) --- */
 function findProfile(typed) {
   const users = safeObject(snapshot) && safeObject(snapshot.users) ? snapshot.users : null;
   if (!users) return null;

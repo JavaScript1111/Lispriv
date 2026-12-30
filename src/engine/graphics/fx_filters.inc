@@ -1,4 +1,4 @@
-/* Grayscale texture filter and screen shake control. */
+/* grayscale texture filter and screen shake control. */
 
 static void gray_texture_pixels(uint32_t *px, size_t n) {
     for (size_t i = 0; i < n; i++) {
@@ -8,7 +8,7 @@ static void gray_texture_pixels(uint32_t *px, size_t n) {
     }
 }
 
-/* Restore original pixels, apply grayscale if enabled, and re-upload texture. */
+/* restore original pixels, apply grayscale if enabled, and re-upload texture. */
 static void texture_refresh(Texture *t) {
     size_t n = (size_t)t->w * (size_t)t->h;
     if (t->gray_backup) {
@@ -31,7 +31,7 @@ static void texture_refresh(Texture *t) {
     }
 }
 
-/* Desaturate newly decoded texture when grayscale filter is active. */
+/* desaturate newly decoded texture when grayscale filter is active. */
 static void texture_gray_apply(Texture *t) {
     if (!t || !t->pixels)
         return;
@@ -50,7 +50,7 @@ void ds_gfx_gray(double on) {
     if (want == gfx_gray_on)
         return;
     gfx_gray_on = want;
-    /* Re-upload all cached textures with updated grayscale state. */
+    /* re-upload all cached textures with updated grayscale state. */
     for (Texture *t = textures; t; t = t->next) {
         if (!t->pixels)
             continue;
@@ -73,7 +73,7 @@ void ds_gfx_shake(double amp, double seconds) {
         gfx_shake_dy = 0;
         return;
     }
-    /* Keep stronger active shake. */
+    /* keep stronger active shake. */
     if (gfx_shake_left > 0 && gfx_shake_amp >= (float)amp)
         return;
     gfx_shake_amp = (float)amp;

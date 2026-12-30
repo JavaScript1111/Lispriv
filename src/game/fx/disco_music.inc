@@ -1,22 +1,22 @@
-/* Music of the disco event (event 1): our own first disco loop,
- * disco_01_roller_rink_sunset.wav. It is written by tools/generate_disco_loops.py
+/* music of the disco event (event 1): our own first disco loop,
+ * disco_01_roller_rink_sunset.wav. it is written by tools/generate_disco_loops.py
  * from the maths in this repository, so the game carries no third-party
- * recording and no borrowed melody - it replaced the "Disco Medusae" track
- * that used to be bundled on main. The loop is 30 s of stereo WAV and wraps
+ * recording and no borrowed melody - it replaced the "disco medusae" track
+ * that used to be bundled on main. the loop is 30 s of stereo wav and wraps
  * seamlessly, so it can run for the whole fight without a click. */
 
 #define DISCO_MUSIC "disco_01_roller_rink_sunset.wav"
 #define DISCO_FADE_IN 0.35
 #define DISCO_FADE_OUT 0.50
 
-/* The loop owns the sound only while a disco fight is running. */
+/* the loop owns the sound only while a disco fight is running. */
 static int disco_should_play(void) {
     int combat = game_state == ST_SOLO || game_state == ST_ONLINE;
     int leaving = t_dir == 1 && t_target != game_state;
     return combat && !leaving && event_mode == 1 && finished == 0;
 }
 
-/* Highest-priority music: the lobby, winter and duel themes must stay quiet
+/* highest-priority music: the lobby, winter and duel themes must stay quiet
  * while the loop plays, and until its fade-out is over. */
 static int disco_music_blocks(void) {
     return (disco_ok == 1 && disco_should_play() == 1) || disco_level > 0;
@@ -53,7 +53,7 @@ static void update_disco_music(void) {
         if (snd_playing(DISCO_MUSIC) == 0) {
             disco_level = 0;
             snd_volume(DISCO_MUSIC, 0);
-            /* The mixer owns the loop: never restart it on every game tick. */
+            /* the mixer owns the loop: never restart it on every game tick. */
             if (snd_loop(DISCO_MUSIC) == 0) {
                 disco_ok = 0;
                 return;

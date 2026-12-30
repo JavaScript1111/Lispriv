@@ -1,4 +1,4 @@
-/* Session-local admin orb and panel state. */
+/* session-local admin orb and panel state. */
 double admin_ball_x;
 double admin_ball_y;
 double admin_ball_grab;
@@ -9,7 +9,7 @@ double admin_ball_grab_dx;
 double admin_ball_grab_dy;
 double admin_ball_t;
 double admin_panel_open;
-/* Set when any cheat was enabled during the active battle (disables payout). */
+/* set when any cheat was enabled during the active battle (disables payout). */
 double cheat_stain;
 double cheat_god;
 double cheat_damage;
@@ -17,9 +17,9 @@ double cheat_speed;
 double cheat_nocd;
 double cheat_cc;
 double cheat_estun;
-/* Trajectory preview for ebuC's bouncing projectile. */
+/* trajectory preview for ebuc's bouncing projectile. */
 double cheat_ball_path;
-/* Approximate current enemy movement direction. */
+/* approximate current enemy movement direction. */
 double cheat_enemy_path;
-/* Suppresses orange stun ring for stuns applied via the admin panel. */
+/* suppresses orange stun ring for stuns applied via the admin panel. */
 double cheat_estun_mark;

@@ -1,4 +1,4 @@
-/* Overhead chat bubble buffers filtered at receive time. */
+/* overhead chat bubble buffers filtered at receive time. */
 static char bubble_buf[4][CF_OUT_MAX];
 
 static void bubble_set(double s, const char *raw) {
@@ -116,7 +116,7 @@ static void chat_bubbles_watch(void) {
         chat_bubble_show(net_chat_uid(m), net_chat_text(m));
         m = m + 1;
     }
-    /* Copy key characters instead of aliasing net_chat_key()'s shared static buffer. */
+    /* copy key characters instead of aliasing net_chat_key()'s shared static buffer. */
     double ki = 0;
     while (lastkey[(int)ki] != 0 && ki < (double)(sizeof(chat_seen_key_buf) - 1)) {
         chat_seen_key_buf[(int)ki] = lastkey[(int)ki];
@@ -130,7 +130,7 @@ static void draw_chat_bubble_at(double x, double y, const char *msg, double t) {
     if (t <= 0 || str_len(msg) == 0 || chat_is_sticker_msg(msg) == 1) {
         return;
     }
-    /* Ease bubble rise and opacity over lifetime. */
+    /* ease bubble rise and opacity over lifetime. */
     double age = chat_bubble_time - t;
     double kin = clamp(age / 0.18, 0, 1);
     kin = kin * kin * (3 - 2 * kin);

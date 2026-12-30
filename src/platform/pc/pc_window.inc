@@ -1,4 +1,4 @@
-/* Win32 GDI window, mouse pointer/combat input, and keyboard event loop. */
+/* win32 gdi window, mouse pointer/combat input, and keyboard event loop. */
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -14,13 +14,13 @@
 
 static HWND pc_hwnd = NULL;
 static int pc_win_w = 540, pc_win_h = 960;
-static int pc_mouse_down = 0;  /* Left mouse button held. */
-static int pc_mouse_punch = 0; /* Current press routed to combat punch. */
+static int pc_mouse_down = 0;  /* left mouse button held. */
+static int pc_mouse_punch = 0; /* current press routed to combat punch. */
 static unsigned char pc_keys[256];
 static uint32_t *pc_conv = NULL;
 static int pc_conv_w = 0, pc_conv_h = 0;
 
-/* Cap software framebuffer dimensions while preserving window aspect ratio. */
+/* cap software framebuffer dimensions while preserving window aspect ratio. */
 static void pc_update_window_size(int w, int h) {
     int rw, rh;
     if (w < 1 || h < 1)
@@ -48,7 +48,7 @@ static void pc_update_window_size(int w, int h) {
     screen_h = rh;
 }
 
-/* Map client-area mouse coordinates into internal render-space coordinates. */
+/* map client-area mouse coordinates into internal render-space coordinates. */
 static void pc_mouse_xy(LPARAM lp, float *ox, float *oy) {
     float x = (float)GET_X_LPARAM(lp);
     float y = (float)GET_Y_LPARAM(lp);
@@ -62,7 +62,7 @@ static void pc_mouse_xy(LPARAM lp, float *ox, float *oy) {
 
 static int pc_key_down(int vk) { return pc_keys[vk & 0xff] != 0; }
 
-/* Return 1 when active battle maps left mouse clicks to punch attacks. */
+/* return 1 when active battle maps left mouse clicks to punch attacks. */
 static int pc_mouse_combat(void) {
     return game_pc_in_battle() && game_pc_finished() == 0.0 && !keyboard_visible();
 }
@@ -128,7 +128,7 @@ static void pc_blit(void) {
         bi.bmiHeader.biPlanes = 1;
         bi.bmiHeader.biBitCount = 32;
         bi.bmiHeader.biCompression = BI_RGB;
-        /* Nearest-neighbor stretch blit to preserve sharp framebuffer pixels. */
+        /* nearest-neighbor stretch blit to preserve sharp framebuffer pixels. */
         SetStretchBltMode(dc, COLORONCOLOR);
         StretchDIBits(dc, 0, 0, cw, ch, 0, 0, pc_conv_w, pc_conv_h, pc_conv, &bi, DIB_RGB_COLORS, SRCCOPY);
     }
@@ -140,7 +140,7 @@ static void pc_utf8_from_wchar(WCHAR wc, char *out, size_t cap) {
     int n;
     if (cap < 8)
         return;
-    /* Ignore UTF-16 surrogates; input requires only BMP characters. */
+    /* ignore utf-16 surrogates; input requires only bmp characters. */
     if (wc >= 0xD800 && wc <= 0xDFFF) {
         out[0] = '\0';
         return;
@@ -175,7 +175,7 @@ static LRESULT CALLBACK pc_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         pc_mouse_xy(lp, &mx, &my);
         SetCapture(hwnd);
         pc_mouse_down = 1;
-        /* Route clicks outside battle chat controls to punch attacks during combat. */
+        /* route clicks outside battle chat controls to punch attacks during combat. */
         pc_mouse_punch = pc_mouse_combat() && game_pc_battle_mouse_ui(mx, my) == 0;
         if (!pc_mouse_punch)
             pc_touch(mx, my, 0, PC_TOUCH_MOUSE);
@@ -191,7 +191,7 @@ static LRESULT CALLBACK pc_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         pc_mouse_punch = 0;
         return 0;
     }
-    case 0x020A: /* WM_MOUSEWHEEL */ {
+    case 0x020A: /* wm_mousewheel */ {
         short z = (short)HIWORD(wp);
         if (z != 0)
             game_pc_wheel((float)z / 120.0f);
@@ -201,7 +201,7 @@ static LRESULT CALLBACK pc_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_SYSKEYDOWN:
         pc_keys[wp & 0xff] = 1;
         if (msg == WM_SYSKEYDOWN)
-            return 0; /* Alt+Tab etc. stay with the system */
+            return 0; /* alt+tab etc. stay with the system */
         if (wp == VK_F12) {
             (void)pc_write_bmp("cb4_shot.bmp", g_frame.pixels, g_frame.width, g_frame.height, g_frame.stride);
             ds_log("screenshot saved to cb4_shot.bmp");
@@ -212,7 +212,7 @@ static LRESULT CALLBACK pc_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 (void)pc_back();
         } else if (wp == VK_BACK) {
             if (keyboard_visible())
-                keyboard_handle_key(67 /* AKEYCODE_DEL */, 0, 0);
+                keyboard_handle_key(67 /* akeycode_del */, 0, 0);
         } else if (wp == VK_RETURN) {
             if (keyboard_visible())
                 pc_keyboard_enter();
@@ -224,7 +224,7 @@ static LRESULT CALLBACK pc_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (msg == WM_SYSKEYUP)
             return 0;
         if (wp == VK_BACK)
-            keyboard_handle_key(67 /* AKEYCODE_DEL */, 1, 0);
+            keyboard_handle_key(67 /* akeycode_del */, 1, 0);
         return 0;
     case WM_CHAR: {
         char utf8[8];

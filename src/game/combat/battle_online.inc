@@ -13,7 +13,7 @@ static void start_remote_punch(double s) {
     arr_set(remote_punches, rb + 3, net_player_punch_dx(s));
     arr_set(remote_punches, rb + 4, net_player_punch_dy(s));
     arr_set(remote_punches, rb + 5, 0);
-    /* Only the owner's private wire identity may use a fractional push marker. */
+    /* only the owner's private wire identity may use a fractional push marker. */
     arr_set(remote_punches, rb + 6,
             net_player_class(s) == CLASS_ORDINARY && net_player_skin(s) == 3 && admin_nick_equal(net_player_nick((int)s), ADMIN_NICK) == 1 &&
             net_player_punch(s) - floor(net_player_punch(s)) > 0.4 ? 1 : 0);
@@ -26,8 +26,8 @@ static double finite_or(double v, double fb) {
     return v;
 }
 
-/* Remaining time before a remote Ruby poke can damage again. One poke is
- * resolved on the rising edge of the published poke flag. Declared in
+/* remaining time before a remote ruby poke can damage again. one poke is
+ * resolved on the rising edge of the published poke flag. declared in
  * battle_rules.inc so reset_battle() can clear it. */
 
 static void read_remotes(void) {
@@ -94,11 +94,11 @@ static void read_remotes(void) {
                 arr_set(remotes, b + 6, net_p);
                 start_remote_punch(s);
             }
-            /* A remote Ruby crash request ends this client too. */
+            /* a remote ruby crash request ends this client too. */
             if (net_player_crash(s) == 1) {
                 ds_request_game_exit();
             }
-            /* A remote Ruby push is resolved through the punch path below;
+            /* a remote ruby push is resolved through the punch path below;
              * remote_push_t is cleared when the punch resolves. */
             remote_push_t[(int)s] = 0;
         } else {
@@ -153,7 +153,7 @@ static void update_remote_punches(void) {
                     : punch_resolve_target(arr_get(remote_punches, rb + 1), arr_get(remote_punches, rb + 2),
                                            arr_get(remote_punches, rb + 3), arr_get(remote_punches, rb + 4),
                                            reach, width);
-                /* A push is resolved once at cast time, like the Solo action;
+                /* a push is resolved once at cast time, like the solo action;
                  * a target cannot walk into an already missed network hit. */
                 if (ruby_push && target < 0) {
                     arr_set(remote_punches, rb, 2);
@@ -192,7 +192,7 @@ static void update_remote_punches(void) {
                                 s = s + 1;
                                 continue;
                             }
-                            /* An invisible local Ruby is not hit by remote punches. */
+                            /* an invisible local ruby is not hit by remote punches. */
                             double invis = player_class == CLASS_RUBY && ruby_invis_t > 0 ? 1 : 0;
                             if (invis == 0) {
                                 death_punch_context = 1;
@@ -305,11 +305,11 @@ static void update_remote_snow(void) {
                         double rlevel = net_player_level(s);
                         if (astra_parry_active() == 0) {
                             if (rcls == CLASS_SANTA) {
-                                /* Santa's snowflake slows movement but must not lock
+                                /* santa's snowflake slows movement but must not lock
                                  * the recipient out of attacks or abilities. */
                                 apply_santa_snow_slow(player_santa_freeze_time_for(rlevel));
                             } else if (player_freeze < super_freeze) {
-                                /* Borrowed/non-Santa snow abilities retain their
+                                /* borrowed/non-santa snow abilities retain their
                                  * established hard-freeze behaviour. */
                                 player_freeze = super_freeze;
                                 player_freeze_slow = super_freeze_slow;
@@ -376,7 +376,7 @@ static void check_online_finish(void) {
         alone_t = 0;
         foes_gone_t = foes_gone_t + dt;
         if (foes_gone_t >= foes_dead_min) {
-            /* Only a local ordinary punch triggers the death animation; any
+            /* only a local ordinary punch triggers the death animation; any
              * ability, projectile or hazard kill finishes immediately. */
             double slot = death_pick_dead_remote();
             if (slot >= 0 && death_local_punch_t > 0) {
@@ -424,7 +424,7 @@ static void push_self(void) {
     net_publish_block(player_block);
     net_publish_codecracker_super((codecracker_super_t > 0 || astra_parry_active() == 1 ||
                                    (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL)) ? 1 : 0);
-    /* Ruby's stone form, invisibility and class switch are synced to every peer. */
+    /* ruby's stone form, invisibility and class switch are synced to every peer. */
     if (player_class == CLASS_RUBY) {
         net_publish_form(ruby_form);
         net_publish_invis(ruby_invis_t > 0 ? 1 : 0);
@@ -434,7 +434,7 @@ static void push_self(void) {
     }
     net_publish_punch(punch->x / battle_world_w(), punch->y / battle_world_h(), punch->dx, punch->dy, punch->shot);
     if (player_class == CLASS_EBUC || player_class == CLASS_IZUM) {
-        /* Borrowed turrets are synced shields. */
+        /* borrowed turrets are synced shields. */
         double x1 = 0, y1 = 0, h1 = 0;
         double x2 = 0, y2 = 0, h2 = 0;
         double x3 = 0, y3 = 0, h3 = 0;
@@ -483,7 +483,7 @@ static void push_self(void) {
 }
 
 static void update_online(void) {
-    /* The shared death animation owns the frame while it runs: every other
+    /* the shared death animation owns the frame while it runs: every other
      * combat system stays frozen until the collapse delivers the result. */
     if (death_active() == 1) {
         death_update();
@@ -553,7 +553,7 @@ static void update_online(void) {
         }
     }
     move_player();
-    /* Remote fighters are non-solid. */
+    /* remote fighters are non-solid. */
     ice_tick();
     ice_push_point(&player->x, &player->y, fmax(player_half(), player->size));
     tick_dash();

@@ -2,7 +2,7 @@ static int transition_is_combat(double state) {
     return state == ST_SOLO || state == ST_ONLINE || state == ST_BOSS;
 }
 
-/* Start audio cleanup at the beginning of the outgoing fade, not after the
+/* start audio cleanup at the beginning of the outgoing fade, not after the
  * next screen has already appeared. */
 static void stop_combat_audio(void) {
     ability_sounds_stop();
@@ -28,7 +28,7 @@ static void start_transition(double target) {
     if (t_dir != 0) {
         return;
     }
-    /* A pending control never survives the screen it belongs to. */
+    /* a pending control never survives the screen it belongs to. */
     ui_act_reset();
     classes_swipe_reset();
     ach_scroll_reset();
@@ -40,7 +40,7 @@ static void start_transition(double target) {
         stop_combat_audio();
     }
     ui_buttons_start_exit();
-    /* The fade starts with the fast slide, rather than after content vanishes. */
+    /* the fade starts with the fast slide, rather than after content vanishes. */
     t_dir = 1;
 }
 
@@ -77,8 +77,8 @@ static void leave_screen(double state) {
 }
 
 static double enter_screen(double state) {
-    /* A transition cannot be used to bypass the required account selection.
-     * Local profiles and authenticated online accounts both report status 2. */
+    /* a transition cannot be used to bypass the required account selection.
+     * local profiles and authenticated online accounts both report status 2. */
     if (state != ST_LOGIN && net_login_status() != 2) {
         require_account_login();
         return 1;
@@ -103,7 +103,7 @@ static double enter_screen(double state) {
         return 1;
     }
     if (state == ST_CLASSES) {
-        /* Refresh live server flags on shop entry. */
+        /* refresh live server flags on shop entry. */
         net_live_flags_refresh();
         return 1;
     }
@@ -143,7 +143,7 @@ static double enter_screen(double state) {
 static void update_transition(void) {
     ui_buttons_tick();
     if (t_dir == 1) {
-        /* Controls no longer animate independently, so do not hold navigation
+        /* controls no longer animate independently, so do not hold navigation
          * open for their former exit timing. */
         double fade_time = transition_duration;
         t_fade = clamp(t_fade + dt / fade_time, 0, 1);
@@ -158,7 +158,7 @@ static void update_transition(void) {
             t_action = NULL;
             action();
             ui_nav_gen = ui_nav_gen + 1;
-            /* A new screen must not inherit a stale pressed-colour pulse. */
+            /* a new screen must not inherit a stale pressed-colour pulse. */
             press_pulses_clear();
             ui_buttons_start_enter();
             t_dir = -1;
@@ -179,7 +179,7 @@ static void update_transition(void) {
         t_fade = t_fade - dt / fade_time;
         if (t_fade <= 0) {
             t_fade = 0;
-            /* Controls are already at their resting bounds after the curtain. */
+            /* controls are already at their resting bounds after the curtain. */
             if (ui_button_phase != 1) {
                 t_dir = 0;
             }

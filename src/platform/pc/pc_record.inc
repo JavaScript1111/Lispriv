@@ -1,4 +1,4 @@
-/* Software rasterizer matching Vulkan solid, image, and tint pipelines. */
+/* software rasterizer matching vulkan solid, image, and tint pipelines. */
 
 static inline unsigned pc_div255(unsigned v) {
     unsigned t = v + 128u;
@@ -64,7 +64,7 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
     if (minx > maxx || miny > maxy)
         return;
 
-    /* Incremental barycentric step deltas (w2 = 1 - w0 - w1). */
+    /* incremental barycentric step deltas (w2 = 1 - w0 - w1). */
     dw0dx = -(double)(c.y - b.y) * inv;
     dw0dy = (double)(c.x - b.x) * inv;
     dw1dx = -(double)(a.y - c.y) * inv;
@@ -120,8 +120,8 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
             unsigned sa, sr, sg, sb;
             int covered = 4;
             if (software_msaa) {
-                /* Four sub-pixel coverage samples are a real software MSAA
-                 * resolve for triangle edges. Interior pixels still take the
+                /* four sub-pixel coverage samples are a real software msaa
+                 * resolve for triangle edges. interior pixels still take the
                  * fast opaque path. */
                 static const float sample[4][2] = {{0.25f, 0.25f}, {0.75f, 0.25f},
                                                     {0.25f, 0.75f}, {0.75f, 0.75f}};
@@ -153,7 +153,7 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
             if (solid) {
                 unsigned alpha = (unsigned)((((a.c >> 24) & 0xffu) * (unsigned)covered + 2u) / 4u);
                 if (opaque_col && covered == 4) {
-                    /* Vertex colors are already packed r | g<<8 | b<<16 | a<<24. */
+                    /* vertex colors are already packed r | g<<8 | b<<16 | a<<24. */
                     row[x] = a.c | 0xff000000u;
                 } else {
                     pc_blend_pixel(&row[x], (unsigned)(a.c & 0xff), (unsigned)((a.c >> 8) & 0xff),
@@ -176,7 +176,7 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
                     tc = tex[(size_t)tyi * (size_t)tw + txi];
                     ta = (tc >> 24) & 0xff;
                     if (ta == 0) {
-                        /* Skip transparent texels. */
+                        /* skip transparent texels. */
                     } else if (pipeline == 1) {
                         sr = pc_div255(sr * (tc & 0xffu));
                         sg = pc_div255(sg * ((tc >> 8) & 0xffu));
@@ -207,7 +207,7 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
     }
 }
 
-/* Fast-path axis-aligned uniform-color quads (solid, alpha, textured, tinted). */
+/* fast-path axis-aligned uniform-color quads (solid, alpha, textured, tinted). */
 static int pc_quad_aa(int pipeline, const uint32_t *tex, int tw, int th, GeoVert v0, GeoVert v1, GeoVert v2,
                       GeoVert v3) {
     float x0, x1, y0, y1;
@@ -568,7 +568,7 @@ static void pc_render_frame(void) {
         case DS_CMD_TEX_SUNLIGHT: {
             Texture *t = c->v.tx.tx;
             if (t && t->gpu.uploaded && t->pixels) {
-                /* Match Vulkan: the texture alpha clips sunlight to the cube
+                /* match vulkan: the texture alpha clips sunlight to the cube
                  * instead of brightening its transparent bounding rectangle. */
                 pipeline = 2;
                 tex = t->pixels;

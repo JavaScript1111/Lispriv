@@ -43,8 +43,8 @@ static void zip_put(ZipOut *o, unsigned char c) {
     o->out[o->len++] = c;
 }
 
-/* Canonical Huffman table: count per length + sorted symbols (puff style).
- * Returns -1 on an oversubscribed table (RFC 1951). */
+/* canonical huffman table: count per length + sorted symbols (puff style).
+ * returns -1 on an oversubscribed table (rfc 1951). */
 static int zip_table(unsigned short *count, unsigned short *symbol, const unsigned char *lengths, int n) {
     int i, left = 1;
     unsigned short offs[16];

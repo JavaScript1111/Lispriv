@@ -16,7 +16,7 @@ from urllib.parse import parse_qs
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PANEL = os.path.join(ROOT, "index.html")
 
-# The primary owner is the only database administrator.  qwerty may operate
+# the primary owner is the only database administrator.  qwerty may operate
 # the live event flag (0..7) but has no other database-admin power.
 ADMINS = ("dimasi4ek229@cb4.game",)
 EVENT_OPERATORS = ("qwertyuiopajcb@cb4.game",)
@@ -31,14 +31,14 @@ AUTH = {}       # email -> password
 REFRESH = {}    # refresh_token -> email
 TOKENS = {}     # id_token -> email
 COUNTER = [0]
-SSE_SUBS = []   # list of (prefix_parts, queue.Queue)
+SSE_SUBS = []   # list of (prefix_parts, queue.queue)
 
 STATS = {"sign_up": 0, "sign_in": 0, "token_refresh": 0, "password_update": 0,
          "rtdb_auth": 0, "rtdb_no_auth": 0, "rtdb_denied": 0, "static": 0}
 
 
 # ---------------------------------------------------------------------------
-# Database seed: live data of exactly the shape the rules allow, plus junk that
+# database seed: live data of exactly the shape the rules allow, plus junk that
 # shows the panel cleaner at work.
 # ---------------------------------------------------------------------------
 def profile(nick, **over):
@@ -97,7 +97,7 @@ DB = {
     "users": {
         "Dimasi4ek229": profile("Dimasi4ek229", cups=4200, candies=31),
         "Player2": profile("Player2", cls=1, azum=1, cups=10),
-                # Junk "players": a nick the rules reject, a password in the database, an
+                # junk "players": a nick the rules reject, a password in the database, an
                 # unknown field and a value above the rule limit.
         "xX_hack_Xx": {"nick": "xX_hack_Xx", "cups": 99999999, "pass": "123456",
                        "freeCups": True},
@@ -105,8 +105,8 @@ DB = {
                     "azum": 0, "santa": 0, "level": 0, "levels": 0,
                     "gifts": {"poop": 1000}},
     },
-        # Extra-password store: Player2 has one set, the legacy profile above
-        # has it cleared (0). The panel's account viewer reads these.
+        # extra-password store: player2 has one set, the legacy profile above
+        # has it cleared (0). the panel's account viewer reads these.
     "user_settings": {
         "player2": {"pin2": 987654321, "w": SECRET},
         "xx_hack_xx": {"pin2": 0, "w": SECRET},
@@ -145,15 +145,15 @@ DB = {
     "testtest": "junk",
 }
 
-# Admin accounts are created up front: signing in as Dimasi4ek229 with the
-# password "admin" works (the panel adds the |cb4v1 suffix itself). Any other
-# nick is created through signUp.
+# admin accounts are created up front: signing in as dimasi4ek229 with the
+# password "admin" works (the panel adds the |cb4v1 suffix itself). any other
+# nick is created through signup.
 for _admin in ADMINS:
     AUTH[_admin] = "admin|cb4v1"
 
 
 # ---------------------------------------------------------------------------
-# Tokens: a real-looking JWT, so jwt() in the panel can parse the payload.
+# tokens: a real-looking jwt, so jwt() in the panel can parse the payload.
 # ---------------------------------------------------------------------------
 def _b64(obj):
     raw = json.dumps(obj, separators=(",", ":")).encode()
@@ -254,7 +254,7 @@ def slot_write_ok(parts, method, body):
 
 
 # ---------------------------------------------------------------------------
-# Rights: a trimmed down firebase.rules.json
+# rights: a trimmed down firebase.rules.json
 # ---------------------------------------------------------------------------
 def can_read(parts, email):
     if not parts:                                   # root snapshot
@@ -293,7 +293,7 @@ def owner_profile_write_ok(parts, email, method, body):
     old_profile = deep_get(DB, ["users", nick])
     old_profile = copy.deepcopy(old_profile) if isinstance(old_profile, dict) else {}
     if len(parts) == 2 and method == "DELETE":
-        return True  # Explicit account deletion is allowed by the Firebase rule.
+        return True  # explicit account deletion is allowed by the firebase rule.
     candidate = copy.deepcopy(old_profile)
     try:
         value = json.loads(body.decode()) if body else None
@@ -327,12 +327,12 @@ def can_write(parts, email):
     if head == "user_settings":
         return len(parts) >= 2 and email.lower() == (parts[1] + "@cb4.game").lower()
     if head == "event":
-        # The HTTP fake mirrors the dedicated event-operator path; the real
-        # Firebase validator limits all event values to the 0..7 range.
+        # the http fake mirrors the dedicated event-operator path; the real
+        # firebase validator limits all event values to the 0..7 range.
         return email in ADMINS or email in EVENT_OPERATORS
     if head in ADMIN_ONLY_WRITE:
         if head == "bans" and len(parts) > 1:
-            # The sole database owner cannot ban themself.
+            # the sole database owner cannot ban themself.
             if parts[1].lower() == "dimasi4ek229":
                 return False
         return email in ADMINS
@@ -371,7 +371,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(n) if n > 0 else b""
 
     def _cors(self):
-                # The panel opens from a browser (through the https preview proxy too),
+                # the panel opens from a browser (through the https preview proxy too),
                 # so any origin is allowed: the database is a fake.
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET,PUT,PATCH,DELETE,POST,OPTIONS")
@@ -434,7 +434,7 @@ class Handler(BaseHTTPRequestHandler):
             STATS["static"] += 1
         self._send(200, body, ctype="text/html; charset=utf-8")
 
-    # --- Realtime Database -------------------------------------------------
+    # --- realtime database -------------------------------------------------
     def _rtdb(self, path, query):
         parts = [p for p in path.split("/") if p]
         qs = parse_qs(query)
@@ -580,7 +580,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self._send(405, b'{"error":"method"}')
 
-    # --- Firebase Auth -----------------------------------------------------
+    # --- firebase auth -----------------------------------------------------
     def _fb_error(self, message, code=400):
         self._send(code, json.dumps({"error": {"code": code, "message": message}}).encode())
 
@@ -603,9 +603,9 @@ class Handler(BaseHTTPRequestHandler):
             if not email or not password:
                 self._fb_error("MISSING_EMAIL_OR_PASSWORD")
                 return
-                        # Firebase rules want 6+ chars, but the game and the panel send
+                        # firebase rules want 6+ chars, but the game and the panel send
                         # "password + suffix" of 32, while the test accounts have short seed
-                        # passwords. The minimum is not checked: this fake is about sign-in
+                        # passwords. the minimum is not checked: this fake is about sign-in
                         # and writes passing, not about password policy.
             if not password:
                 self._fb_error("MISSING_EMAIL_OR_PASSWORD")
@@ -626,8 +626,8 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 with LOCK:
                     good = AUTH[email] == password
-                    # The admin account's password is rewritten by the game on
-                    # the first sign-in (legacy suffix -> new suffix). The tests
+                    # the admin account's password is rewritten by the game on
+                    # the first sign-in (legacy suffix -> new suffix). the tests
                     # and the panel keep signing in with the seeded one, so the
                     # fake always accepts it for an admin.
                     if not good and email in ADMINS and password == "admin|cb4v1":
@@ -645,8 +645,8 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if endpoint == "v1/accounts:update":
-                        # After a sign-in with the "old suffix" the game moves the account to
-                        # the new password. Real Firebase does this; the fake used to answer
+                        # after a sign-in with the "old suffix" the game moves the account to
+                        # the new password. real firebase does this; the fake used to answer
                         # 400 and every sign-in logged an error even though it had worked.
             idt = str(data.get("idToken", ""))
             password = data.get("password", "")

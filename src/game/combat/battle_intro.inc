@@ -1,4 +1,4 @@
-/* Short fight introduction, matchup title, and the Azum-Astra theme. */
+/* short fight introduction, matchup title, and the azum-astra theme. */
 
 #define BATTLE_INTRO_SECONDS 2.1
 #define ECLIPSE_OF_TWO_MUSIC "Eclipse Of Two.wav"
@@ -19,7 +19,7 @@ static void battle_intro_start(void) {
     battle_intro_t = BATTLE_INTRO_SECONDS;
 }
 
-/* Return 1 only when an Azum fighter and an Astra fighter face each other. */
+/* return 1 only when an azum fighter and an astra fighter face each other. */
 static double battle_intro_is_eclipse(void) {
     double player_azum = player_class == CLASS_AZUM;
     double player_astra = class_is_astra(player_class);
@@ -53,22 +53,22 @@ static const char *battle_intro_title(void) {
     if (battle_intro_is_eclipse() == 1) {
         return "Eclipse Of Two";
     }
-    /* Grounds intros name the boss instead of the generic survival title. */
+    /* grounds intros name the boss instead of the generic survival title. */
     if (game_state == ST_BOSS) {
         return boss_name_of(boss_level);
     }
     return "Cubic Survival";
 }
 
-/* Tick once per combat frame. Returning 1 keeps input and combat frozen. */
+/* tick once per combat frame. returning 1 keeps input and combat frozen. */
 static double battle_intro_tick(void) {
     if (battle_intro_t <= 0) {
         return 0;
     }
     battle_intro_t = tick_down(battle_intro_t);
-    /* Once the final countdown frame has expired, let combat update in that
-     * same frame. Returning the old active state left one bare arena frame
-     * between Cubic Survival's intro and the live battle. */
+    /* once the final countdown frame has expired, let combat update in that
+     * same frame. returning the old active state left one bare arena frame
+     * between cubic survival's intro and the live battle. */
     return battle_intro_t > 0 ? 1 : 0;
 }
 
@@ -97,12 +97,12 @@ static void draw_battle_intro(void) {
     }
     elapsed = BATTLE_INTRO_SECONDS - battle_intro_t;
     fade = clamp(fmin(elapsed / 0.18, battle_intro_t / 0.22), 0, 1);
-    /* pack_c() treats a zero alpha byte as opaque. Do not submit an invisible
-     * frame as a black rectangle: that was the one-frame Cubic Survival blink
+    /* pack_c() treats a zero alpha byte as opaque. do not submit an invisible
+     * frame as a black rectangle: that was the one-frame cubic survival blink
      * at the beginning/end of the overlay. */
     curtain_alpha = fade * (150.0 / 255.0);
-    /* Keep the title and 3-2-1 fully stable while the curtain alone eases.
-     * Fading glyph alpha over a changing battle frame looked like a flash on
+    /* keep the title and 3-2-1 fully stable while the curtain alone eases.
+     * fading glyph alpha over a changing battle frame looked like a flash on
      * mobile displays, especially with transparent glass controls present. */
     content_alpha = 1;
     if (curtain_alpha > 0.001) {
@@ -120,7 +120,7 @@ static void draw_battle_intro(void) {
         count = 3;
     }
     const char *number = ds_num_to_string((double)count);
-    /* Use an integer scale and pixel-aligned origin so the 3-2-1 stays crisp
+    /* use an integer scale and pixel-aligned origin so the 3-2-1 stays crisp
      * instead of becoming soft during a fractional pulse animation. */
     double number_scale = screen_w >= 900 ? 2 : 1;
     double number_x = floor((screen_w - text_ink_width(number) * number_scale) / 2 + 0.5);

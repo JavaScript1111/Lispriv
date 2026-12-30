@@ -44,7 +44,7 @@ static int parse_shallow_user_nick(const char *json, const char *typed, char *ou
     return 0;
 }
 
-/* Resolve case-insensitive user key under /users for existing accounts. */
+/* resolve case-insensitive user key under /users for existing accounts. */
 static int resolve_canonical_user_nick(const char *typed, char *out, size_t cap) {
     char url[URL];
     char *resp;
@@ -61,7 +61,7 @@ static int resolve_canonical_user_nick(const char *typed, char *out, size_t cap)
     return ok;
 }
 
-/* Wipe a registered account's cache before switching to another user.  A
+/* wipe a registered account's cache before switching to another user.  a
  * device-only account is merely deactivated here after the new credentials
  * have succeeded, so an authentication error leaves it signed in. */
 static void clear_local_pg_on_account_switch(const char *active_nick) {
@@ -77,14 +77,14 @@ static void clear_local_pg_on_account_switch(const char *active_nick) {
     lg_unlock();
     if (!switching)
         return;
-    /* Keep accounts isolated on shared phones. Completed minutes have already
-     * reached Firebase; flush the local remainder before adopting the next
+    /* keep accounts isolated on shared phones. completed minutes have already
+     * reached firebase; flush the local remainder before adopting the next
      * account's cloud total. */
     net_playtime_flush();
     playtime_reset_cache();
     cloud_dirty_set(0);
     pg_lock();
-    /* Never overwrite Progress.lock while switching profiles.  The following
+    /* never overwrite progress.lock while switching profiles.  the following
      * zero-file write is reread for the new account before cloud merge. */
     pg.loaded = 0;
     pg.ranks_loaded = 0;

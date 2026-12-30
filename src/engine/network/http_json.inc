@@ -111,7 +111,7 @@ static const char *path_val(const char *json, const char *path) {
     }
     return v;
 }
-/* Span of one object member's value: returns member key span too. */
+/* span of one object member's value: returns member key span too. */
 static int member_span(const char *o, const char *key, const char **vs, const char **ve, const char **ms,
                        const char **me) {
     size_t n = strlen(key);
@@ -144,7 +144,7 @@ static int member_span(const char *o, const char *key, const char **vs, const ch
     return 0;
 }
 
-/* Merge patch members into dst JSON object in place; null deletes keys. */
+/* merge patch members into dst json object in place; null deletes keys. */
 static int json_object_merge(char *dst, size_t cap, const char *patch) {
     const char *p = skip_ws(patch);
     size_t dlen;
@@ -175,7 +175,7 @@ static int json_object_merge(char *dst, size_t cap, const char *patch) {
         int is_null = (size_t)(vend - v) == 4 && strncmp(v, "null", 4) == 0;
         if (member_span(dst, key, &ovs, &ove, &oms, &ome)) {
             if (is_null) {
-                /* Delete the member plus one neighbouring comma. */
+                /* delete the member plus one neighbouring comma. */
                 const char *ds = oms, *de = ome;
                 const char *q = skip_ws(de);
                 if (*q == ',')
@@ -196,7 +196,7 @@ static int json_object_merge(char *dst, size_t cap, const char *patch) {
                 memcpy((char *)ovs, v, new_len);
             }
         } else if (!is_null) {
-            /* Append before the closing brace. */
+            /* append before the closing brace. */
             size_t total = strlen(dst);
             size_t add = (size_t)(end - name) + 1 + (size_t)(vend - v);
             const char *q = skip_ws(dst + 1);
@@ -283,7 +283,7 @@ static void json_escape(const char *src, char *dst, size_t cap) {
 
 #define FB_EMAIL_DOMAIN "@cb4.game"
 
-/* Cached Firebase Auth token state. */
+/* cached firebase auth token state. */
 typedef struct {
     DSMutex lock;
     char key[128];

@@ -18,28 +18,28 @@ static void draw_disco(void) {
 }
 
 static void update_event(void) {
-    /* Event numbering keeps retired id 5 empty: 0 off, 1 disco, 2 plates,
-     * 3 Ded Moroz, 4 cube, 6 weak-hit plates, 7 H4c4k0r raid. */
+    /* event numbering keeps retired id 5 empty: 0 off, 1 disco, 2 plates,
+     * 3 ded moroz, 4 cube, 6 weak-hit plates, 7 h4c4k0r raid. */
     if (net_flags_reachable() == 1) {
-        /* Online: the server-run global event, solo battles included. */
+        /* online: the server-run global event, solo battles included. */
         event_mode = net_event();
     } else if (game_state == ST_SOLO) {
-        /* Offline solo: events launched from the CCP admin commands tab run
+        /* offline solo: events launched from the ccp admin commands tab run
          * locally; without one this is just 0 and the battle is ordinary. */
         event_mode = net_event();
     } else {
         event_mode = 0;
     }
-    /* Clear a stale server value from builds that still had Columns. */
+    /* clear a stale server value from builds that still had columns. */
     if (event_mode == 5) {
         event_mode = 0;
     }
     if (plates_round_on() == 1 && candies_on() == 0) {
         event_mode = 0;
     }
-    /* Online clients use the event's shared UTC activation time. This keeps
+    /* online clients use the event's shared utc activation time. this keeps
      * timed labels, disco animation, and event phase visuals aligned even when
-     * individual Firebase polls arrive on different frames. */
+     * individual firebase polls arrive on different frames. */
     if (net_event_ts() > 0 && net_wall_time_ms() >= net_event_ts()) {
         event_t = clamp((net_wall_time_ms() - net_event_ts()) / 1000.0, 0, 100000);
     } else {
@@ -54,13 +54,6 @@ static void update_event(void) {
     tick_plates_event();
     update_dice_event();
     update_hacker_event();
-    /* Unlock ebuC's gift achievement when playing Santa online during event 3. */
-    if (game_state == ST_ONLINE && event_mode == 3 && player_class == CLASS_SANTA && online_ready == 1) {
-        /* BUK gift achievement: removed from normal play, Battle Pass only */
-        /* if (has_achievement(ACH_BUK_GIFT) == 0) { */
-        /*     grant_achievement(ACH_BUK_GIFT); */
-        /* } */
-    }
 }
 
 static double banner_named_color(const char *name) {
@@ -100,14 +93,14 @@ static double banner_color_now(const char *name) {
 
 static void update_banner(void) {
     double ts, at, until, now;
-    /* A lobby banner is a live server message; hide it while offline. */
+    /* a lobby banner is a live server message; hide it while offline. */
     if (game_state != ST_ONLINE || net_flags_reachable() != 1) {
         banner_t = 0;
         return;
     }
     ts = net_banner_ts();
     if (ts <= 0) {
-        /* Hide banner immediately when cleared on server. */
+        /* hide banner immediately when cleared on server. */
         banner_t = 0;
         return;
     }
@@ -119,7 +112,7 @@ static void update_banner(void) {
         banner_t = banner_show_time;
     }
     if (at > 0 && until > at) {
-        /* New banners have one absolute display window. Poll delay can no
+        /* new banners have one absolute display window. poll delay can no
          * longer give every player a different six-second countdown. */
         if (now < at || now >= until) {
             banner_t = 0;
@@ -128,8 +121,8 @@ static void update_banner(void) {
         }
         return;
     }
-    /* Compatibility with an old server record written before shared UTC
-     * windows existed. It expires locally but is never allowed to clear a
+    /* compatibility with an old server record written before shared utc
+     * windows existed. it expires locally but is never allowed to clear a
      * newer banner for the other players. */
     if (banner_t > 0) banner_t = tick_down(banner_t);
 }
@@ -158,7 +151,7 @@ static void draw_banner(void) {
         w = text_ink_width(txt) * sc;
     }
     double x = (screen_w - w) / 2;
-    /* Admin banner sits a little lower, clear of the HP bar and the FPS meter. */
+    /* admin banner sits a little lower, clear of the hp bar and the fps meter. */
     double y = banner_y;
     uint32_t col = banner_color_now(net_banner_color());
     text_scaled(txt, x, y, ((((unsigned)(int)alpha) << 24) | col), sc);
@@ -189,7 +182,7 @@ static void draw_online(void) {
     draw_event_plates();
     draw_event_candies();
     draw_dice_cubes();
-    /* The scripted H4c4k0r props stay screen-space with their own input. */
+    /* the scripted h4c4k0r props stay screen-space with their own input. */
     battle_camera_end();
     draw_hacker_world();
     battle_camera_begin();
@@ -228,10 +221,10 @@ static void draw_online(void) {
             double sxa = rx + cos(ra) * rsh;
             double sya = ry + sin(ra) * rsh;
             double salpha = death_fade_of(FLOOK_REMOTE + i) * death_killer_fade_of(FLOOK_REMOTE + i);
-            /* An invisible remote Ruby hides from foes: fade its shadow too. */
+            /* an invisible remote ruby hides from foes: fade its shadow too. */
             if (i != net_slot() && net_player_invis(i) == 1) salpha = salpha * 0.12;
             if (death_killer == DEATH_KILLER_REMOTE && i == death_killer_index) {
-                /* The remote killer walks the last step toward the victim. */
+                /* the remote killer walks the last step toward the victim. */
                 death_killer_pose(&rx, &ry, &ra);
                 sxa = rx + cos(ra) * rsh;
                 sya = ry + sin(ra) * rsh;
@@ -305,7 +298,7 @@ static void draw_online(void) {
             }
             if (class_is_astra(arr_get(remotes, b + 10)) == 1) {
                 if (remote_grab_punching(i) == 1) {
-                    /* The counterattack is a hit, not a continuation of the
+                    /* the counterattack is a hit, not a continuation of the
                      * block pose published before it. */
                     punching = 1;
                 } else if (net_player_codecracker_super(i) == 1 && punching == 0) {
@@ -313,7 +306,7 @@ static void draw_online(void) {
                 }
             }
             if (death_killer == DEATH_KILLER_REMOTE && i == death_killer_index) {
-                /* The remote killer walks the last step toward the victim. */
+                /* the remote killer walks the last step toward the victim. */
                 death_killer_pose(&rx, &ry, &ra);
             }
             if (i != net_slot() && i >= 0 && i < 8 && arr_get(remotes, b + 5) == 1)
@@ -323,7 +316,7 @@ static void draw_online(void) {
             double bxa = rx + cos(ra) * rsh;
             double bya = ry + sin(ra) * rsh;
             double balpha = death_fade_of(FLOOK_REMOTE + i) * death_killer_fade_of(FLOOK_REMOTE + i);
-            /* Invisible remote Rubies fade out for everyone else. */
+            /* invisible remote rubies fade out for everyone else. */
             if (i != net_slot() && net_player_invis(i) == 1) balpha = balpha * 0.12;
             death_collapse_pose(FLOOK_REMOTE + i, &bxa, &bya, &ra);
             double bpose = fighter_pose_of(FLOOK_REMOTE + i, death_strike_pose(FLOOK_REMOTE + i, punching));
@@ -373,7 +366,7 @@ static void draw_online(void) {
     draw_hurt_flash();
     draw_battle_back();
     draw_fps_meter();
-    /* Chat is part of the normal game presentation and must not disappear
+    /* chat is part of the normal game presentation and must not disappear
      * from the phone when the in-game recorder starts. */
     draw_chat();
     if (net_status() != NET_PLAYING && finished == 0) {
@@ -413,7 +406,7 @@ static void joy_touch(double x, double y, double action, double id) {
         if (joy_id != -1) {
             return;
         }
-        /* Shrink only the generous stick touch margin on narrow layouts;
+        /* shrink only the generous stick touch margin on narrow layouts;
          * never let it extend into either dodge's actual touch circle. */
         double joy_hit_r = fmin(150, fmax(0, dist(joy.x, joy.y, dodge_pad_x(-1), dodge_pad_y()) - dodge_pad_r() - 1));
         if (sqrt((x - joy.x) * (x - joy.x) + (y - joy.y) * (y - joy.y)) > joy_hit_r) {
@@ -439,7 +432,7 @@ static void joy_touch(double x, double y, double action, double id) {
         joy.oy = 0;
     }
     if (d > joy.r * 0.15) {
-        /* Normalize stick direction outside deadzone. */
+        /* normalize stick direction outside deadzone. */
         joy.dx = dx / d;
         joy.dy = dy / d;
     } else {
@@ -448,15 +441,15 @@ static void joy_touch(double x, double y, double action, double id) {
     }
 }
 
-/* The battle screen has two ordinary controls: the Back button and the
- * tap-to-return of the result screen. Both wait for the release; the combat
+/* the battle screen has two ordinary controls: the back button and the
+ * tap-to-return of the result screen. both wait for the release; the combat
  * pads keep their own press semantics. */
 #define BATTLE_CTRL_NONE 0
 #define BATTLE_CTRL_BACK 1
 #define BATTLE_CTRL_RESULT 2
 
 static void touch_game(double x, double y, double action, double id) {
-    /* The slider retains its finger even outside its original bounds. */
+    /* the slider retains its finger even outside its original bounds. */
     if (id == dodge_slider_id && dodge_slider_id != -1) {
         if (action == 1 || action == 3 || finished != 0 || death_active() == 1 ||
             battle_intro_active() == 1 || (game_state == ST_ONLINE && chat_open == 1)) {
@@ -473,13 +466,13 @@ static void touch_game(double x, double y, double action, double id) {
         }
         return;
     }
-    /* Chat owns its close button even though it occupies the same position as
-     * the battle exit. Closing it must never leave the online room. */
+    /* chat owns its close button even though it occupies the same position as
+     * the battle exit. closing it must never leave the online room. */
     if (game_state == ST_ONLINE && chat_open == 1) {
         (void)touch_chat(x, y, action, id);
         return;
     }
-    /* The shared death animation owns the round: no combat input and no
+    /* the shared death animation owns the round: no combat input and no
      * tap-to-return until the collapse delivered the result. */
     if (death_active() == 1) {
         return;
@@ -504,7 +497,7 @@ static void touch_game(double x, double y, double action, double id) {
         }
         return;
     }
-    /* The hacker's junk buttons swallow touches: they click and do nothing. */
+    /* the hacker's junk buttons swallow touches: they click and do nothing. */
     if (hack_touch(x, y, action, id) == 1) {
         return;
     }
@@ -515,7 +508,7 @@ static void touch_game(double x, double y, double action, double id) {
         drop_joy();
         return;
     }
-    /* When chat is closed this is the battle exit. */
+    /* when chat is closed this is the battle exit. */
     if (battle_back_hit(x, y) == 1) {
         if (action == 0) {
             ui_act_claim(BATTLE_CTRL_BACK, id);
@@ -546,14 +539,14 @@ static void touch_game(double x, double y, double action, double id) {
         battle_intro_hold();
         return;
     }
-    /* Christmas snowball pad: one throw per second for every class, aimed
+    /* christmas snowball pad: one throw per second for every class, aimed
      * along the fighter's facing in solo and online play. */
     if (action == 0 && christmas_pad_hit(x, y) == 1) {
         christmas_pad_throw(x, y);
         return;
     }
-    /* The dodge slider captures a finger; attacks and supers fire on press.
-     * In the Santa dodge battle, only the joystick is active. */
+    /* the dodge slider captures a finger; attacks and supers fire on press.
+     * in the santa dodge battle, only the joystick is active. */
     if (boss_is_santa_dodge() == 1) {
         joy_touch(x, y, action, id);
         return;

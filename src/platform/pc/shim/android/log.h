@@ -1,4 +1,4 @@
-/* PC shim routing Android log calls to stderr. */
+/* pc shim routing android log calls to stderr. */
 #ifndef PC_SHIM_ANDROID_LOG_H
 #define PC_SHIM_ANDROID_LOG_H
 #include <stdarg.h>

@@ -1,4 +1,4 @@
-/* Christmas snowballs use ebuC projectile movement with flat damage. */
+/* christmas snowballs use ebuc projectile movement with flat damage. */
 
 #define XMAS_SPEED BALL_SPEED
 #define XMAS_RADIUS BALL_RADIUS
@@ -7,7 +7,7 @@
 #define XMAS_MAX_TIME BALL_MAX_TIME
 #define XMAS_COOLDOWN 1.0
 #define XMAS_DAMAGE 0.5               /* damage per snowball, same as it was before the cut */
-#define XMAS_PUSH 7.0                 /* a tiny nudge, ebuC has none */
+#define XMAS_PUSH 7.0                 /* a tiny nudge, ebuc has none */
 #define XMAS_BOOM_RADIUS BALL_BOOM_RADIUS
 #define XMAS_TRAIL BALL_TRAIL
 #define XMAS_MAX_BALLS 4    /* several snowballs may fly at the same time */
@@ -35,12 +35,12 @@ static XmasBall enemy_xmas_balls[XMAS_MAX_BALLS];
 static double enemy_xmas_shot;
 static double enemy_xmas_cd;
 
-/* Snowballs are only shown in Solo and Online when the seasonal flag is on. */
+/* snowballs are only shown in solo and online when the seasonal flag is on. */
 static double battle_snowballs_visible(void) {
     return christmas_snowballs_on() == 1 && (game_state == ST_SOLO || game_state == ST_ONLINE) ? 1 : 0;
 }
 
-/* Keep the gap between the two upper abilities only while snowballs are
+/* keep the gap between the two upper abilities only while snowballs are
  * visible between them; otherwise align the first ability above punch and
  * pull the second closer so there is no empty space. */
 static void battle_sync_super_layout(void) {
@@ -53,9 +53,9 @@ static void battle_sync_super_layout(void) {
     }
     atk2_y = screen_h - 270;
     atk3_y = screen_h - 270;
-    /* Ruby's crash ability sits below the two combat supers, clear of the
-     * punch and dodge pads. Class-switch and invisibility flank it on the
-     * same row so all three Ruby-only pads are reachable. */
+    /* ruby's crash ability sits below the two combat supers, clear of the
+     * punch and dodge pads. class-switch and invisibility flank it on the
+     * same row so all three ruby-only pads are reachable. */
     atk4_x = screen_w - 190;
     atk4_y = screen_h - 430;
     atk5_x = screen_w - 300;
@@ -64,7 +64,7 @@ static void battle_sync_super_layout(void) {
     atk6_y = screen_h - 430;
 }
 
-/* Classes with abilities keep the snowball between them; without abilities
+/* classes with abilities keep the snowball between them; without abilities
  * it sits above the punch instead. */
 static double christmas_pad_x(void) {
     battle_sync_super_layout();
@@ -111,7 +111,7 @@ static void xmas_remote_clear(int s) {
     xmas_remote[s].t = 0;
 }
 
-/* Baseline the shot counters so a projectile from a previous match does not
+/* baseline the shot counters so a projectile from a previous match does not
  * spawn again when a slot is (re)used. */
 static void christmas_reset(void) {
     int s = 0, i = 0;
@@ -163,7 +163,7 @@ static double christmas_can_throw(void) {
     return 1;
 }
 
-/* dx/dy is a unit vector. The snowball pad launches along the fighter's facing. */
+/* dx/dy is a unit vector. the snowball pad launches along the fighter's facing. */
 static void christmas_throw_dir(double dx, double dy) {
     double d = sqrt(dx * dx + dy * dy);
     if (christmas_can_throw() == 0) {
@@ -204,12 +204,12 @@ static void christmas_throw_dir(double dx, double dy) {
     ds_log("christmas: snowball thrown");
 }
 
-/* Default launch: straight where the fighter is facing. */
+/* default launch: straight where the fighter is facing. */
 static void christmas_throw(void) {
     christmas_throw_dir(cos(player->angle), sin(player->angle));
 }
 
-/* Button touch location never changes aim: the snowball follows the same
+/* button touch location never changes aim: the snowball follows the same
  * facing direction in solo and online play, independent of thumb placement. */
 static void christmas_pad_throw(double x, double y) {
     (void)x;
@@ -217,7 +217,7 @@ static void christmas_pad_throw(double x, double y) {
     christmas_throw();
 }
 
-/* Push a fighter a few pixels away from the impact point. */
+/* push a fighter a few pixels away from the impact point. */
 static void xmas_push_away(double *px, double *py, double size, double sx, double sy, double ignore_ice) {
     double dx = *px - sx;
     double dy = *py - sy;
@@ -250,7 +250,7 @@ static void xmas_trail_push(XmasBall *b) {
     b->trail_a[0] = 1;
 }
 
-/* ebuC's burst: an area hit around the endpoint. Damage is flat - bounces
+/* ebuc's burst: an area hit around the endpoint. damage is flat - bounces
  * are counted for the flight limit only, never for extra damage. */
 static void xmas_burst(XmasBall *b) {
     b->active = 0;
@@ -366,7 +366,7 @@ static void xmas_remote_burst(int s) {
     }
 }
 
-/* Reflect off the arena walls with ebuC's bounce acceleration. */
+/* reflect off the arena walls with ebuc's bounce acceleration. */
 static double xmas_bounce(double *x, double *y, double *vx, double *vy) {
     double n = 0;
     if (*x < XMAS_RADIUS) {

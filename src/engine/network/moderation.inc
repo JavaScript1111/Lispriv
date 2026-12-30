@@ -6,7 +6,7 @@ void net_logout(void) {
     lg_lock();
     was_local = lg.local_profile;
     lg_unlock();
-    /* Generic callers (such as the legal flow) must sign out a device-only
+    /* generic callers (such as the legal flow) must sign out a device-only
      * profile without erasing its named save or letting it silently autoload. */
     if (was_local) {
         net_local_profile_logout();
@@ -78,15 +78,15 @@ void net_set_data_path(const char *path) {
     }
 }
 
-/* A local account is one device-only profile.  It has a normal UI nick but no
- * password, Firebase session, auth.dat record, or cloud write path. */
+/* a local account is one device-only profile.  it has a normal ui nick but no
+ * password, firebase session, auth.dat record, or cloud write path. */
 static void local_profile_path(char *path, size_t cap) {
     data_file_path(path, cap, LOCAL_PROFILE_FILE);
 }
 
 static void local_profile_reset_cached_data(void) {
     pg_lock();
-    /* Keep Progress.lock intact; readers repopulate every data field. */
+    /* keep progress.lock intact; readers repopulate every data field. */
     pg.loaded = 0;
     pg.ranks_loaded = 0;
     pg_unlock();
@@ -132,8 +132,8 @@ double net_local_profile_create(const char *nick) {
     else
         snprintf(path, sizeof(path), "%s", SESSION_FILE);
     lg_unlock();
-    /* A local profile must not silently retain credentials or in-memory
-     * Firebase tokens for a cloud account. */
+    /* a local profile must not silently retain credentials or in-memory
+     * firebase tokens for a cloud account. */
     remove(path);
     fb_store_tokens("", "", 0);
     local_profile_write_nick(nick);
@@ -186,7 +186,7 @@ void net_local_profile_logout(void) {
     lg.local_profile = 0;
     lg.status = NET_LOGIN_IDLE;
     lg_unlock();
-    /* Signing out forgets only the active local identity; its named save
+    /* signing out forgets only the active local identity; its named save
      * remains on-device and is restored when that name is selected again. */
     remove(path);
     local_profile_reset_cached_data();

@@ -1,4 +1,4 @@
-/* Headless fixed-step simulation loop, scripted input runner, and BMP dumper. */
+/* headless fixed-step simulation loop, scripted input runner, and bmp dumper. */
 
 typedef struct {
     int frame;
@@ -98,7 +98,7 @@ static void pc_event_parse(PcArgs *a) {
             e->kind = 6;
             e->frame = atoi(rest);
         } else if (strcmp(name, "login") == 0) {
-            /* Parse login FRAME:NICK:PASSWORD event. */
+            /* parse login frame:nick:password event. */
             int frame = 0;
             char nick[64];
             const char *p = rest;
@@ -179,7 +179,7 @@ static void pc_report_state(int frame) {
 static int pc_login_retry_at = 0;
 static int pc_login_retries = 0;
 
-/* Retry login submit tap when local test server connection transiently drops. */
+/* retry login submit tap when local test server connection transiently drops. */
 static void pc_login_retry_tick(int frame) {
     float nx = 0, ny = 0, px = 0, py = 0, bx = 0, by = 0, bw = 0, bh = 0;
     if (pc_login_retries <= 0 || pc_login_retry_at == 0 || frame < pc_login_retry_at)
@@ -257,8 +257,8 @@ static void pc_apply_event(PcEvent *e, int frame) {
     case 11: {
         float nx = 0, ny = 0, px = 0, py = 0, bx = 0, by = 0, bw = 0, bh = 0;
         const char *sep;
-        /* Script authors schedule account selection near the end of the
-         * outgoing lobby transition.  Do not inject field taps until the
+        /* script authors schedule account selection near the end of the
+         * outgoing lobby transition.  do not inject field taps until the
          * login screen actually owns input; otherwise the last lobby frame
          * consumes them and the headless result depends on one-frame timing. */
         if (!game_pc_login_ready()) {
@@ -271,7 +271,7 @@ static void pc_apply_event(PcEvent *e, int frame) {
             fprintf(stderr, "harness: login needs NICK:PASSWORD\n");
             break;
         }
-        /* Tap consent checkbox, fill nick and password fields, and submit. */
+        /* tap consent checkbox, fill nick and password fields, and submit. */
         {
             float cx = 0, cy = 0, cs = 0;
             game_pc_login_consent(&cx, &cy, &cs);
@@ -313,7 +313,7 @@ static void pc_apply_event(PcEvent *e, int frame) {
 }
 
 #ifndef _WIN32
-/* Render standalone primitives and text to verify software rasterizer output. */
+/* render standalone primitives and text to verify software rasterizer output. */
 static int pc_gfx_test(const PcArgs *args, const char *bmp) {
     pc_fixed_step_ms = 16;
     pc_boot(args);
@@ -353,7 +353,7 @@ static int pc_run_headless(PcArgs *args) {
         fprintf(stderr, "harness: renderer did not start: %s\n", ds_graphics_failure());
         return 2;
     }
-    /* Advance optional warmup frames before running scripted events. */
+    /* advance optional warmup frames before running scripted events. */
     if (args->warmup) {
         int i;
         for (i = 0; i < args->warmup; i++)

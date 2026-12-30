@@ -1,4 +1,4 @@
-/* Draw five-point star using sub-pixel horizontal scanline strokes. */
+/* draw five-point star using sub-pixel horizontal scanline strokes. */
 static void draw_star_rotated(double cx, double cy, double r, uint32_t c, double rotation) {
     double px[10], py[10], xs[10];
     double step = r / 48;
@@ -71,7 +71,7 @@ static double class_imbalance_of(double cls) {
 static double stat_bar_w(void) { return fit_w(520); }
 static double stat_star_r(void) { return clamp(stat_bar_w() / 13.6, 4, 26); }
 
-/* The rating belongs to the class-screen footer, so it receives the same
+/* the rating belongs to the class-screen footer, so it receives the same
  * shared horizontal transition offset as the description beneath it. */
 static void draw_imbalance_stars(double x_offset) {
     double rating = class_imbalance_of(player_class);

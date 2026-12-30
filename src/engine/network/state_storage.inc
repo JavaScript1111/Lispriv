@@ -42,7 +42,7 @@
 #define HEARTBEAT_TICK 1200
 
 #define CHAT_PRUNE_TICK 5000
-/* Shared HTTP timeout in ms so live multiplayer writes and lease refreshes
+/* shared http timeout in ms so live multiplayer writes and lease refreshes
  * tolerate transient mobile/wireless latency without false stale drops. */
 #define TIMEOUT 12000
 #define PLAYER_STATE_STALE_MS 20000
@@ -95,15 +95,15 @@ typedef struct {
     double thud;
     double block;
     double ccu;
-    /* ebuC's projectile origin, velocity, and shot counter. */
+    /* ebuc's projectile origin, velocity, and shot counter. */
     double brick_x, brick_y, brick_dx, brick_dy, brick;
-    /* Christmas snowball origin, velocity, and shot counter. */
+    /* christmas snowball origin, velocity, and shot counter. */
     double xball_x, xball_y, xball_dx, xball_dy, xball;
-    /* Ruby crash request: 0 = idle, 1 = this player fired a crash. */
+    /* ruby crash request: 0 = idle, 1 = this player fired a crash. */
     double crash;
-    /* Ruby stone form: 0 = normal Ruby, 1 = stone, 2 = ice. */
+    /* ruby stone form: 0 = normal ruby, 1 = stone, 2 = ice. */
     double form;
-    /* Ruby invisibility: 1 while the player is hidden from foes. */
+    /* ruby invisibility: 1 while the player is hidden from foes. */
     double invis;
     double cls, level, skin;
     int online;
@@ -190,7 +190,7 @@ static void unlock(void);
 typedef struct {
     DSMutex lock;
     int status;
-    /* A local profile has a nick for the UI but never authenticates or syncs. */
+    /* a local profile has a nick for the ui but never authenticates or syncs. */
     int local_profile;
     char session_nick[LOGIN_NICK_MAX + 1];
     char session_pass[64];
@@ -217,11 +217,11 @@ typedef struct {
 
     int astra, astra_level, astra_levels_unlocked;
 
-    /* CodeCracker ownership and level state. */
+    /* codecracker ownership and level state. */
     int codecracker, codecracker_level, codecracker_levels_unlocked;
-    /* Izum is a distinct roster class, despite intentionally sharing cards. */
+    /* izum is a distinct roster class, despite intentionally sharing cards. */
     int izum, izum_level, izum_levels_unlocked;
-    /* Hidden per-character Rank XP. Class id 5 stays unused. */
+    /* hidden per-character rank xp. class id 5 stays unused. */
     int rank_xp[8];
     int ranks_loaded;
 } Progress;
@@ -262,7 +262,7 @@ static void data_file_path(char *path, size_t cap, const char *name) {
     lg_unlock();
 }
 
-/* Local accounts need independent files, not merely an in-memory nick.  The
+/* local accounts need independent files, not merely an in-memory nick.  the
  * nick has already passed nick_valid(), and this path is only used while its
  * device-only session is active. */
 static void local_profile_data_file_path(char *path, size_t cap, const char *name) {
@@ -357,9 +357,9 @@ static void *http_delete_job(void *arg);
 static void room_slot_delete_async(int slot);
 static void sleep_ms(int ms);
 
-/* Per-process outgoing request budget. This is client-side pacing, not a
+/* per-process outgoing request budget. this is client-side pacing, not a
  * security boundary: server-side limits still require server enforcement.
- * Slots are reserved under a separate lock; waiting never holds a game lock. */
+ * slots are reserved under a separate lock; waiting never holds a game lock. */
 #define NET_RATE_INTERVAL_MS 17
 #define NET_RATE_BURST 12
 static DSMutex net_rate_lock = DS_MUTEX_INIT;

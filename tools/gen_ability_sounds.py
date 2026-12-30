@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import audio_rights  # noqa: E402
+import audio_rights  # noqa: e402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "audio" / "sfx"
@@ -49,7 +49,7 @@ def env(t: float, dur: float, attack: float = 0.005) -> float:
 
 
 def puppet_punch(t: float, i: int) -> float:
-    # Dry hollow wooden knock followed by a lighter joint click.
+    # dry hollow wooden knock followed by a lighter joint click.
     knock = math.sin(2 * math.pi * 310 * t) * math.exp(-t * 30)
     knock += 0.5 * math.sin(2 * math.pi * 520 * t) * math.exp(-t * 48)
     j = max(0.0, t - 0.048)
@@ -58,21 +58,21 @@ def puppet_punch(t: float, i: int) -> float:
 
 
 def puppet_strings(t: float, i: int) -> float:
-    # A twang of taut strings and creaking wooden joints.
+    # a twang of taut strings and creaking wooden joints.
     twang = math.sin(2 * math.pi * (260 * t - 95 * t * t)) * math.exp(-t * 9)
     creak = math.sin(2 * math.pi * (470 * t + 4 * math.sin(2 * math.pi * 8 * t)))
     return 0.45 * (twang + 0.35 * creak * math.exp(-t * 7)) * min(1.0, t / 0.008)
 
 
 def void_punch(t: float, i: int) -> float:
-    # A deep, descending synthetic pulse with a faint high spectral overtone.
+    # a deep, descending synthetic pulse with a faint high spectral overtone.
     e = math.exp(-t * 8) * min(1.0, t / 0.006)
     return 0.65 * e * (math.sin(2 * math.pi * (160 * t - 130 * t * t)) +
                         0.25 * math.sin(2 * math.pi * (670 * t - 350 * t * t)))
 
 
 def void_reroll(t: float, i: int) -> float:
-    # A hollow, dark rising shimmer ending in a soft low resonant pulse.
+    # a hollow, dark rising shimmer ending in a soft low resonant pulse.
     envelope = math.sin(math.pi * min(1.0, t / 0.38)) ** 1.3
     phase = 2 * math.pi * (180 * t + 240 * t * t)
     return 0.50 * envelope * (math.sin(phase) + 0.28 * math.sin(phase * 2.03))
@@ -86,8 +86,8 @@ def main() -> int:
     def nz(t: float) -> float:
         return noise[int(t * RATE) % RATE]
 
-        # Punch: a short muffled click plus a low chirp push 200 -> 60 Hz.
-        # It used to be a long burst of white noise - it sounded like falling sand,
+        # punch: a short muffled click plus a low chirp push 200 -> 60 hz.
+        # it used to be a long burst of white noise - it sounded like falling sand,
         # so the noise stays on the first ~20 ms and the body is a clean falling tone
         # with a second harmonic (audible on small speakers too).
     def punch(t: float, i: int) -> float:
@@ -98,17 +98,17 @@ def main() -> int:
         return 0.85 * (snap + body + h2)
     save("punch.wav", synth(0.20, punch))
 
-        # Dash: a noise whistle, volume in a hump, the tone going up.
+        # dash: a noise whistle, volume in a hump, the tone going up.
     save("dash.wav", synth(0.35, lambda t, i:
                            math.sin(math.pi * min(1.0, t / 0.35)) ** 1.5 *
                            (0.5 * nz(t * (1 + t * 2)) + 0.25 * math.sin(2 * math.pi * (300 + 900 * t) * t))))
 
-        # Astra grab: a zoom 900 -> 180 with vibrato.
+        # astra grab: a zoom 900 -> 180 with vibrato.
     save("grab.wav", synth(0.40, lambda t, i:
                            env(t, 0.40, 0.01) * 0.55 *
                            math.sin(2 * math.pi * (900 - 1750 * t) * t + 0.6 * math.sin(2 * math.pi * 30 * t))))
 
-        # Santa gift: three bells E5-G5-C6.
+        # santa gift: three bells e5-g5-c6.
     def gift(t: float, i: int) -> float:
         v = 0.0
         for start, freq in ((0.0, 659.25), (0.12, 783.99), (0.24, 1046.5)):
@@ -119,7 +119,7 @@ def main() -> int:
         return v
     save("gift.wav", synth(0.55, gift))
 
-    # ebuC's station: metal clang plus a short beep.
+    # ebuc's station: metal clang plus a short beep.
     def station(t: float, i: int) -> float:
         clang = math.exp(-t * 16) * (0.4 * math.sin(2 * math.pi * 620 * t) +
                                      0.3 * math.sin(2 * math.pi * 935 * t) +
@@ -128,7 +128,7 @@ def main() -> int:
         return clang + beep * env(t, 0.35)
     save("station.wav", synth(0.35, station))
 
-    # Santa Snowflake: a cold glass shimmer, distinct from the Gift bells.
+    # santa snowflake: a cold glass shimmer, distinct from the gift bells.
     def snowflake(t: float, i: int) -> float:
         e = env(t, 0.48, 0.008)
         glint = (0.35 * math.sin(2 * math.pi * 1320 * t) +
@@ -138,14 +138,14 @@ def main() -> int:
         return e * (glint + sparkle)
     save("snowflake.wav", synth(0.48, snowflake))
 
-    # Christmas snowball: packed snow leaving the hand, with a soft low thump.
+    # christmas snowball: packed snow leaving the hand, with a soft low thump.
     def snowball(t: float, i: int) -> float:
         throw = 0.48 * nz(t * (2.5 + 8 * t)) * math.exp(-t * 16)
         thump = 0.42 * math.sin(2 * math.pi * (145 - 260 * t) * t) * math.exp(-t * 20)
         return env(t, 0.22, 0.003) * (throw + thump)
     save("snowball.wav", synth(0.22, snowball))
 
-    # ebuC Ball: a compact digital launch and elastic bounce tone.
+    # ebuc ball: a compact digital launch and elastic bounce tone.
     def ball(t: float, i: int) -> float:
         f = 310 + 1450 * t
         arcade = 0.55 * math.sin(2 * math.pi * f * t)
@@ -154,7 +154,7 @@ def main() -> int:
         return env(t, 0.32, 0.004) * (arcade + elastic + click)
     save("ball.wav", synth(0.32, ball))
 
-    # Astra Shield: a rounded energy field swelling upward.
+    # astra shield: a rounded energy field swelling upward.
     def shield(t: float, i: int) -> float:
         rise = math.sin(math.pi * min(1.0, t / 0.38))
         ph = 2 * math.pi * (150 * t + 420 * t * t)
@@ -162,7 +162,7 @@ def main() -> int:
                        0.10 * nz(t * 0.8))
     save("shield.wav", synth(0.38, shield))
 
-    # Astra Strike: a sharp directional whoosh followed by a clean impact.
+    # astra strike: a sharp directional whoosh followed by a clean impact.
     def strike(t: float, i: int) -> float:
         whoosh = 0.42 * nz(t * (3.0 + 12 * t)) * math.sin(math.pi * min(1.0, t / 0.28))
         ph = 2 * math.pi * (520 * t - 650 * t * t)
@@ -170,14 +170,14 @@ def main() -> int:
         return env(t, 0.30, 0.002) * (whoosh + hit)
     save("strike.wav", synth(0.30, strike))
 
-    # Back dash: a falling reverse sweep, unlike the normal forward dash.
+    # back dash: a falling reverse sweep, unlike the normal forward dash.
     def back_dash(t: float, i: int) -> float:
         e = math.sin(math.pi * min(1.0, t / 0.28))
         ph = 2 * math.pi * (980 * t - 1420 * t * t)
         return e * (0.42 * math.sin(ph) + 0.28 * nz((0.28 - t) * 3.2))
     save("back_dash.wav", synth(0.28, back_dash))
 
-    # Izum Reroll: three short digital pips stepping upward.
+    # izum reroll: three short digital pips stepping upward.
     def reroll(t: float, i: int) -> float:
         value = 0.0
         for start, freq in ((0.00, 520), (0.085, 690), (0.17, 910)):
@@ -187,18 +187,18 @@ def main() -> int:
         return value
     save("reroll.wav", synth(0.29, reroll))
 
-    # Cancel: a short power-down sweep with a dry cutoff.
+    # cancel: a short power-down sweep with a dry cutoff.
     def cancel(t: float, i: int) -> float:
         ph = 2 * math.pi * (760 * t - 1550 * t * t)
         return env(t, 0.22, 0.002) * (0.58 * math.sin(ph) + 0.17 * nz(t * 4.0))
     save("cancel.wav", synth(0.22, cancel))
 
-        # Overclock: a sweep 180 -> 1400 Hz with sparks.
+        # overclock: a sweep 180 -> 1400 hz with sparks.
     save("overclock.wav", synth(0.50, lambda t, i:
                                 env(t, 0.50, 0.02) * (0.45 * math.sin(2 * math.pi * (180 + 2440 * t) * t) +
                                                       0.18 * math.sin(2 * math.pi * (720 + 9760 * t) * t))))
 
-    # UI tap: a soft, rounded two-tone wooden tick, distinct from the old blip.
+    # ui tap: a soft, rounded two-tone wooden tick, distinct from the old blip.
     def click(t: float, i: int) -> float:
         attack = min(1.0, t / 0.002)
         tail = math.exp(-t * 55)
@@ -206,9 +206,9 @@ def main() -> int:
                                 0.25 * math.sin(2 * math.pi * 1280 * t))
     save("button_click.wav", synth(0.065, click))
 
-        # Zombie punch: the same push as the normal punch plus a growl - a saw
-        # 105 -> 50 Hz with tremolo - and a bit of crunch. The growl used to slide to
-        # 18 Hz (inaudible on small speakers) and left only hissing noise.
+        # zombie punch: the same push as the normal punch plus a growl - a saw
+        # 105 -> 50 hz with tremolo - and a bit of crunch. the growl used to slide to
+        # 18 hz (inaudible on small speakers) and left only hissing noise.
     def zpunch(t: float, i: int) -> float:
         ph = 2 * math.pi * (210 * t - 387 * t * t)
         thump = 0.8 * math.sin(ph) * math.exp(-t * 13)
@@ -219,7 +219,7 @@ def main() -> int:
         return env(t, 0.38, 0.004) * 0.95 * (thump + growl + grit)
     save("zombie_punch.wav", synth(0.38, zpunch))
 
-        # Zombie dash: a moan - a sine 320 -> 85 with tremolo plus noisy breath.
+        # zombie dash: a moan - a sine 320 -> 85 with tremolo plus noisy breath.
     def zdash(t: float, i: int) -> float:
         f = 320 - 470 * t
         moan = math.sin(2 * math.pi * f * t) * (0.65 + 0.35 * math.sin(2 * math.pi * 9 * t))

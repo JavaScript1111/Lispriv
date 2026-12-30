@@ -1,5 +1,5 @@
-/* Build-time authenticated asset encryptor. This is a tiny host utility only;
- * the same Monocypher implementation is compiled into the game for decryption. */
+/* build-time authenticated asset encryptor. this is a tiny host utility only;
+ * the same monocypher implementation is compiled into the game for decryption. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>

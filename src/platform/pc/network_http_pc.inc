@@ -1,4 +1,4 @@
-/* PC Firebase HTTP/SSE transport wrapper (WinHTTP on Windows, POSIX sockets on Linux). */
+/* pc firebase http/sse transport wrapper (winhttp on windows, posix sockets on linux). */
 typedef int (*DSStreamChunkFn)(void *ctx, const char *data, size_t len);
 
 typedef struct {
@@ -47,7 +47,7 @@ static int pc_url_parse(const char *url, PcUrl *u) {
 #include "platform/pc/net_posix.inc"
 #endif
 
-/* Retry once on a transport error for methods that are safe to repeat. */
+/* retry once on a transport error for methods that are safe to repeat. */
 static int pc_retry_safe(const char *method) {
     const char *m = method ? method : "GET";
     return strcmp(m, "GET") == 0 || strcmp(m, "PUT") == 0 || strcmp(m, "PATCH") == 0 || strcmp(m, "DELETE") == 0;

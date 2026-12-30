@@ -1,9 +1,8 @@
-/* Astra purple parry shield and stun counter-strike. */
+/* astra purple parry shield and stun counter-strike. */
 
 #define ASTRA_PARRY_TIME 0.5
 #define ASTRA_STRIKE_UNLOCK_DELAY 0.42
 #define ASTRA_STRIKE_WINDOW 0.85
-#define ASTRA_GRAB_WINDOW ASTRA_STRIKE_WINDOW
 
 static double astra_zone_reach(double lv) {
     if (lv >= 2) {
@@ -34,8 +33,8 @@ static void astra_swing_now(void) { astra_punch_t = fmax(punch_time, ASTRA_STRIK
 
 static void tick_astra_poses(void) {
     astra_punch_t = tick_down(astra_punch_t);
-    /* A hit can resolve earlier in this same update (turrets/universe run
-     * before tick_astra). Keep the event visible for that render instead of
+    /* a hit can resolve earlier in this same update (turrets/universe run
+     * before tick_astra). keep the event visible for that render instead of
      * consuming its first frame before drawing. */
     if (astra_parry_hit_fresh == 1) {
         astra_parry_hit_fresh = 0;
@@ -77,7 +76,7 @@ static double astra_parry_active(void) {
     return 0;
 }
 
-/* A basic attack is always available to Astra.  If it is pressed while her
+/* a basic attack is always available to astra.  if it is pressed while her
  * shield is up, end the parry first so one input cannot attack and block at
  * the same time or publish a stale shield pose online. */
 static void astra_cancel_parry_for_punch(void) {
@@ -106,13 +105,13 @@ static void start_astra_parry_now(void) {
 
 static void astra_on_parry_block(void) {
     astra_parry_blocked = 1;
-    /* Astra returns to her ordinary pose after the block. The hit pose is
+    /* astra returns to her ordinary pose after the block. the hit pose is
      * reserved for the counterattack input in start_grab_now(). */
     if (class_is_astra(player_class) == 1) {
         astra_parry_hit_t = 0;
         astra_parry_hit_fresh = 0;
     } else {
-        /* Preserve the borrowed shield's existing block feedback. */
+        /* preserve the borrowed shield's existing block feedback. */
         astra_parry_hit_t = fmax(0.75, ASTRA_STRIKE_TIME);
         astra_parry_hit_fresh = 1;
     }
@@ -128,11 +127,11 @@ static void astra_on_parry_block(void) {
 static double player_grabbed(void) { return pgrab_active; }
 
 static void start_grab_now(void) {
-    /* Keep the ordinary post-block pose until this input, then show the
+    /* keep the ordinary post-block pose until this input, then show the
      * skin-specific counterattack sprite immediately. */
     astra_parry_hit_t = fmax(0.75, ASTRA_STRIKE_TIME);
     astra_parry_hit_fresh = 1;
-    /* Trigger pullback followed by forward counter-dash. */
+    /* trigger pullback followed by forward counter-dash. */
     astra_parry_t = 0;
     astra_parry_blocked = 0;
     astra_strike_unlock_t = 0;

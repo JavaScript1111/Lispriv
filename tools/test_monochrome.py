@@ -14,11 +14,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# Only the game and the engine paint the screen. The platform shims carry
-# foreign constants (JNI versions and the like) that are not colours.
+# only the game and the engine paint the screen. the platform shims carry
+# foreign constants (jni versions and the like) that are not colours.
 SCAN_DIRS = ("game", "engine")
 SUFFIXES = (".inc", ".c", ".h", ".cpp")
-# Channels this close already read as the very same grey.
+# channels this close already read as the very same grey.
 SPREAD = 16
 
 RGB = re.compile(r"RGB\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", re.IGNORECASE)

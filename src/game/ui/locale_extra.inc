@@ -5,7 +5,7 @@ static const char *tr_top(void) {
     return "Top";
 }
 
-/* Exit notification strings. */
+/* exit notification strings. */
 static const char *tr_bye_sorry(void) {
     if (language == 1) {
         return "Нам жаль что вы вышли, удачи!";
@@ -34,7 +34,7 @@ static const char *tr_bye_nick_post(void) {
     return ", good luck!";
 }
 
-/* Admin panel titles. */
+/* admin panel titles. */
 static const char *tr_admin_title(void) {
     return language == 1 ? "Панель контент-креатора" : "Content Creator Panel";
 }
@@ -53,8 +53,8 @@ static const char *tr_hack_root_only(void) {
     return "Only the root admin can start the H4c4k0r raid";
 }
 
-/* A locked-card click repeats that exact card's requirement.  Keeping this
- * keyed by both class and skin prevents shared numeric skin IDs from borrowing
+/* a locked-card click repeats that exact card's requirement.  keeping this
+ * keyed by both class and skin prevents shared numeric skin ids from borrowing
  * another class's achievement or reward source. */
 static const char *tr_skins_note_for(double cls, double skin) {
     return skin_hint_for(cls, skin);

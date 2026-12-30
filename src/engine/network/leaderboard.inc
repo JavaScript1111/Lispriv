@@ -189,7 +189,7 @@ static void *http_post_job(void *arg) {
     if (j) {
         char sealed[BODY * 3];
         snprintf(sealed, sizeof(sealed), "%s", j->body);
-    /* Attach write secret required by database rules. */
+    /* attach write secret required by database rules. */
     if (fb_enabled())
             net_seal_body(sealed, sizeof(sealed));
         fb_http("POST", j->plain, sealed, NULL, 0);
@@ -244,7 +244,7 @@ static void chat_delete_key_async(const char *key) {
     free(url);
 }
 
-/* Compare exactly the precision written on the wire. Tiny float noise that
+/* compare exactly the precision written on the wire. tiny float noise that
  * serializes identically must not trigger an extra request. */
 static int room_wire_equal(double a, double b, int decimals, int normalized) {
     char x[96], y[96];

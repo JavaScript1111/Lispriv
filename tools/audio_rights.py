@@ -31,13 +31,13 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-# Used by the notices in LICENSE, the legal texts and every WAV header.
+# used by the notices in license, the legal texts and every wav header.
 RIGHTS_HOLDER_RU = "Дима Густенёв (Dimasi4ek229)"
 RIGHTS_HOLDER_LATIN = "Dima Gustenev (Dimasi4ek229)"
 PROJECT = "Cubic Battle 4"
 YEAR = "2026"
 COPYRIGHT = f"(C) {YEAR} {RIGHTS_HOLDER_LATIN}. All rights reserved."
-# Eclipse Of Two has its own expressly credited author and copyright holder.
+# eclipse of two has its own expressly credited author and copyright holder.
 ECLIPSE_RIGHTS_HOLDER_RU = "Дмитрий Густенёв"
 ECLIPSE_RIGHTS_HOLDER_LATIN = "Dmitry Gustenev"
 ECLIPSE_COPYRIGHT = f"(C) {YEAR} {ECLIPSE_RIGHTS_HOLDER_LATIN}. All rights reserved."
@@ -63,7 +63,7 @@ def _info_chunk(track_name: str, generator: str, artist: str = RIGHTS_HOLDER_LAT
     )
     body = b"INFO"
     for tag, value in fields:
-        # Every INFO value is a NUL-terminated string, padded to an even size.
+        # every info value is a nul-terminated string, padded to an even size.
         data = value + b"\x00"
         if len(data) % 2:
             data += b"\x00"

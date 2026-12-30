@@ -1,5 +1,5 @@
-/* Poll global server flags (AzumBuff, FlashSale, Christmas, Battle Pass Tier)
- * with TTL retention and timeout recovery. */
+/* poll global server flags (azumbuff, flashsale, christmas, battle pass tier)
+ * with ttl retention and timeout recovery. */
 #define LIVE_FLAG_POLL_MS 3000
 #define LIVE_FLAG_TTL_MS 30000
 #define LIVE_FLAG_FETCH_TIMEOUT_MS 10000
@@ -17,9 +17,9 @@ static struct {
     LiveFlag sale;
     LiveFlag xmas;
     LiveFlag tier;
-    long long link_at;   /* last time any Firebase flag answer arrived */
-    int link_last_ok;    /* 1 if that last answer was HTTP 200 */
-/* Initialize all fields explicitly to satisfy -Wmissing-field-initializers. */
+    long long link_at;   /* last time any firebase flag answer arrived */
+    int link_last_ok;    /* 1 if that last answer was http 200 */
+/* initialize all fields explicitly to satisfy -wmissing-field-initializers. */
 } live_flags = {.lock = DS_MUTEX_INIT,
                 .azum = {"/AzumBuff.json", 0, 0, 0, 0, 0, 0, 0},
                 .sale = {"/FlashSale.json", 0, 0, 0, 0, 0, 0, 0},
@@ -39,7 +39,7 @@ static int live_flag_value(const char *json) {
     if (!strcmp(json, "false") || !strcmp(json, "\"false\"") || !strcmp(json, "null"))
         return 0;
     if (*json == '{') {
-        /* Accept single-field object wrappers around scalar flag values. */
+        /* accept single-field object wrappers around scalar flag values. */
         json = strchr(json, ':');
         if (!json)
             return 0;
@@ -57,7 +57,7 @@ static int live_flag_value(const char *json) {
     return value == 1 && !*end;
 }
 
-/* Tier is a public integer config, not a boolean: only exact values 1..3
+/* tier is a public integer config, not a boolean: only exact values 1..3
  * unlock pass sections; malformed, missing, or out-of-range data disables it. */
 static int live_battle_pass_tier_value(const char *json) {
     char *end;
@@ -112,8 +112,8 @@ static void *live_flag_fetch(void *arg) {
             live_flags.link_at = now_ms();
             live_flags.link_last_ok = 1;
         } else {
-            /* Offline (or server down) means the ordinary game: no New Year,
-             * no AzumBuff, no FlashSale. A cached 1 must not survive a
+            /* offline (or server down) means the ordinary game: no new year,
+             * no azumbuff, no flashsale. a cached 1 must not survive a
              * failed request, otherwise the holiday sticks for 30 seconds. */
             flag->enabled = 0;
             flag->valid_until = 0;
@@ -126,11 +126,11 @@ static void *live_flag_fetch(void *arg) {
     return NULL;
 }
 
-/* Caller holds live_flags.lock. Starts a fetch when one is due (or forced). */
+/* caller holds live_flags.lock. starts a fetch when one is due (or forced). */
 static void live_flag_poll(LiveFlag *flag, long long now, int force) {
     DSThread t;
     if (flag->busy && now - flag->busy_since > LIVE_FLAG_FETCH_TIMEOUT_MS) {
-        /* The old thread is stuck; its late reply must not count. */
+        /* the old thread is stuck; its late reply must not count. */
         flag->epoch++;
         flag->busy = 0;
     }
@@ -153,12 +153,12 @@ static void live_flag_poll(LiveFlag *flag, long long now, int force) {
 static int live_flag_get_value(LiveFlag *flag, int force) {
     long long now = now_ms();
     int value;
-    /* Read publicly accessible root flags regardless of login state. */
+    /* read publicly accessible root flags regardless of login state. */
     ds_mutex_lock(live_flags.lock);
-    /* A forced refresh starts a request but deliberately retains the last
-     * valid answer until that request completes. Shop navigation must not
-     * flash from New Year to ordinary merely because Christmas is being
-     * checked again. A failed reply still disables the flag immediately. */
+    /* a forced refresh starts a request but deliberately retains the last
+     * valid answer until that request completes. shop navigation must not
+     * flash from new year to ordinary merely because christmas is being
+     * checked again. a failed reply still disables the flag immediately. */
     live_flag_poll(flag, now, force);
     value = flag->enabled > 0 && now < flag->valid_until ? flag->enabled : 0;
     ds_mutex_unlock(live_flags.lock);
@@ -171,16 +171,16 @@ double net_azum_buff(void) { return live_flag_get(&live_flags.azum, 0); }
 
 double net_flash_sale(void) { return live_flag_get(&live_flags.sale, 0); }
 
-/* Christmas: 1 enables the holiday theme and snowballs for everyone. */
+/* christmas: 1 enables the holiday theme and snowballs for everyone. */
 double net_christmas(void) { return live_flag_get(&live_flags.xmas, 0); }
 
-/* Public Tier value selects the event-pass cap. Christmas itself remains the
- * separate master switch, so Tier is inert whenever Christmas is off. */
+/* public tier value selects the event-pass cap. christmas itself remains the
+ * separate master switch, so tier is inert whenever christmas is off. */
 double net_battle_pass_tier(void) { return (double)live_flag_get_value(&live_flags.tier, 0); }
 
-/* 1 while the flag poller still hears from Firebase. Everything driven by
+/* 1 while the flag poller still hears from firebase. everything driven by
  * server-side switches (holiday, buffs, sales, events, banner) falls back to
- * its ordinary state when the Internet is switched off. */
+ * its ordinary state when the internet is switched off. */
 double net_flags_reachable(void) {
     long long now = now_ms(), at;
     int ok;
@@ -188,12 +188,12 @@ double net_flags_reachable(void) {
     at = live_flags.link_at;
     ok = live_flags.link_last_ok;
     ds_mutex_unlock(live_flags.lock);
-    /* The most recent poll must have succeeded and be fresh: one failed
-     * request (no Internet) is enough to fall back to the ordinary game. */
+    /* the most recent poll must have succeeded and be fresh: one failed
+     * request (no internet) is enough to fall back to the ordinary game. */
     return ok == 1 && at > 0 && now - at <= LIVE_FLAG_TTL_MS ? 1 : 0;
 }
 
-/* Trigger an immediate refresh while retaining the last valid values. */
+/* trigger an immediate refresh while retaining the last valid values. */
 void net_live_flags_refresh(void) {
     (void)live_flag_get(&live_flags.azum, 1);
     (void)live_flag_get(&live_flags.sale, 1);

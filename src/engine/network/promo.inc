@@ -1,6 +1,6 @@
 #define PROMO_FILE "promo.dat"
 
-/* Redemption state for fixed promo code 2027 (persisted in promo.dat and cloud). */
+/* redemption state for fixed promo code 2027 (persisted in promo.dat and cloud). */
 typedef struct {
     DSMutex lock;
     int loaded;

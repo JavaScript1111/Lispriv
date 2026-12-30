@@ -1,8 +1,8 @@
-/* Room directory listing, creation, and FNV-1a password verification. */
+/* room directory listing, creation, and fnv-1a password verification. */
 #define ROOM_NAME_MAX 24
 #define ROOM_LIST_MAX 64
 
-/* Room meta (theme/seed) fetched from the room's meta.json. Stored here
+/* room meta (theme/seed) fetched from the room's meta.json. stored here
  * (engine layer) so the network code never writes game-layer globals; the
  * game reads it back through net_room_theme()/net_room_seed(). */
 static double room_meta_theme;
@@ -39,7 +39,7 @@ static int room_name_valid(const char *name) {
     return 1;
 }
 
-/* Hash room password as lowercase FNV-1a hex. */
+/* hash room password as lowercase fnv-1a hex. */
 static void room_pass_hash(const char *pass, char *out, size_t cap) {
     unsigned h = 2166136261u;
     const unsigned char *p = (const unsigned char *)(pass ? pass : "");
@@ -115,7 +115,7 @@ static void *room_list_job(void *arg) {
     int code, count, i;
     snprintf(url, sizeof(url), "%s/rooms.json?shallow=true", job->base);
     code = fb_http("GET", url, NULL, resp, sizeof(resp));
-    /* Retry once on transient transport or 5xx errors while the generation
+    /* retry once on transient transport or 5xx errors while the generation
      * watchdog bounds total loading time. */
     if ((code == 0 || code == 408 || code == 429 || (code >= 500 && code < 600)) &&
         room_list_job_current(job->generation)) {
@@ -126,7 +126,7 @@ static void *room_list_job(void *arg) {
     }
     count = code == 200 ? parse_room_names(resp, names, ROOM_LIST_MAX) : -1;
     ds_mutex_lock(room_list.lock);
-    /* A timed-out or superseded request must not revive stale UI state. */
+    /* a timed-out or superseded request must not revive stale ui state. */
     if (room_list.generation == job->generation && room_list.status == 1) {
         if (count >= 0) {
             room_list.count = count;
@@ -222,7 +222,7 @@ static void room_prep_set(int status) {
     ds_mutex_unlock(room_prep.lock);
 }
 
-/* Return connected room name, or empty string when offline. */
+/* return connected room name, or empty string when offline. */
 const char *net_current_room(void) {
     static char ret[ROOM_NAME_MAX + 1];
     lock();
@@ -241,9 +241,9 @@ double net_room_prep_status(void) {
 
 void net_room_prep_reset(void) { room_prep_set(0); }
 
-/* Load a room's theme and obstacle seed from its meta.json. Called once when a
+/* load a room's theme and obstacle seed from its meta.json. called once when a
  * battle starts so every client in the room shares the same theme and the same
- * permanent obstacle layout. Returns 1 on success, 0 if the meta is missing or
+ * permanent obstacle layout. returns 1 on success, 0 if the meta is missing or
  * malformed (the caller then falls back to the defaults). */
 double net_room_load_meta(const char *base, const char *name) {
     char url[URL], resp[1024];

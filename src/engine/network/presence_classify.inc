@@ -1,4 +1,4 @@
-/* Pure classifier for rooms/main/players presence snapshots. */
+/* pure classifier for rooms/main/players presence snapshots. */
 
 static int presence_same_nick(const char *slot, size_t len, const char *own) {
     size_t i;
@@ -17,7 +17,7 @@ static int presence_same_nick(const char *slot, size_t len, const char *own) {
     return 1;
 }
 
-/* Classify snapshot: 2 own account present, 1 other player present, 0 empty, -1 invalid JSON. */
+/* classify snapshot: 2 own account present, 1 other player present, 0 empty, -1 invalid json. */
 static int presence_classify(const char *json, const char *own_nick) {
     static const char key[] = "\"nick\":\"";
     const char *p = json;

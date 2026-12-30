@@ -1,9 +1,9 @@
-/* In-game legal documents summary and personal data consent version. */
+/* in-game legal documents summary and personal data consent version. */
 
 #define LEGAL_DOCS_VERSION 2
 #define LEGAL_OPERATOR_RU "Дима Густенёв"
 #define LEGAL_OPERATOR_EN "Dima Gustenyov"
-/* Contact endpoint for personal data requests. */
+/* contact endpoint for personal data requests. */
 #define LEGAL_CONTACT "github.com/andreibioazum-cell/C-Larp/issues"
 #define LEGAL_PAGES 8
 #define LEGAL_LINES 10
@@ -11,9 +11,9 @@
 #define LEGAL_PAGE_RIGHTS 6
 
 static double docs_open;
-/* Account screen mode (account.inc), 0 - closed; it sits over the documents. */
+/* account screen mode (account.inc), 0 - closed; it sits over the documents. */
 static double acct_open;
-/* A playable session always has either a local or an online account. */
+/* a playable session always has either a local or an online account. */
 static void require_account_login(void);
 
 static const char *const legal_ru[LEGAL_PAGES][LEGAL_LINES + 1] = {

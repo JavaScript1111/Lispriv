@@ -63,7 +63,7 @@ def check_static(html: str, js: str) -> None:
     for operator_email in ("qwertyuiopajcb@cb4.game", "qwertyuiopaj1234@cb4.game"):
         if operator_email in js:
             fail(f"страница очистки не должна выдавать {operator_email} серверные права")
-    # These operational interfaces were intentionally removed.  A word such as
+    # these operational interfaces were intentionally removed.  a word such as
     # "bans" is allowed in the detector: removing stale data is still cleanup.
     forbidden = ("data-ev=", "setBanner", "clearBanner", "restoreFile", "backup-", "EVENT_MAX", "event7Allowed")
     for marker in forbidden:

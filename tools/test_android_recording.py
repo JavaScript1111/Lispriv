@@ -31,7 +31,7 @@ def main() -> int:
     online = ONLINE.read_text(encoding="utf-8")
     engine = ENGINE.read_text(encoding="utf-8")
 
-    # No Android display-capture consent, mirrored display, or projection service.
+    # no android display-capture consent, mirrored display, or projection service.
     for token in ("MediaProjection", "createScreenCaptureIntent", "VirtualDisplay"):
         forbid(java, token, "GameActivity")
     forbid(manifest, "FOREGROUND_SERVICE_MEDIA_PROJECTION", "AndroidManifest")
@@ -39,13 +39,13 @@ def main() -> int:
     if SERVICE.exists():
         raise AssertionError("obsolete RecordingService.java still exists")
 
-    # Frames originate in the app window and receive explicit monotonic encoder PTS.
+    # frames originate in the app window and receive explicit monotonic encoder pts.
     require(java, "PixelCopy.request(getWindow()", "GameActivity")
     require(java, "EGLExt.eglPresentationTimeANDROID", "GameActivity")
     require(java, "copyFrameToRecorder(System.nanoTime())", "GameActivity")
     require(java, "RECORDING_FRAME_NS", "GameActivity")
 
-    # Countdown/start do not change the visible game. Only active encoder frames
+    # countdown/start do not change the visible game. only active encoder frames
     # move joystick/action artwork to the player-only secure layer.
     require(
         recording,
@@ -58,11 +58,11 @@ def main() -> int:
     overlay = java.split("private class RecordingControlsView", 1)[-1].split("private EditText chatEditor", 1)[0]
     if overlay.count("Math.round(controlAlpha() * 0.20f) << 24") != 2:
         raise AssertionError("secure controls must mirror both translucent black backgrounds")
-    slider = overlay.split("// Match the translucent black dodge slider", 1)[-1]
+    slider = overlay.split("// match the translucent black dodge slider", 1)[-1]
     forbid(slider, "| 0x00ffffff", "dodge slider background")
     require(battle, "draw_battle_back();", "Back control")
 
-    # Recording must not hide chat or moderation UI from the player.
+    # recording must not hide chat or moderation ui from the player.
     forbid(online, "if (recording_clean_view() == 0) draw_chat();", "online chat")
     require(online, "draw_chat();", "online chat")
     forbid(engine, "if (recording_clean_view() == 0) admin_draw();", "admin UI")

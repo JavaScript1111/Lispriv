@@ -1,8 +1,8 @@
-/* Single-threaded PC keyboard state implementing runtime keyboard hooks. */
+/* single-threaded pc keyboard state implementing runtime keyboard hooks. */
 #include <time.h>
 #define KB_BUF 512
 
-/* Subset of Android keycodes handled by keyboard_handle_key(). */
+/* subset of android keycodes handled by keyboard_handle_key(). */
 enum {
     PC_KEY_ENTER = 66,
     PC_KEY_DEL = 67,
@@ -34,7 +34,7 @@ void keyboard_hide(void) {
     keyboard_cancel_repeat();
 }
 
-/* Copy current text input buffer into caller-owned storage. */
+/* copy current text input buffer into caller-owned storage. */
 void keyboard_get_text_to(char *dst, size_t cap) {
     if (!dst || cap == 0)
         return;
@@ -107,7 +107,7 @@ void keyboard_type(const char *text) {
             p++;
             continue;
         }
-        /* Ignore ASCII/C1 control characters; Enter and Backspace use key events. */
+        /* ignore ascii/c1 control characters; enter and backspace use key events. */
         if (cp < 0x20 || (cp >= 0x7F && cp <= 0x9F))
             continue;
         kb_append_cp(cp);
@@ -117,7 +117,7 @@ void keyboard_type(const char *text) {
 void keyboard_backspace(void) {
     if (kb_len <= 0)
         return;
-    /* Delete trailing UTF-8 codepoint. */
+    /* delete trailing utf-8 codepoint. */
     int n = 1;
     while (n < kb_len && n < 4 && (kb_text[kb_len - n] & 0xC0) == 0x80)
         n++;
@@ -145,7 +145,7 @@ void keyboard_tick(uint64_t now_ms) {
     backspace_repeat_tick(&kb_del_repeat, now_ms, kb_erase_one_cb, NULL);
 }
 
-/* Process Android-numbered key events and Enter key presses. */
+/* process android-numbered key events and enter key presses. */
 int keyboard_handle_key(int keycode, int action, int meta) {
     (void)meta;
     if (keycode == PC_KEY_DEL) {
@@ -177,5 +177,5 @@ int keyboard_handle_key(int keycode, int action, int meta) {
     return 0;
 }
 
-/* pc_main: physical Enter without Android key codes. */
+/* pc_main: physical enter without android key codes. */
 void pc_keyboard_enter(void) { kb_enter = 1; }

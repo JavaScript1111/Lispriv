@@ -1,6 +1,6 @@
-/* Real-logic test: drive update_eclipse_music() through a simulated Azum-vs-Astra
- * combat using the REAL audio engine and the REAL battle_intro.inc logic.
- * Stubs only render/UI/net/game-state so the music path is exercised verbatim. */
+/* real-logic test: drive update_eclipse_music() through a simulated azum-vs-astra
+ * combat using the real audio engine and the real battle_intro.inc logic.
+ * stubs only render/ui/net/game-state so the music path is exercised verbatim. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,7 +16,7 @@ double tick_down(double v) { return v - dt; }
 double clamp(double v, double lo, double hi) { if (v < lo) return lo; if (v > hi) return hi; return v; }
 double fmin(double a, double b) { return a < b ? a : b; }
 
-/* --- real audio engine + crypto + PC asset manager --- */
+/* --- real audio engine + crypto + pc asset manager --- */
 #include "src/engine/audio/decode_mixer.inc"
 #include "src/engine/audio/playback.inc"
 #include "src/engine/graphics/asset_crypto.inc"
@@ -47,7 +47,7 @@ double net_player_online(double s) { (void)s; return 0; }
 double net_player_class(double s) { (void)s; return 0; }
 const char *boss_name_of(double l) { (void)l; return "Boss"; }
 
-/* --- render/UI stubs (only referenced by draw/hold functions we do not call) --- */
+/* --- render/ui stubs (only referenced by draw/hold functions we do not call) --- */
 int screen_w = 1280, screen_h = 720;
 void drop_joy(void) {}
 void player_vel_reset(void) {}
@@ -69,7 +69,7 @@ int main(int argc, char **argv) {
     pc_assets_set_root(root);
     snd_amgr = pc_asset_manager();
 
-    /* Simulate real startup: preload every sound the game loads before combat. */
+    /* simulate real startup: preload every sound the game loads before combat. */
     const char *preload[] = {
         "punch.wav", "dash.wav", "grab.wav", "gift.wav", "station.wav",
         "snowflake.wav", "snowball.wav", "ball.wav", "shield.wav", "strike.wav",
@@ -86,7 +86,7 @@ int main(int argc, char **argv) {
     }
     printf("preloaded %d/%d sounds\n", loaded, (int)(sizeof(preload) / sizeof(preload[0])));
 
-    /* Simulate entering a solo Azum-vs-Astra fight, then a few seconds of combat. */
+    /* simulate entering a solo azum-vs-astra fight, then a few seconds of combat. */
     music_volume = 50;
     game_state = ST_SOLO;
     t_dir = 0;              /* idle / in combat */
@@ -100,7 +100,7 @@ int main(int argc, char **argv) {
     printf("battle_intro_is_eclipse = %d\n", (int)battle_intro_is_eclipse());
     printf("eclipse_should_play    = %d\n", (int)eclipse_should_play());
 
-    /* Drive the music update for ~3 seconds (180 frames @ 60fps). */
+    /* drive the music update for ~3 seconds (180 frames @ 60fps). */
     for (int i = 0; i < 180; i++) {
         update_eclipse_music();
     }
@@ -108,7 +108,7 @@ int main(int argc, char **argv) {
     int playing = snd_playing(ECLIPSE_OF_TWO_MUSIC);
     printf("after 3s: snd_playing('Eclipse Of Two.wav') = %d\n", playing);
 
-    /* Verify the mixer actually produces non-zero audio for the eclipse track. */
+    /* verify the mixer actually produces non-zero audio for the eclipse track. */
     int16_t mixbuf[256 * 2];
     int peak = 0;
     for (int i = 0; i < 40; i++) {

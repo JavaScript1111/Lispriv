@@ -41,7 +41,7 @@ static void tick_status_fades(void) {
         epoison = enemy->poison > 0;
         estun = enemy->stun > 0;
     }
-    /* The same frosty aura communicates either a hard freeze or Santa's
+    /* the same frosty aura communicates either a hard freeze or santa's
      * lighter snowflake chill, while only the former locks abilities. */
     double pfreeze = player_freeze > 0 || player_santa_slow > 0;
     double ppoison = player_poison > 0;
@@ -49,7 +49,7 @@ static void tick_status_fades(void) {
     if (enemy_grab_quiet > 0) {
         estun = 0;
     }
-        /* Suppress orange stun ring while admin stun cheat or its residue is active. */
+        /* suppress orange stun ring while admin stun cheat or its residue is active. */
         if (cheat_estun == 1 || cheat_estun_mark == 1) {
         estun = 0;
     }

@@ -2,7 +2,7 @@
 #include <jni.h>
 #include <pthread.h>
 
-/* Low-latency AudioTrack block size (frames). */
+/* low-latency audiotrack block size (frames). */
 #define AT_FRAMES 256
 #define AT_REFILL 1
 
@@ -247,7 +247,7 @@ void ds_sound_pause(void) {
     snd_backend_pause();
 }
 void ds_sound_resume(void) {
-    /* Recreate AudioTrack when destroyed during suspend. */
+    /* recreate audiotrack when destroyed during suspend. */
     if (!snd_at_track) {
         snd_backend_start();
         return;

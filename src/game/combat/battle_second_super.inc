@@ -1,13 +1,13 @@
-/* Second, class-specific super actions.  They are deliberately small,
+/* second, class-specific super actions.  they are deliberately small,
  * direct actions rather than a mode switch hidden above the ultimate pad. */
 
-/* Normal combat pads are 60 px radius, so 51 px is exactly 15% smaller. */
+/* normal combat pads are 60 px radius, so 51 px is exactly 15% smaller. */
 static double battle_super_pad_r(void) { return 51; }
 
-/* Class supers are text-only.  Do not bring back image glyphs on these pads. */
-/* Izum borrows combat actions from every powered class: Azum (Dash), Santa
- * (Snowflake, Back), ebuC (Turret, Ball), Astra (Shield, Strike), and
- * CodeCracker (Over, Cancel). Life is deliberately excluded. */
+/* class supers are text-only.  do not bring back image glyphs on these pads. */
+/* izum borrows combat actions from every powered class: azum (dash), santa
+ * (snowflake, back), ebuc (turret, ball), astra (shield, strike), and
+ * codecracker (over, cancel). life is deliberately excluded. */
 
 static const char *izum_borrowed_label(void) {
     if (izum_first_ability == IZUM_BORROW_SNOW) return "Snowflake";
@@ -61,7 +61,7 @@ static void reset_second_super(void) {
     ruby_switch_t = 0;
     ruby_switch_from = 0;
     izum_reroll_cd = 0;
-    /* A battle opens with a real borrowed ability, not an empty pad. */
+    /* a battle opens with a real borrowed ability, not an empty pad. */
     izum_first_ability = rand() % IZUM_BORROW_COUNT;
 }
 
@@ -72,7 +72,7 @@ static void tick_second_super(void) {
     if (invis_was == 1 && ruby_invis_t <= 0 && game_state == ST_ONLINE) {
         net_publish_invis(0);
     }
-    /* A Ruby class switch lasts a fixed time, then returns to Ruby. */
+    /* a ruby class switch lasts a fixed time, then returns to ruby. */
     if (ruby_switch_t > 0) {
         ruby_switch_t = tick_down(ruby_switch_t);
         if (ruby_switch_t <= 0) {
@@ -82,8 +82,8 @@ static void tick_second_super(void) {
             if (game_state == ST_ONLINE) net_publish_cls(CLASS_RUBY);
         }
     }
-    /* Stone form: heal first (so the final tick still counts), then tick the
-     * transform timer and revert to normal Ruby when it runs out. */
+    /* stone form: heal first (so the final tick still counts), then tick the
+     * transform timer and revert to normal ruby when it runs out. */
     if (player_class == CLASS_RUBY && finished == 0 && player->hp > 0) {
         if (ruby_form == RUBY_FORM_STONE) {
             double heal_dt = fmin(fmax(dt, 0), ruby_form_t > 0 ? ruby_form_t : dt);
@@ -97,7 +97,7 @@ static void tick_second_super(void) {
         }
         if (player->hp <= 0) { death_resolve_player(); return; }
     }
-    /* Now tick the transform timer and revert to normal Ruby when it runs out. */
+    /* now tick the transform timer and revert to normal ruby when it runs out. */
     if (ruby_form != RUBY_FORM_NORMAL) {
         ruby_form_t = tick_down(ruby_form_t);
         if (ruby_form_t <= 0) {
@@ -106,7 +106,7 @@ static void tick_second_super(void) {
             if (game_state == ST_ONLINE) net_publish_form(RUBY_FORM_NORMAL);
         }
     }
-    /* Ice form: any foe that touches the transformed Ruby is frozen briefly. */
+    /* ice form: any foe that touches the transformed ruby is frozen briefly. */
     if (ruby_form == RUBY_FORM_ICE && (game_state == ST_SOLO || game_state == ST_BOSS) &&
         enemy->hp > 0 && circle_hits_enemy(player->x, player->y, RUBY_ICE_CONTACT_RADIUS) == 1) {
         freeze_enemy(RUBY_ICE_FREEZE_TIME, 1.0);
@@ -122,8 +122,8 @@ static void tick_second_super(void) {
 }
 
 static double izum_borrowed_shield_active(void) {
-    /* Rerolling while the shield is raised must not cancel a shield which was
-     * already cast.  Its timer, not the currently displayed label, owns the
+    /* rerolling while the shield is raised must not cancel a shield which was
+     * already cast.  its timer, not the currently displayed label, owns the
      * active effect. */
     return player_class == CLASS_IZUM && astra_parry_t > 0;
 }
@@ -156,8 +156,8 @@ static void izum_start_cancel_dash(void) {
 }
 
 static void izum_fire_first_ability(void) {
-    /* A borrowed action must not start its cooldown while another movement or
-     * grab lock would discard its effect. In particular, CodeCracker's Cancel
+    /* a borrowed action must not start its cooldown while another movement or
+     * grab lock would discard its effect. in particular, codecracker's cancel
      * dash shares the quick-dash movement path with these locked states. */
     if (player_class != CLASS_IZUM || finished != 0 || super_cd > 0 || player_stun > 0 || player_freeze > 0 ||
         player_grabbed() == 1 || quick_dash_t > 0 || dash_active > 0 || player_block == 1 || astra_state != 0 ||
@@ -192,7 +192,7 @@ static void izum_fire_first_ability(void) {
     } else if (izum_first_ability == IZUM_BORROW_OVERCLOCK) {
         izum_start_overclock();
     } else if (izum_first_ability == IZUM_BORROW_CANCEL) {
-        /* Match CodeCracker: Cancel is an escape from an active Overclock,
+        /* match codecracker: cancel is an escape from an active overclock,
          * never a free extra dash by itself. */
         if (codecracker_super_active() == 0) {
             return;
@@ -207,7 +207,7 @@ static void izum_fire_first_ability(void) {
 static void izum_reroll_first_ability(void) {
     if (player_class != CLASS_IZUM || finished != 0 || izum_reroll_cd > 0 || player_stun > 0 ||
         player_grabbed() == 1) return;
-    /* Choose uniformly from the other borrowed kits, so each Reroll actually
+    /* choose uniformly from the other borrowed kits, so each reroll actually
      * replaces the first-pad action rather than sometimes looking unchanged. */
     int next = rand() % (IZUM_BORROW_COUNT - 1);
     if (next >= (int)izum_first_ability) next++;
@@ -219,8 +219,8 @@ static void izum_reroll_first_ability(void) {
     ds_log("izum rerolled first ability to %s", izum_borrowed_label());
 }
 
-/* A backward escape uses the already collision-safe quick-dash path, but is
- * longer and has its own cooldown: it is Santa's second super, not the
+/* a backward escape uses the already collision-safe quick-dash path, but is
+ * longer and has its own cooldown: it is santa's second super, not the
  * universal quick dash. */
 static void start_santa_back_dash(void) {
     if (player_class != CLASS_SANTA || finished != 0 || super2_cd > 0 || quick_dash_t > 0 || player_stun > 0 ||
@@ -244,8 +244,8 @@ static void start_santa_back_dash(void) {
     ability_snd(BACK_DASH_SOUND);
 }
 
-/* CodeCracker may cut the overclock short in exchange for a compact escape.
- * The full overclock cooldown starts immediately, preventing a free cancel. */
+/* codecracker may cut the overclock short in exchange for a compact escape.
+ * the full overclock cooldown starts immediately, preventing a free cancel. */
 static void codecracker_cancel_overclock_dash(void) {
     if (player_class != CLASS_CODECRACKER || codecracker_super_active() == 0 || finished != 0 || quick_dash_t > 0 ||
         player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || astra_locked() == 1) {
@@ -265,8 +265,8 @@ static void codecracker_cancel_overclock_dash(void) {
     ability_snd(current_skin() == SKIN_PUPPET ? "puppet_strings.wav" : CANCEL_SOUND);
 }
 
-/* The second pad is always a specific action for the active class.  It never
- * changes the meaning of the first pad, so Astra's shield remains visible
+/* the second pad is always a specific action for the active class.  it never
+ * changes the meaning of the first pad, so astra's shield remains visible
  * while its separate strike becomes available after a successful parry. */
 static void fire_super2(void) {
     if (boss_is_santa_dodge() == 1) {
@@ -278,14 +278,14 @@ static void fire_super2(void) {
         super2_cd = admin_cheat_nocd() == 1 ? 0 : (player_level >= 4 ? 4 : 5);
         player->hp = clamp(player->hp - player->max_hp * (player_level >= 2 ? 0.06 : 0.08), ruby_form != RUBY_FORM_NORMAL ? 0.01 : 0, player->max_hp);
         if (player->hp <= 0) { death_resolve_player(); return; }
-        /* Ruby push: a forward blast that knocks foes and deflects projectiles
+        /* ruby push: a forward blast that knocks foes and deflects projectiles
          * back along the facing direction. */
         ruby_push_x = player->x; ruby_push_y = player->y;
         ruby_push_dx = cos(player->angle); ruby_push_dy = sin(player->angle);
         ruby_push_t = RUBY_PUSH_BOX_TIME;
         if (game_state == ST_SOLO || game_state == ST_BOSS) ruby_deflect_projectiles(ruby_push_x, ruby_push_y);
         if (game_state == ST_ONLINE) {
-            /* Fractional sequence marks a Ruby push, not a normal punch. */
+            /* fractional sequence marks a ruby push, not a normal punch. */
             punch->active = 0; punch_left = 0;
             punch->x = player->x; punch->y = player->y;
             punch->dx = cos(player->angle); punch->dy = sin(player->angle);
@@ -330,9 +330,9 @@ static void fire_super2(void) {
     }
 }
 
-/* Ruby's crash ability: instantly ends the game. Online it first publishes the
+/* ruby's crash ability: instantly ends the game. online it first publishes the
  * crash to the room so every peer learns it through the server, then this
- * client exits locally. Solo and boss modes exit immediately. */
+ * client exits locally. solo and boss modes exit immediately. */
 static void fire_super3(void) {
     if (boss_is_santa_dodge() == 1) {
         return;
@@ -342,14 +342,14 @@ static void fire_super3(void) {
         return;
     }
     if (game_state == ST_ONLINE) {
-        /* Tell everyone on the server first, then take this client down. */
+        /* tell everyone on the server first, then take this client down. */
         net_publish_crash(1);
     }
     ds_request_game_exit();
 }
 
-/* Ruby class switch: temporarily fight as another class, then return to Ruby.
- * The new class is published to the room so every peer renders the switch. */
+/* ruby class switch: temporarily fight as another class, then return to ruby.
+ * the new class is published to the room so every peer renders the switch. */
 static void fire_super4(void) {
     if (boss_is_santa_dodge() == 1) {
         return;
@@ -369,8 +369,8 @@ static void fire_super4(void) {
     ds_log("ruby switched to class %g", target);
 }
 
-/* Ruby invisibility: vanish from foes for a few seconds. Published to the room
- * so remote fighters stop targeting and rendering the hidden Ruby. */
+/* ruby invisibility: vanish from foes for a few seconds. published to the room
+ * so remote fighters stop targeting and rendering the hidden ruby. */
 static void fire_super5(void) {
     if (boss_is_santa_dodge() == 1) {
         return;

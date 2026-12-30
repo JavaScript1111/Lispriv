@@ -1,20 +1,19 @@
-/* Event 7 (H4c4k0r raid): a local, scripted admin-vs-hacker battle.
- * Nothing here executes code or changes server permissions. The payload is
+/* event 7 (h4c4k0r raid): a local, scripted admin-vs-hacker battle.
+ * nothing here executes code or changes server permissions. the payload is
  * only a tiny command table; every "event" it asks for becomes a decorative,
- * inert prop. Azum's second console opens after the props are actually on
+ * inert prop. azum's second console opens after the props are actually on
  * screen, and the final ban is a long blackout followed by an animated
- * terminal shutdown. The existing button cover / cane compensation remains. */
+ * terminal shutdown. the existing button cover / cane compensation remains. */
 
 #define HACK_EVENT 7
 
-/* Scene beats in seconds. Timings are never printed on screen. */
+/* scene beats in seconds. timings are never printed on screen. */
 #define HACK_GLITCH_TIME 1.2
 #define HACK_SECOND_AT 46.0
-#define HACK_REPLY_AT 49.0
 #define HACK_BTN_START 70.0
 #define HACK_BTN_INTERVAL 1.25
 #define HACK_BAN_AT 100.0
-/* A deliberately long, silent crash-like blackout (was 1.2 s). */
+/* a deliberately long, silent crash-like blackout (was 1.2 s). */
 #define HACK_BLACK_DUR 18.0
 #define HACK_BAN_CPS 24.0
 #define HACK_CMD_CPS 30.0
@@ -25,7 +24,7 @@
 #define HACK_FINISH_GRACE 1.6
 #define HACK_BTN_GRAVITY 1500.0
 
-/* Payload container ids (assets/hack/, see tools/gen_hack_payload.py). */
+/* payload container ids (assets/hack/, see tools/gen_hack_payload.py). */
 #define HACK_PLAT_PHONE 1
 #define HACK_PLAT_PC 2
 #define HACK_KIND_EVENT 1
@@ -33,7 +32,7 @@
 #define HACK_CMD_MAX 8
 #define HACK_STUB_MAX 6
 
-/* Compact cmd-style title bar height, shared by logic (drag) and draw. */
+/* compact cmd-style title bar height, shared by logic (drag) and draw. */
 static double hack_term_head(void) {
     return clamp(screen_h * 0.032, 18, 28);
 }
@@ -46,12 +45,12 @@ static double hack_term_w(void) {
 #endif
 }
 
-/* Terminal speakers. */
+/* terminal speakers. */
 #define HACK_WHO_WARN 0
 #define HACK_WHO_HACK 1
 #define HACK_WHO_AZUM 2
 
-/* Junk button slots. */
+/* junk button slots. */
 #define HB_ON 0
 #define HB_LABEL 1
 #define HB_X 2
@@ -65,7 +64,7 @@ static double hack_term_w(void) {
 #define HB_FIELDS 10
 #define HACK_BTN_MAX 16
 
-/* Compensation cane slots. */
+/* compensation cane slots. */
 #define HC_ON 0
 #define HC_X 1
 #define HC_Y 2
@@ -83,7 +82,7 @@ typedef struct {
     const char *en;
 } HackLine;
 
-/* Window 0: hacker. Window 1: Azum, opened later by hack_second_open(). */
+/* window 0: hacker. window 1: azum, opened later by hack_second_open(). */
 static const HackLine hack_script[] = {
     {0.8, 0, HACK_WHO_WARN, "[WArNiNg]: External connection detected...", "[WArNiNg]: External connection detected..."},
     {2.6, 0, HACK_WHO_HACK,
@@ -120,7 +119,7 @@ static const HackLine hack_script[] = {
 };
 #define HACK_LINES ((double)(sizeof(hack_script) / sizeof(hack_script[0])))
 
-/* The payload fires only after the matching /event line has finished typing. */
+/* the payload fires only after the matching /event line has finished typing. */
 static const double hack_cmd_at[HACK_CMD_MAX] = {10.6, 14.6, 18.6, 22.6, 30.6, 36.6, 40.6};
 static double hack_cmd_id[HACK_CMD_MAX];
 static double hack_cmd_kind[HACK_CMD_MAX];
@@ -204,7 +203,7 @@ static double hack_load_payload(void) {
     return 1;
 }
 
-/* Inert props only: no event_mode switch, no sound, no collision, no reward. */
+/* inert props only: no event_mode switch, no sound, no collision, no reward. */
 static void hack_fire_cmd(double id, double kind, double life) {
     (void)life;
     if (kind == HACK_KIND_EVENT && id >= 1 && id <= HACK_STUB_MAX) {
@@ -222,15 +221,15 @@ static void hack_fire_cmd(double id, double kind, double life) {
     }
     if (kind == HACK_KIND_CLOUD && id == 11 && hack_cloud_on == 0) {
         hack_cloud_on = 1;
-        /* Below the first console and above Azum's later window: always visible. */
+        /* below the first console and above azum's later window: always visible. */
         hack_cloud_x = screen_w - 58;
         hack_cloud_y = screen_h * 0.33;
         hack_cloud_t = 0;
     }
 }
 
-/* Hacker uses window 0; Azum's replies use the delayed window 1. */
-/* One console for the whole raid: Azum answers in the hacker's own window, so
+/* hacker uses window 0; azum's replies use the delayed window 1. */
+/* one console for the whole raid: azum answers in the hacker's own window, so
  * the screen never splits into two terminals. */
 static double hack_line_win(double i) {
     int k = (int)i;
@@ -240,13 +239,13 @@ static double hack_line_win(double i) {
     return 0;
 }
 
-/* The console is merged, so there is no second window to wait for. Kept as a
+/* the console is merged, so there is no second window to wait for. kept as a
  * function because the draw layer and the tests still ask about it. */
 static double hack_second_open(void) {
     return 0;
 }
 
-/* Ban dialogue lives in the draw layer but its timing is shared with logic. */
+/* ban dialogue lives in the draw layer but its timing is shared with logic. */
 static const char *hack_ban_l1(void);
 static const char *hack_ban_l2(void);
 static const char *hack_ban_reconnect(void);
@@ -261,12 +260,12 @@ static double hack_ban_done_at(void);
 static double hack_ban_scene_at(void);
 static double hack_rain_at(void);
 
-/* Freeze the fight while the screen is black / the ban terminal closes. */
+/* freeze the fight while the screen is black / the ban terminal closes. */
 static double hack_cinematic_lock(void) {
     return hack_active == 1 && hack_ban_t > 0 && hack_ban_t < hack_ban_done_at();
 }
 
-/* The merged console drags by its title bar; the grab swallows the pointer. */
+/* the merged console drags by its title bar; the grab swallows the pointer. */
 static double hack_drag_touch(double x, double y, double action, double id) {
     double w = hack_term_w();
     double head = hack_term_head();
@@ -274,7 +273,7 @@ static double hack_drag_touch(double x, double y, double action, double id) {
         return 1;
     }
     if (hack_drag_win < 0 && action == 0 && hack_active == 1 && hack_t < hack_rain_at()) {
-        /* Merged console: there is only window 0 to drag. */
+        /* merged console: there is only window 0 to drag. */
         int win = 0;
         while (win >= 0) {
             if (hit_rect(x, y, hack_term_x[win], hack_term_y[win], w, head) == 1) {

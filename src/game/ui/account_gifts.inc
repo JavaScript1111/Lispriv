@@ -1,6 +1,6 @@
 #include "gift_icons.inc"
 
-/* Two-column sticker shop and owned collection UI. */
+/* two-column sticker shop and owned collection ui. */
 
 #define ACCT_GIFT_GAP 10
 #define ACCT_GIFT_COL_GAP 28
@@ -17,7 +17,7 @@ static double acct_gift_type_count(void) {
     double n = net_gift_types();
     return n > 1 ? n : 1;
 }
-/* Keep cards readable and let both columns scroll in a bounded viewport. */
+/* keep cards readable and let both columns scroll in a bounded viewport. */
 static double acct_gift_card_h(void) { return clamp(screen_h * 0.085, 58, 108); }
 static double acct_gift_step(void) { return acct_gift_card_h() + ACCT_GIFT_GAP; }
 static double acct_gift_view_h(void) {
@@ -53,7 +53,7 @@ static const char *acct_gift_cups_line(double n) {
     return ds_concat(ds_concat(ds_num_to_string(n), " "), tr_cups_unit());
 }
 
-/* Owned sticker list helpers. */
+/* owned sticker list helpers. */
 
 static double acct_gift_own_total(void) {
     double n = 0, i = 0;
@@ -63,7 +63,7 @@ static double acct_gift_own_total(void) {
     }
     return n;
 }
-/* Which sticker sits in a row; -1 when the row is past the end. */
+/* which sticker sits in a row; -1 when the row is past the end. */
 static double acct_gift_own_id(double row) {
     double base = 0, i = 0;
     if (row < 0) return -1;
@@ -135,7 +135,7 @@ static double acct_gift_picked(void) {
     if (acct_gift_is_owned == 1) return acct_gift_own_sel() >= 0 ? 1 : 0;
     return acct_gift_choice >= 0 && acct_gift_choice < acct_gift_shop_rows() ? 1 : 0;
 }
-/* Advance both gift lists with the same soft inertial scrolling. */
+/* advance both gift lists with the same soft inertial scrolling. */
 static void acct_gift_scroll_tick_one(double owned) {
     double *scroll = owned == 1 ? &acct_gift_scroll : &acct_gift_shop_scroll;
     double *vel = owned == 1 ? &acct_gift_vel : &acct_gift_shop_vel;
@@ -176,7 +176,7 @@ static void acct_gift_scroll_tick(void) {
     acct_gift_scroll_tick_one(1);
 }
 
-/* Action row layout and sticker viewer. */
+/* action row layout and sticker viewer. */
 
 static double acct_gift_hit_row(double y, double owned) {
     double scroll = owned == 1 ? acct_gift_scroll : acct_gift_shop_scroll;
@@ -189,7 +189,7 @@ static double hit_acct_gift(double x, double y, double i) {
     cy = acct_gift_view_top() + i * acct_gift_step() - acct_gift_shop_scroll;
     return hit_rect(x, y, acct_gift_x(0), cy, acct_gift_col_w(), acct_gift_card_h()) == 1;
 }
-/* Return width of action-row buttons (Look, Buy/Gift, Sell). */
+/* return width of action-row buttons (look, buy/gift, sell). */
 static double acct_gift_inspect_w(void) {
     return (acct_w() - 2 * ACCT_GIFT_COL_GAP) / 3;
 }
@@ -214,7 +214,7 @@ static double hit_acct_gift_inspect(double x, double y) {
            hit_button(x, y, acct_x(), acct_below_fields(), acct_gift_inspect_w(), btn_h) == 1;
 }
 
-/* Draw full-resolution 192x192 sticker preview modal. */
+/* draw full-resolution 192x192 sticker preview modal. */
 static void draw_acct_gift_viewer(void) {
     double id = acct_gift_sel_id();
     double isz = GIFT_TEX_PX;
@@ -234,7 +234,7 @@ static void draw_acct_gift_viewer(void) {
     ctext_scaled(hint, iy + isz + 64, text_color, fit_text_scale(hint, fit_w(screen_w), 0.5));
 }
 
-/* Handle independent shop/collection scrolls and card selection. */
+/* handle independent shop/collection scrolls and card selection. */
 static double touch_acct_gift_list(double x, double y, double action, double id) {
     double owned, px, ox, oy, ow, oh, inside_scroll, inside_cards, scroll_needed;
     if (acct_open != ACCT_GIFTS) return 0;
@@ -320,7 +320,7 @@ static double touch_acct_gift_list(double x, double y, double action, double id)
     return 0;
 }
 
-/* Draw unmasked recipient nickname input field. */
+/* draw unmasked recipient nickname input field. */
 static void acct_gift_draw_field(void) {
     double y = acct_field_y(0);
     double caret = acct_field == 0 && keyboard_visible() == 1;
@@ -330,7 +330,7 @@ static void acct_gift_draw_field(void) {
     text_in_field(shown, acct_draw_x() + field_text_pad, y, login_fh, text_color, 0.6);
 }
 
-/* Right-aligned text, vertically centred in a row of height h. */
+/* right-aligned text, vertically centred in a row of height h. */
 static void acct_gift_text_right(const char *s, double right, double y, double h, uint32_t c, double sc) {
     double tw = text_ink_width(s) * sc;
     double th = text_ink_height(s) * sc;
@@ -338,7 +338,7 @@ static void acct_gift_text_right(const char *s, double right, double y, double h
     text_scaled(s, right - tw, y + (h - th) / 2 - tt + 1.5, c, sc);
 }
 
-/* Draw sticker card (clipped by scissor when in scrollable collection). */
+/* draw sticker card (clipped by scissor when in scrollable collection). */
 static void acct_gift_card(double id, double owned, double card_y, double clip_top, double clip_bottom, double selected) {
     double full = acct_gift_card_h();
     if (card_y + full <= clip_top || card_y >= clip_bottom) return;
@@ -436,13 +436,13 @@ static void draw_acct_gifts(void) {
                 fit_text_scale(left, acct_gift_col_w() - 8, 0.58));
     text_in_box(right, acct_gift_draw_x(1), acct_gift_cols_top(), acct_gift_col_w(), 22, text_color,
                 fit_text_scale(right, acct_gift_col_w() - 8, 0.58));
-    /* The title itself is drawn by draw_account(); only the hint is ours. */
+    /* the title itself is drawn by draw_account(); only the hint is ours. */
     const char *hint_line = language == 1 ? "Слева - магазин, справа - ваши стикеры"
                                           : "Shop on the left, your stickers on the right";
     acct_ctext_scaled(hint_line, acct_top() + 27, text_color, fit_text_scale(hint_line, fit_w(screen_w), 0.5));
     acct_gift_draw_field();
     if (acct_gift_view_open == 1) {
-        /* Hide underlying action row while sticker preview modal is open. */
+        /* hide underlying action row while sticker preview modal is open. */
         return;
     }
     if (acct_gift_busy == 1) {
@@ -455,8 +455,8 @@ static void draw_acct_gifts(void) {
         const char *hint = language == 1 ? "Нажмите на стикер" : "Tap a sticker";
         acct_ctext_scaled(hint, acct_below_fields() + (btn_h - 16) / 2, text_color, 0.55);
     } else if (acct_gift_is_owned == 0) {
-        /* The shop has only a purchase action; full-resolution inspection is
-         * reserved for stickers already in My Gifts. */
+        /* the shop has only a purchase action; full-resolution inspection is
+         * reserved for stickers already in my gifts. */
         const char *buy = ds_concat(language == 1 ? "Купить · " : "Buy · ",
                                     acct_gift_cups_line(acct_gift_price(acct_gift_sel_id())));
         if (admin_gifts_allowed() == 0 && cups < acct_gift_price(acct_gift_sel_id())) {

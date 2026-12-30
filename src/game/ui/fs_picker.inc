@@ -1,5 +1,5 @@
-/* Built-in file manager: pick a .zip from the phone or the disk and import it
- * as a texture pack. On Android the system document picker handles folders the
+/* built-in file manager: pick a .zip from the phone or the disk and import it
+ * as a texture pack. on android the system document picker handles folders the
  * game cannot list by itself. */
 
 static double fs_page;
@@ -206,8 +206,8 @@ static void draw_fs_list(void) {
         double y = fs_list_y() + i * fs_row_h();
         if (fs_entry(i, name, sizeof(name), &is_dir) != 1)
             break;
-        /* Folder and archive rows follow the current palette as well, so the
-         * New Year import browser stays blue instead of falling back to purple. */
+        /* folder and archive rows follow the current palette as well, so the
+         * new year import browser stays blue instead of falling back to purple. */
         roundrect(cx + 20, y, packs_card_w() - 40, fs_row_h() - 6, 10,
                   is_dir ? shade(ui_purple, 0.78) : shade(card_bg, 1.08));
         text_scaled(name, cx + 34, y + 8, text_color, 0.48);
@@ -221,7 +221,7 @@ static void draw_fs_picker(void) {
     const char *path = fs_dir;
     double page_max = (fs_count > 0) ? (double)((fs_count - 1) / (int)rows) : 0;
     char page[24];
-    /* Keep the import browser on the same themed gradient as the pack list. */
+    /* keep the import browser on the same themed gradient as the pack list. */
     screen_fill();
     roundrect(cx, cy, cw, ch, 18, card_bg);
     ctext_scaled(tr_fs_title(), cy + 18, text_color, 0.7);
@@ -247,7 +247,7 @@ static void draw_fs_picker(void) {
         ctext_scaled(packs_msg, cy + 104, RGB(184,184,184), 0.42);
 }
 
-/* Every file picker control is an ordinary button: it claims itself on the
+/* every file picker control is an ordinary button: it claims itself on the
  * touch and runs on the release. */
 #define FS_CTRL_NONE 0
 #define FS_CTRL_PREV 1
@@ -258,7 +258,7 @@ static void draw_fs_picker(void) {
 #define FS_CTRL_PACKS 6
 #define FS_CTRL_SYSTEM 7
 #define FS_CTRL_CLOSE 8
-/* The visible rows start high enough to never meet the fixed controls. */
+/* the visible rows start high enough to never meet the fixed controls. */
 #define FS_CTRL_ROW0 100
 
 static double fs_control_at(double x, double y) {

@@ -1,10 +1,10 @@
 static double winter_theme_on(void) {
-    /* A room battle honours the theme chosen at creation (snow or ice) even
+    /* a room battle honours the theme chosen at creation (snow or ice) even
      * outside the seasonal window, so the selected theme always applies. */
     if (room_theme_active == 1) {
         return room_theme == 1 || room_theme == 2 ? 1 : 0;
     }
-    /* Online New Year is available to every account. An explicit theme choice
+    /* online new year is available to every account. an explicit theme choice
      * affects the visuals only; offline flags fall back to ordinary. */
     if (active_theme_mode() != 1) {
         return 0;
@@ -12,7 +12,7 @@ static double winter_theme_on(void) {
     return seasonal_content_allowed();
 }
 
-/* True on an ice floor: the solo 50/50 ice round or an online ice room. */
+/* true on an ice floor: the solo 50/50 ice round or an online ice room. */
 static double battle_ice_floor_active(void) {
     if (solo_ice_active() == 1) {
         return 1;
@@ -20,7 +20,7 @@ static double battle_ice_floor_active(void) {
     return room_theme_active == 1 && room_theme == 2 ? 1 : 0;
 }
 
-/* Offline (Solo) winter rounds roll 50/50 between snow and slippery ice. */
+/* offline (solo) winter rounds roll 50/50 between snow and slippery ice. */
 static double solo_ice_active(void) {
     if (game_state != ST_SOLO) {
         return 0;
@@ -50,8 +50,8 @@ static const char *arena_ground_tex(void) {
     return GRASS;
 }
 
-/* Ultra graphics upgrades the winter snow floor to a richer, high-resolution
- * snow texture. Falls back to the ordinary snow tile when the upgrade is off
+/* ultra graphics upgrades the winter snow floor to a richer, high-resolution
+ * snow texture. falls back to the ordinary snow tile when the upgrade is off
  * or the asset is not ready, so a missing texture never leaves a bare ground. */
 static const char *arena_snow_tex(void) {
     if (ultra_graphics == 1 && tex_ready(SNOW_ULTRA) == 1) {
@@ -82,7 +82,7 @@ static void draw_arena_background(void) {
     double first_y = floor(battle_camera_y / arena_tile_size) * arena_tile_size;
     double last_x = battle_camera_x + screen_w + arena_tile_size;
     double last_y = battle_camera_y + screen_h + arena_tile_size;
-    /* The translated viewport is only a slice of the larger grass field. */
+    /* the translated viewport is only a slice of the larger grass field. */
     rect(battle_camera_x, battle_camera_y, screen_w, screen_h, arena_ground_rgb());
     if (tex_ready(ground) == 0) {
         return;
@@ -99,8 +99,8 @@ static void draw_arena_background(void) {
         y = y + arena_tile_size;
     }
     if (ultra_graphics == 1) {
-        /* Ultra graphics: a single directional sunlight pass across the whole
-         * ground. A per-tile highlight resets at every tile edge, which paints
+        /* ultra graphics: a single directional sunlight pass across the whole
+         * ground. a per-tile highlight resets at every tile edge, which paints
          * a visible grid on the continuous ice/snow/grass floor, so one viewport
          * wide pass reads as one lit surface instead. */
         float strength = 0.72f;
@@ -114,7 +114,7 @@ static void draw_arena_background(void) {
 }
 
 static double snow_active(void) {
-    /* During the kill animation all snowflakes, rain and hail disappear:
+    /* during the kill animation all snowflakes, rain and hail disappear:
      * the death sequence owns the frame, so winter precipitation is hidden
      * (and snow_t is frozen by update_weather) until the animation ends. */
     if (death_active() == 1) {
@@ -145,8 +145,8 @@ static double frac01(double v) {
     return v - floor(v);
 }
 
-/* Battle snow is anchored to the arena, rather than painted at fixed HUD
- * coordinates. Repeating the local pattern keeps a full snowfall visible
+/* battle snow is anchored to the arena, rather than painted at fixed hud
+ * coordinates. repeating the local pattern keeps a full snowfall visible
  * across the map while the camera makes every flake travel with the world. */
 static double snow_world_screen_coord(double hash, double camera, double view, double margin) {
     double span = view + margin * 2;

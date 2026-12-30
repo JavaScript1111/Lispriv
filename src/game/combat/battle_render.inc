@@ -47,7 +47,7 @@ static void draw_status_aura(double x, double y, double size, double rgb, double
 
 static void draw_remote_snow(void) {
     double s = 0;
-    /* Remote snowballs disappear during the kill animation, like all other
+    /* remote snowballs disappear during the kill animation, like all other
      * snowflakes/snowballs: the death sequence owns the frame. */
     if (death_active() == 1) {
         return;
@@ -71,7 +71,7 @@ static void draw_remote_snow(void) {
 
 static void finish_game(double result) {
     finished = result;
-    /* Freeze and clear attack state before drawing the result. In particular,
+    /* freeze and clear attack state before drawing the result. in particular,
      * hitbox alpha must not survive the death-animation pause. */
     aim_a = 0;
     enemy_punch_a = 0;
@@ -125,7 +125,7 @@ static void finish_game(double result) {
     enemy->hit = 0;
     enemy_super_kind = 0;
     enemy_grab_clear();
-    /* Clear CodeCracker trails, Azum revive bursts, dust, motion ghosts,
+    /* clear codecracker trails, azum revive bursts, dust, motion ghosts,
      * status auras, shields and turret explosions immediately on win/loss. */
     codecracker_super_t = 0;
     enemy_codecracker_t = 0;
@@ -228,7 +228,7 @@ static void finish_game(double result) {
     }
     if ((result == 1 || result == 2) && cups_awarded == 0) {
         cups_awarded = 1;
-        /* Wins and losses both advance only the character used in this fight.
+        /* wins and losses both advance only the character used in this fight.
          * cups_awarded is the shared one-shot guard for local and online play. */
         award_class_rank_xp(player_class);
         award_battle_result(result);
@@ -302,12 +302,12 @@ static double player_punching_now(void) {
 }
 
 static double player_visual_punching(void) {
-    /* Generic punch and dash poses apply to classes that own those actions.
-     * Astra's dedicated counterattack keeps its own pose below. */
+    /* generic punch and dash poses apply to classes that own those actions.
+     * astra's dedicated counterattack keeps its own pose below. */
     if (punch_left > 0 || dash_active > 0) {
         return 1;
     }
-    /* The active parry uses Astra's block sprite. Once the player launches
+    /* the active parry uses astra's block sprite. once the player launches
      * the unlocked counterattack, switch to the real punch sprite instead of
      * continuing to attack with the block animation. */
     if (astra_parry_hit_t > 0) {
@@ -356,11 +356,11 @@ static void draw_guard(double x, double y, double angle, double on, double scale
 }
 
 static double player_purple_guard_visible(void) {
-    /* Astra's parry hit is communicated by her sprite, not a purple aura. */
+    /* astra's parry hit is communicated by her sprite, not a purple aura. */
     if (class_is_astra(player_class) == 1) {
         return 0;
     }
-    /* Keep the borrowed shield's ring hidden during its own hit pose too. */
+    /* keep the borrowed shield's ring hidden during its own hit pose too. */
     return astra_parry_hit_t > 0 ? 0 : astra_parry_active();
 }
 
@@ -402,7 +402,7 @@ static void draw_player_body_layer(void) {
     draw_guard(player->x, player->y, player->angle, player_block * alpha, player_scale);
     draw_purple_guard(player->x, player->y, player_purple_guard_visible() * alpha, player_scale);
     if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL) {
-        /* Transformed into an object: draw a bold, clearly visible outline so
+        /* transformed into an object: draw a bold, clearly visible outline so
          * the stone/ice form is obvious on the battlefield. */
         double ring_col = ruby_form == RUBY_FORM_STONE ? 0xE0AAAAAA : 0xE0BBDDFF;
         double ring_col2 = ruby_form == RUBY_FORM_STONE ? 0x80606060 : 0x8088AAFF;
@@ -432,7 +432,7 @@ static double enemy_visual_punching(void) {
     if (class_is_astra(enemy_class) == 1 && egrab_parry_t > 0) {
         return 2;
     }
-    /* Bot counterattacks use the punch sprite, matching the local Astra. */
+    /* bot counterattacks use the punch sprite, matching the local astra. */
     if (class_is_astra(enemy_class) == 1 && enemy_grab_punching() == 1) {
         return 1;
     }
@@ -473,7 +473,7 @@ static void draw_enemy_hitbox(void) {
     }
 }
 
-/* A short straight-line estimate from currently observed motion, not a
+/* a short straight-line estimate from currently observed motion, not a
  * promise of the bot's next decision or a remote player's future input. */
 static double enemy_path_endpoint(double x, double y, double vx, double vy, double half,
                                   double *out_x, double *out_y) {
@@ -556,11 +556,11 @@ static void draw_enemy_body(void) {
             } else {
                 tex(ex - ehw, ey - ehw, art, sprite_a(draw_angle), es);
             }
-            /* Use the exact same directional-light path and strength as the
+            /* use the exact same directional-light path and strength as the
              * local and online fighters. */
             draw_fighter_sunlight(ex, ey, ehw, art, sprite_a(draw_angle), es, look);
         } else {
-            /* The shared death collapse fades the fallen fighter out. */
+            /* the shared death collapse fades the fallen fighter out. */
             tex_alpha(ex - ehw, ey - ehw, art, sprite_a(draw_angle), es, alpha);
         }
     }
@@ -591,7 +591,7 @@ static void draw_pad(double cx, double cy, double r, uint32_t col, const char *l
         return;
     }
     r = r * visible;
-    /* Consume the shared press pulse, but keep the action colour stable. All
+    /* consume the shared press pulse, but keep the action colour stable. all
      * combat pads communicate cooldown with the same numeric label. */
     (void)button_press_k_round(draw_x - r, cy - r, r * 2, r * 2, r);
     circle(draw_x, cy, r, ui_alpha_color(col, alpha));
@@ -607,7 +607,7 @@ static void draw_super_pad(double cx, double cy, uint32_t col, const char *label
     if (visible <= 0.001 || alpha <= 0.001) {
         return;
     }
-    /* Keep each ability's color stable while cooling down or unavailable;
+    /* keep each ability's color stable while cooling down or unavailable;
      * the label communicates state without recoloring the action button. */
     circle(draw_x, cy, r, ui_alpha_color(col, alpha));
     ring(draw_x, cy, r, 2, ui_alpha_color(0x000000u, alpha));
@@ -625,8 +625,8 @@ static void draw_super_pad(double cx, double cy, uint32_t col, const char *label
 #define SUPER_PAD_FIRST_COL 0x7E2ECEu
 #define SUPER_PAD_SECOND_COL 0x1FA855u
 
-/* Mirror the touch controls into Android's secure player layer while the
- * app-owned encoder reads the clean game window underneath. The layer uses
+/* mirror the touch controls into android's secure player layer while the
+ * app-owned encoder reads the clean game window underneath. the layer uses
  * the same positions, colours, opacity, font, scales, cooldown labels and
  * class availability as this path, so the live presentation stays stable. */
 static void recording_show_native_controls(void) {
@@ -765,11 +765,11 @@ static void recording_show_native_controls(void) {
 }
 
 static void draw_controls(void) {
-    /* Touch regions stay live while recording. A secure player-layer copy
+    /* touch regions stay live while recording. a secure player-layer copy
      * remains visible on the phone but is excluded from the resulting video. */
     if (recording_clean_view() == 1) {
         recording_show_native_controls();
-        /* Back is drawn after the hurt flash by each battle screen. */
+        /* back is drawn after the hurt flash by each battle screen. */
         return;
     }
     recording_hide_native_controls();
@@ -790,7 +790,7 @@ static void draw_controls(void) {
         punch_label = ds_num_to_string(floor(punch_cd + 0.999));
         punch_label_scale = 0.92;
     }
-    /* Every class, including Astra, keeps the basic attack available. */
+    /* every class, including astra, keeps the basic attack available. */
     draw_pad(atk_x, atk_y, battle_pad_r(), 0xE94560, punch_label, punch_label_scale);
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
         const char *left_label = dodge_left_cd > 0 ? ds_num_to_string(ceil(dodge_left_cd)) : "<";
@@ -842,10 +842,10 @@ static void draw_controls(void) {
         draw_super_pad(atk2_x, atk2_y, first_col, first, first_left, first_disabled);
         draw_super_pad(atk3_x, atk3_y, second_col, second, second_left, second_disabled);
         if (player_class == CLASS_RUBY) {
-            /* Ruby's crash is always ready: it is an emergency exit, not a
+            /* ruby's crash is always ready: it is an emergency exit, not a
              * cooldown action, so it shows no countdown. */
             draw_super_pad(atk4_x, atk4_y, SUPER_PAD_SECOND_COL, super_label_for(player_class, 3), 0, 0);
-            /* Class switch and invisibility show their active duration as the
+            /* class switch and invisibility show their active duration as the
              * countdown and are disabled while the effect is running. */
             draw_super_pad(atk5_x, atk5_y, SUPER_PAD_FIRST_COL, super_label_for(player_class, 4),
                            ruby_switch_t, ruby_switch_t > 0 ? 1 : 0);
@@ -918,7 +918,7 @@ static void draw_game(void) {
     draw_candies();
     draw_christmas_snowballs();
     draw_ice();
-    /* The scripted H4c4k0r props are an interface overlay, not map props. */
+    /* the scripted h4c4k0r props are an interface overlay, not map props. */
     battle_camera_end();
     draw_hacker_world();
     battle_camera_begin();

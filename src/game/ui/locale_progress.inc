@@ -1,37 +1,4 @@
-static const char *tr_super_codecracker(void) {
-    if (language == 1) {
-        return "Разгон";
-    }
-    return "Overclock";
-}
 
-static const char *tr_super(void) {
-    if (language == 1) {
-        return "Снежинка";
-    }
-    return "Snowflake";
-}
-
-static const char *tr_super_ebuc(void) {
-    if (language == 1) {
-        return "Ульта";
-    }
-    return "Ult";
-}
-
-static const char *tr_super_azum(void) {
-    if (language == 1) {
-        return "Рывок";
-    }
-    return "Dash";
-}
-
-static const char *tr_super_astra(void) {
-    if (language == 1) {
-        return "Удар";
-    }
-    return "Strike";
-}
 
 static const char *tr_class_selected(void) {
     if (language == 1) {
@@ -93,7 +60,7 @@ static const char *tr_class_level_effect(double cls, double n) {
         if (n == 4) return language == 1 ? "Толчок: откат 4 с" : "Push: cooldown 4 s";
     }
     if (cls == CLASS_CODECRACKER) {
-        /* CodeCracker level descriptions. */
+        /* codecracker level descriptions. */
         if (n == 1) {
             return language == 1 ? "Разгон: урон касанием +10%" : "Overclock: contact damage +10%";
         }
@@ -289,22 +256,11 @@ static const char *tr_skin_elf(void) {
     return "Elf";
 }
 
-static const char *tr_skin_elf_hint(void) {
-    return language == 1 ? "Награда 3-го уровня Баттл-пасса" : "Battle Pass tier 3 reward";
-}
-
 static const char *tr_skin_legends_hint(void) {
     if (language == 1) {
         return "Легенды не умирают...";
     }
     return "Legends never die...";
-}
-
-static const char *tr_skins_need_legends(void) {
-    if (language == 1) {
-        return "Скин «Зомби»: достижение «Легенды не умирают...»";
-    }
-    return "Zombie skin: \"Legends never die...\" achievement";
 }
 
 static const char *tr_cups_reward(double amount) {
@@ -317,7 +273,7 @@ static const char *tr_cups_reward(double amount) {
     return out;
 }
 
-/* Result label shown when a battle win had admin cheats enabled. */
+/* result label shown when a battle win had admin cheats enabled. */
 static const char *tr_cups_cheated(void) {
     if (language == 1) {
         return "Читы: кубки не начисляются";
@@ -325,7 +281,7 @@ static const char *tr_cups_cheated(void) {
     return "Cheats used: no Cups";
 }
 
-/* Result label shown when a battle loss had admin cheats enabled. */
+/* result label shown when a battle loss had admin cheats enabled. */
 static const char *tr_cups_admin(void) {
     if (language == 1) {
         return "Читы: кубки не снимаются";
@@ -333,7 +289,7 @@ static const char *tr_cups_admin(void) {
     return "Cheats used: no Cups lost";
 }
 
-/* Result label for online battles: Cups are neither awarded nor deducted. */
+/* result label for online battles: cups are neither awarded nor deducted. */
 static const char *tr_cups_online(void) {
     if (language == 1) {
         return "Онлайн: кубки не меняются";

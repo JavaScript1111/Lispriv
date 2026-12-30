@@ -31,8 +31,8 @@ def compiler() -> list[str]:
     zig = shutil.which("zig")
     if zig:
         return [zig, "cc"]
-    # The pip-distributed Zig executable is useful on Windows builders without
-    # a separate GCC installation.
+    # the pip-distributed zig executable is useful on windows builders without
+    # a separate gcc installation.
     try:
         import importlib.util
         if importlib.util.find_spec("ziglang"):
@@ -61,7 +61,7 @@ def encrypt_tree(root: Path) -> int:
         return 0
     with tempfile.TemporaryDirectory(prefix="cb4-asset-crypt-") as temp:
         helper = build_encryptor(Path(temp))
-        # Keep command lines comfortably below Windows' CreateProcess limit.
+        # keep command lines comfortably below windows' createprocess limit.
         batch_size = 32
         for start in range(0, len(candidates), batch_size):
             batch = candidates[start:start + batch_size]

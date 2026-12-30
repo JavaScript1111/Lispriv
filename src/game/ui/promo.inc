@@ -8,8 +8,8 @@ static double promo_msg_y(void) {
     return promo_btn_y() + btn_h + 16;
 }
 
-/* Promo controls form one content block, so fields and notices travel right
- * with their screen rather than leaving the Back/submit buttons behind. */
+/* promo controls form one content block, so fields and notices travel right
+ * with their screen rather than leaving the back/submit buttons behind. */
 static double promo_content_x(double x) { return ui_button_draw_x(x, promo_field_y()); }
 
 static void promo_ctext(const char *s, double y, uint32_t color) {
@@ -23,11 +23,11 @@ static void promo_draw_msg(const char *s, double y, double t) {
     }
 }
 
-/* Static copy of promo status text so pooled strings can expire safely. */
+/* static copy of promo status text so pooled strings can expire safely. */
 static char promo_msg_buf[128];
 
 static void promo_set_msg(const char *text) {
-    /* Manual bounded copy: the game translation unit has no stdio. */
+    /* manual bounded copy: the game translation unit has no stdio. */
     double i = 0;
     if (!text) {
         text = "";
@@ -46,7 +46,7 @@ static void promo_leave(void) {
     keyboard_hide();
 }
 
-/* Return cup reward for fixed promo code `code`. */
+/* return cup reward for fixed promo code `code`. */
 static double promo_reward_of(const char *code) {
     if (str_eq(code, "2027") == 1) {
         return promo_2027_cups;
@@ -124,8 +124,8 @@ static void draw_promo(void) {
     promo_draw_msg(promo_msg_text, promo_msg_y(), promo_msg_t);
 }
 
-/* The promo screen has one field and two buttons. The field keeps its own
- * behaviour; Back and the submit button wait for the release. */
+/* the promo screen has one field and two buttons. the field keeps its own
+ * behaviour; back and the submit button wait for the release. */
 #define PROMO_CTRL_NONE 0
 #define PROMO_CTRL_BACK 1
 #define PROMO_CTRL_SUBMIT 2

@@ -10,7 +10,7 @@
 #define NET_CONNECTING 1
 #define NET_PLAYING 3
 #define NET_ERROR 4
-/* No slot is available right now; keep retrying as stale leases expire. */
+/* no slot is available right now; keep retrying as stale leases expire. */
 #define NET_FULL 5
 
 #define NET_LOGIN_IDLE 0
@@ -19,9 +19,9 @@
 #define NET_LOGIN_WRONG_PASS 6
 #define NET_LOGIN_BAD_PASS 7
 
-/* Firebase endpoint, web API key, and default room. */
+/* firebase endpoint, web api key, and default room. */
 #ifndef NET_FIREBASE_URL
-/* Overridden at build time by PC test harnesses. */
+/* overridden at build time by pc test harnesses. */
 #define NET_FIREBASE_URL "https://cubicbattleserver-19ae2-default-rtdb.firebaseio.com"
 #endif
 #ifndef NET_FIREBASE_KEY
@@ -29,8 +29,8 @@
 #endif
 #define NET_DEFAULT_ROOM "main"
 
-/* XOR-encoded database write secret and password suffix.
- * Rotate both together with tools/rotate_db_secret.py. */
+/* xor-encoded database write secret and password suffix.
+ * rotate both together with tools/rotate_db_secret.py. */
 #define NET_SECRET_XOR 0x5a
 
 #define NET_WRITE_SECRET_LEN 32
@@ -50,7 +50,7 @@ void net_set_java_vm(JavaVM *vm);
 void net_connect(const char *url, const char *room);
 void net_disconnect(void);
 void net_set_data_path(const char *path);
-/* Texture pack folder (<data>/packs) and its clamped file helpers. */
+/* texture pack folder (<data>/packs) and its clamped file helpers. */
 int net_packs_root(char *dst, size_t cap);
 int net_packs_mkdir(const char *rel);
 int net_packs_exists(const char *rel);
@@ -59,29 +59,29 @@ int net_packs_read(const char *rel, void *buf, int cap);
 int net_packs_size(const char *rel);
 int net_packs_list(const char *rel, char *out, int cap);
 int net_packs_remove(const char *rel);
-/* Absolute-path helpers for the in-game file picker (import any .zip). */
+/* absolute-path helpers for the in-game file picker (import any .zip). */
 int net_fs_list(const char *dir, char *out, int cap);
 int net_fs_read(const char *path, void *buf, int cap);
 int net_fs_write(const char *path, const void *data, int len);
 int net_fs_home(char *dst, size_t cap);
 int net_fs_dir_readable(const char *dir);
-/* App data folders reported by the platform layer (internal, external). */
+/* app data folders reported by the platform layer (internal, external). */
 void net_fs_set_dirs(const char *internal, const char *external);
-/* System document pickers (Android SAF). Other platforms return 0. */
+/* system document pickers (android saf). other platforms return 0. */
 int net_fs_pick_import(void);
 int net_fs_pick_export(const char *suggested);
 int net_fs_take_fd(int *kind);
 int net_fs_read_fd(int fd, void *buf, int cap);
 int net_fs_write_fd(int fd, const void *data, int len);
 void net_fs_close_fd(int fd);
-/* Set device ISO 639-1 language code for initial install defaults. */
+/* set device iso 639-1 language code for initial install defaults. */
 void net_set_system_language(const char *code);
 
 void net_set_firebase_key(const char *key);
 void net_autologin(const char *url);
 int net_presence_check(const char *data_dir);
 double net_auth(const char *url, const char *nick, const char *pass);
-/* Device-only profile: name and progress never authenticate or sync to Firebase. */
+/* device-only profile: name and progress never authenticate or sync to firebase. */
 double net_local_profile_create(const char *nick);
 void net_local_profile_restore(void);
 void net_local_profile_logout(void);
@@ -109,25 +109,25 @@ void net_publish_universe(double x, double y, double counter);
 
 void net_publish_thud(double counter);
 void net_publish_block(double on);
-/* Publish ebuC's projectile state. */
+/* publish ebuc's projectile state. */
 void net_publish_brick(double x, double y, double dx, double dy, double shot);
 void net_publish_xball(double x, double y, double dx, double dy, double shot);
 void net_publish_codecracker_super(double on);
 void net_set_class(double cls);
 double net_status(void);
-/* Last successful Firebase write round-trip in milliseconds; -1 when unknown/stale.
- * This is not player-to-player ping. */
+/* last successful firebase write round-trip in milliseconds; -1 when unknown/stale.
+ * this is not player-to-player ping. */
 double net_write_latency_ms(void);
 double net_receive_stream_live(void);
 double net_slot(void);
-/* Live server flags and public New Year Battle Pass tier configuration. */
+/* live server flags and public new year battle pass tier configuration. */
 double net_azum_buff(void);
 double net_flash_sale(void);
 double net_christmas(void);
 double net_battle_pass_tier(void);
-/* Refresh all live server flags immediately. */
+/* refresh all live server flags immediately. */
 void net_live_flags_refresh(void);
-/* 1 while Firebase answers the flag poller (offline => ordinary game). */
+/* 1 while firebase answers the flag poller (offline => ordinary game). */
 double net_flags_reachable(void);
 double net_event(void);
 double net_event_ts(void);
@@ -225,13 +225,13 @@ double net_load_astra_level(void);
 double net_load_astra_levels_unlocked(void);
 void net_save_astra(double owned, double level, double levels_unlocked);
 
-/* CodeCracker ownership and level state. */
+/* codecracker ownership and level state. */
 double net_load_codecracker(void);
 double net_load_codecracker_level(void);
 double net_load_codecracker_levels_unlocked(void);
 void net_save_codecracker(double owned, double level, double levels_unlocked);
 
-/* Izum ownership and independent level state. */
+/* izum ownership and independent level state. */
 double net_load_void_owned(void);
 double net_load_void_selected(void);
 void net_save_void_skin(double owned, double selected);
@@ -243,11 +243,11 @@ double net_load_izum_level(void);
 double net_load_izum_levels_unlocked(void);
 void net_save_izum(double owned, double level, double levels_unlocked);
 
-/* Hidden per-character Rank XP (2 XP per completed battle, 6 XP per Rank). */
+/* hidden per-character rank xp (2 xp per completed battle, 6 xp per rank). */
 double net_load_class_rank_xp(double cls);
 void net_save_class_rank_xp(double cls, double xp);
 
-/* Clear local cloud-dirty flag. */
+/* clear local cloud-dirty flag. */
 void net_mark_progress_synced(void);
 void net_progress_flush(void);
 void net_save_progress_all(double cups, double candies, double cls, double azum, double santa, double ebuc,
@@ -266,19 +266,18 @@ void net_save_azum_revives(double revives);
 double net_promo_2027_used(void);
 void net_promo_2027_mark_used(void);
 
-
-/* Room directory and password-protected room creation/joining. */
+/* room directory and password-protected room creation/joining. */
 void net_roomlist_fetch(const char *url);
 double net_roomlist_status(void);
 double net_roomlist_count(void);
 const char *net_roomlist_name(double idx);
-/* Prepare a standard four-player room create (create=1) or join (create=0).
- * Status: 0 idle, 1 busy, 2 ok, 3 password needed/wrong, 4 exists, 5 error,
+/* prepare a standard four-player room create (create=1) or join (create=0).
+ * status: 0 idle, 1 busy, 2 ok, 3 password needed/wrong, 4 exists, 5 error,
  * 6 invalid name. */
 void net_room_prepare(const char *url, const char *name, const char *pass, double create, double theme, double seed);
 double net_room_load_meta(const char *base, const char *name);
-/* Theme (0 normal, 1 snow, 2 ice) and obstacle seed read back from the
- * room meta that net_room_load_meta fetched. Engine-owned so the network
+/* theme (0 normal, 1 snow, 2 ice) and obstacle seed read back from the
+ * room meta that net_room_load_meta fetched. engine-owned so the network
  * layer never writes game-layer globals directly. */
 double net_room_theme(void);
 double net_room_seed(void);
@@ -297,13 +296,13 @@ double net_leaderboard_level(double idx);
 double net_leaderboard_rank_xp(double idx);
 double net_leaderboard_playtime(double idx);
 
-/* Device-side playtime, persisted and synchronized after each completed minute. */
+/* device-side playtime, persisted and synchronized after each completed minute. */
 void net_playtime_tick(double dt);
 double net_load_playtime(void);
 void net_playtime_flush(void);
 
 double net_load_language(void);
-/* Player reports: anyone files, only the owner reads them. */
+/* player reports: anyone files, only the owner reads them. */
 double net_report_send(const char *target, const char *text, const char *room);
 void net_reports_fetch(void);
 double net_reports_status(void);
@@ -338,37 +337,36 @@ void net_save_graphics_mode(double mode);
 
 void settings_mark_legal(void);
 double settings_legal_ts(void);
-/* Personal data consent version (0 = withdrawn). */
+/* personal data consent version (0 = withdrawn). */
 void settings_set_pd_consent(double version);
 double settings_pd_consent_version(void);
 void net_pd_consent_upload(void);
-/* Delete account, cloud profile, and local data.
- * Status: 0 idle, 1 running, 2 deleted, 3 error, 4 wrong password. */
+/* delete account, cloud profile, and local data.
+ * status: 0 idle, 1 running, 2 deleted, 3 error, 4 wrong password. */
 void net_delete_account(const char *password);
 double net_delete_account_status(void);
-/* Change account password.
- * Status: 0 idle, 1 running, 2 changed, 3 error, 4 wrong password, 5 invalid new password, 6 signed out. */
+/* change account password.
+ * status: 0 idle, 1 running, 2 changed, 3 error, 4 wrong password, 5 invalid new password, 6 signed out. */
 void net_change_password(const char *old_pass, const char *new_pass);
 double net_change_password_status(void);
-/* Reset another player's password via the adminResetPassword Cloud Function. */
+/* reset another player's password via the adminresetpassword cloud function. */
 #define NET_ADMIN_RESET_URL "https://us-central1-cubicbattleserver-19ae2.cloudfunctions.net/adminResetPassword"
-/* Gift sticker inventory and actions (users/<nick>/gifts).
+/* gift sticker inventory and actions (users/<nick>/gifts).
  * grant: 0 send owned, 1 admin grant, 2 buy, 3 sell for half price.
- * Status: 0 idle, 1 running, 2 ok, 3 error, 4 missing user, 5 low cups, 6 none owned, 7 invalid target, 8 full. */
+ * status: 0 idle, 1 running, 2 ok, 3 error, 4 missing user, 5 low cups, 6 none owned, 7 invalid target, 8 full. */
 double net_gift_count(double gift);
-/* Adjust cached local count for one sticker. */
+/* adjust cached local count for one sticker. */
 void net_gift_count_add(double gift, double delta);
 void net_gift_refresh(void);
 double net_gift_action(double gift, const char *recipient, double grant);
 double net_gift_action_status(void);
 #define NET_GIFT_TYPE_COUNT 5
-#define NET_GIFT_SHOP_TYPE_COUNT 5
 
-/* Sticker catalogue metadata (0 poop, 1 cake, 2 bear, 3 rocket, 4 emerald). */
+/* sticker catalogue metadata (0 poop, 1 cake, 2 bear, 3 rocket, 4 emerald). */
 double net_gift_types(void);
 double net_gift_price(double gift);
 double net_gift_refund(double gift);
-/* Updated server cup balance after buy/sell, or -1 otherwise. */
+/* updated server cup balance after buy/sell, or -1 otherwise. */
 double net_gift_cups(void);
 void net_admin_reset_password(const char *nick, const char *new_pass);
 double net_admin_reset_status(void);

@@ -127,8 +127,8 @@ public final class GameActivity extends NativeActivity {
     private WindowManager recordingControlsManager;
     private RecordingControlsView recordingControlsView;
 
-    /** Lightweight Java overlay shown while Vulkan and game assets initialise.
-     * It replaces the launcher-icon/black gap and remains above the native
+    /** lightweight java overlay shown while vulkan and game assets initialise.
+     * it replaces the launcher-icon/black gap and remains above the native
      * surface until native code confirms a complete presented game frame. */
     private static final class StartupLoadingView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -184,7 +184,7 @@ public final class GameActivity extends NativeActivity {
             float radius = Math.max(28f * density, Math.min(width, height) * 0.075f);
             float stroke = Math.max(3f * density, radius * 0.095f);
 
-            /* Soft concentric accents give the otherwise empty ring some depth. */
+            /* soft concentric accents give the otherwise empty ring some depth. */
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeWidth(stroke * 2.8f);
@@ -242,8 +242,8 @@ public final class GameActivity extends NativeActivity {
         }
     }
 
-    /** Player-only copy of the touch controls. It lives in a separate secure
-     * layer: the player sees the normal controls while PixelCopy records only
+    /** player-only copy of the touch controls. it lives in a separate secure
+     * layer: the player sees the normal controls while pixelcopy records only
      * the clean game window underneath. */
     private static final class RecordingControlsView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -330,7 +330,7 @@ public final class GameActivity extends NativeActivity {
             canvas.drawCircle(jx, jy, jr, paint);
             paint.setStyle(Paint.Style.FILL);
             canvas.drawCircle(px(state[2] + state[5]), py(state[3] + state[6]), pr(34f * state[34]), paint);
-            // Match the translucent black dodge slider in the game renderer.
+            // match the translucent black dodge slider in the game renderer.
             float left = px(state[11]), right = px(state[35]), y = py(state[12]);
             float h = pr(60f * state[34]);
             float edge = pr(34f * state[34]), radius = h / 2;
@@ -407,11 +407,11 @@ public final class GameActivity extends NativeActivity {
         try {
             ParcelFileDescriptor.adoptFd(fd).close();
         } catch (Exception ignored) {
-            // Nothing to release.
+            // nothing to release.
         }
     }
 
-    /** System file manager: choose a mod .zip to import. */
+    /** system file manager: choose a mod .zip to import. */
     public void pickModZip() {
         runOnUiThread(new Runnable() {
             @Override
@@ -422,13 +422,13 @@ public final class GameActivity extends NativeActivity {
                     intent.setType("*/*");
                     startActivityForResult(intent, REQUEST_PICK_ZIP);
                 } catch (RuntimeException ignored) {
-                    // No document picker on this device; the game falls back to its own browser.
+                    // no document picker on this device; the game falls back to its own browser.
                 }
             }
         });
     }
 
-    /** System file manager: choose where to save the exported .zip. */
+    /** system file manager: choose where to save the exported .zip. */
     public void saveModZip(final String name) {
         runOnUiThread(new Runnable() {
             @Override
@@ -440,7 +440,7 @@ public final class GameActivity extends NativeActivity {
                     intent.putExtra(Intent.EXTRA_TITLE, name == null ? "mod.zip" : name);
                     startActivityForResult(intent, REQUEST_SAVE_ZIP);
                 } catch (RuntimeException ignored) {
-                    // Same fallback as above.
+                    // same fallback as above.
                 }
             }
         });
@@ -461,12 +461,12 @@ public final class GameActivity extends NativeActivity {
                 return;
             handFdNative(descriptor.detachFd(), saving);
         } catch (Exception ignored) {
-            // The document could not be opened; the game shows its own message.
+            // the document could not be opened; the game shows its own message.
         }
     }
 
-    /** Prepare the in-game recorder without Android's screen-capture prompt.
-     * The game owns both the clean source frame and the resulting MP4. */
+    /** prepare the in-game recorder without android's screen-capture prompt.
+     * the game owns both the clean source frame and the resulting mp4. */
     public void prepareGameRecording(final int preset) {
         runOnUiThread(new Runnable() {
             @Override public void run() {
@@ -480,7 +480,7 @@ public final class GameActivity extends NativeActivity {
         });
     }
 
-    /** Called by native code after its countdown reaches zero. */
+    /** called by native code after its countdown reaches zero. */
     public void startGameRecording() {
         runOnUiThread(new Runnable() {
             @Override public void run() { startInternalRecorder(); }
@@ -538,7 +538,7 @@ public final class GameActivity extends NativeActivity {
                             recordingNextFrameNs = System.nanoTime();
                             recordingCapturing = true;
                             recordingStateNative(2);
-                            /* Let one native frame switch to the clean encoded
+                            /* let one native frame switch to the clean encoded
                              * layer before its first timestamped copy. */
                             getWindow().getDecorView().postDelayed(new Runnable() {
                                 @Override public void run() { requestRecordingFrame(); }
@@ -552,7 +552,7 @@ public final class GameActivity extends NativeActivity {
         }
     }
 
-    /** PixelCopy reads this activity's own clean Vulkan window. The secure
+    /** pixelcopy reads this activity's own clean vulkan window. the secure
      * player-control window is separate, so the player keeps the joystick and
      * buttons while they never enter the encoded frame. */
     private void requestRecordingFrame() {
@@ -591,8 +591,8 @@ public final class GameActivity extends NativeActivity {
         return shader;
     }
 
-    /** Bind the MediaRecorder input surface to our own EGL producer. This is
-     * an app surface, not a display mirror or Android screen-capture session. */
+    /** bind the mediarecorder input surface to our own egl producer. this is
+     * an app surface, not a display mirror or android screen-capture session. */
     private boolean initialiseRecordingEgl() {
         try {
             recordingEglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
@@ -675,8 +675,8 @@ public final class GameActivity extends NativeActivity {
         }
     }
 
-    /** Upload one clean game frame and assign its actual monotonic capture
-     * time to the encoder buffer. Gaps remain gaps, so slow frames can never
+    /** upload one clean game frame and assign its actual monotonic capture
+     * time to the encoder buffer. gaps remain gaps, so slow frames can never
      * be compressed into the accelerated playback produced by burst capture. */
     private boolean copyFrameToRecorder(long timestampNs) {
         Bitmap frame = recordingFrame;
@@ -753,7 +753,7 @@ public final class GameActivity extends NativeActivity {
         recordingLastTimestampNs = 0L;
     }
 
-    /** Queue at wall-clock 30 fps. Slow frames are dropped rather than packed
+    /** queue at wall-clock 30 fps. slow frames are dropped rather than packed
      * together, preventing the accelerated playback produced by burst capture. */
     private void scheduleRecordingFrame() {
         if (!recordingCapturing) return;
@@ -797,14 +797,14 @@ public final class GameActivity extends NativeActivity {
         recorder.setOutputFile(recordingLegacyFile.getAbsolutePath());
     }
 
-    /** Native Back and the notification both use this stop path. */
+    /** native back and the notification both use this stop path. */
     public void stopGameRecording() {
         runOnUiThread(new Runnable() {
             @Override public void run() { stopRecordingInternal(true); }
         });
     }
 
-    /** Update (or remove) the secure player-only controls. The float layout is
+    /** update (or remove) the secure player-only controls. the float layout is
      * screen size, joystick x/y/r/offset, then five x/y/r/rgb pad records. */
     public void showRecordingControls(final float[] state, final String labels) {
         runOnUiThread(new Runnable() {
@@ -919,7 +919,7 @@ public final class GameActivity extends NativeActivity {
         recordingLegacyFile = null;
         recordingStopping = false;
         recordingStateNative(kept ? 0 : -1);
-        /* Native controls are drawn again on the next game frame; keep the
+        /* native controls are drawn again on the next game frame; keep the
          * secure copy for one beat so the player never sees them blink out. */
         getWindow().getDecorView().postDelayed(new Runnable() {
             @Override public void run() { hideRecordingControlsInternal(); }
@@ -927,7 +927,7 @@ public final class GameActivity extends NativeActivity {
         if (kept) Toast.makeText(this, "Video saved to Movies/CubicBattle4", Toast.LENGTH_LONG).show();
     }
 
-    /** Android 13+ asks for notification permission at runtime; older versions grant it. */
+    /** android 13+ asks for notification permission at runtime; older versions grant it. */
     private void requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -935,8 +935,8 @@ public final class GameActivity extends NativeActivity {
         }
     }
 
-    /* Render through a front-camera cutout instead of shrinking the game to a
-     * safe area.  In landscape, shortEdges covers the physical camera side. */
+    /* render through a front-camera cutout instead of shrinking the game to a
+     * safe area.  in landscape, shortedges covers the physical camera side. */
     private void allowDisplayCutout() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             WindowManager.LayoutParams params = getWindow().getAttributes();
@@ -986,9 +986,9 @@ public final class GameActivity extends NativeActivity {
         super.surfaceDestroyed(holder);
     }
 
-    /* QueuePresent only means the GPU accepted work, not that the user can
-     * already see non-black pixels. Sample NativeActivity's surface itself,
-     * rather than the Window that also contains our loading overlay. */
+    /* queuepresent only means the gpu accepted work, not that the user can
+     * already see non-black pixels. sample nativeactivity's surface itself,
+     * rather than the window that also contains our loading overlay. */
     private static boolean startupFrameHasVisiblePixels(Bitmap sample) {
         int visible = 0;
         int count = sample.getWidth() * sample.getHeight();
@@ -1027,8 +1027,8 @@ public final class GameActivity extends NativeActivity {
         if (SystemClock.uptimeMillis() - startupFrameCheckStarted >= STARTUP_FRAME_CHECK_LIMIT_MS) {
             startupFrameCheckRunning = false;
             Log.w(STARTUP_TAG, "VISIBLE_FRAME_UNCONFIRMED");
-            /* Some device compositors do not support PixelCopy for a native
-             * surface. Never strand the player if that happens. */
+            /* some device compositors do not support pixelcopy for a native
+             * surface. never strand the player if that happens. */
             loading.allowContinue(new Runnable() {
                 @Override public void run() { finishStartupLoading(loading); }
             });
@@ -1066,7 +1066,7 @@ public final class GameActivity extends NativeActivity {
         }
     }
 
-    /** Native presentation is the starting point, not proof of visible pixels. */
+    /** native presentation is the starting point, not proof of visible pixels. */
     public void hideStartupLoading() {
         runOnUiThread(new Runnable() {
             @Override public void run() {
@@ -1094,7 +1094,7 @@ public final class GameActivity extends NativeActivity {
         try {
             PresenceJobService.schedule(this);
         } catch (RuntimeException ignored) {
-            // The background call is optional; the game must start regardless.
+            // the background call is optional; the game must start regardless.
         }
 
         chatEditor = new EditText(this);
@@ -1136,9 +1136,9 @@ public final class GameActivity extends NativeActivity {
                 FrameLayout.LayoutParams.MATCH_PARENT, editorH, Gravity.TOP);
         addContentView(chatEditor, params);
 
-        /* IMEs that delete through InputConnection are handled by EditText's
-         * own repeat. IMEs / hardware keys that send KeyEvents go to the C
-         * timer below, and are consumed here so EditText does not double-delete. */
+        /* imes that delete through inputconnection are handled by edittext's
+         * own repeat. imes / hardware keys that send keyevents go to the c
+         * timer below, and are consumed here so edittext does not double-delete. */
         chatEditor.setOnKeyListener(new View.OnKeyListener() {
             @Override public boolean onKey(View view, int keyCode, KeyEvent event) {
                 if (!nativeReady || !wantKeyboard) return false;
@@ -1211,17 +1211,17 @@ public final class GameActivity extends NativeActivity {
                         }
                     }
                 });
-        /* addContentView(chatEditor) runs after the loader was created. Keep the
+        /* addcontentview(chateditor) runs after the loader was created. keep the
          * loader as the topmost view until native rendering explicitly hides it. */
         if (startupLoadingView != null) startupLoadingView.bringToFront();
     }
 
-    /** Post exit notification immediately without queuing on UI thread. */
+    /** post exit notification immediately without queuing on ui thread. */
     public void showByeNotice(final String text) {
         try {
             GameNotifier.postBye(getApplicationContext(), text);
         } catch (RuntimeException ignored) {
-            // The goodbye is optional; the game must never be blocked on exit.
+            // the goodbye is optional; the game must never be blocked on exit.
         }
     }
 
@@ -1290,7 +1290,7 @@ public final class GameActivity extends NativeActivity {
         return wantKeyboard;
     }
 
-    /** Local wall clock in milliseconds, used by the in-game New Year countdown. */
+    /** local wall clock in milliseconds, used by the in-game new year countdown. */
     public long gameWallClockMillis() {
         return System.currentTimeMillis();
     }

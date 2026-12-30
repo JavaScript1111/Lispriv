@@ -29,7 +29,7 @@ static int fb_refresh_token_now(void) {
         }
     }
     memset(rt, 0, sizeof(rt));
-    /* Re-sign in using cached credentials if refresh token is missing or expired. */
+    /* re-sign in using cached credentials if refresh token is missing or expired. */
     if (!rt[0] || code == 400 || code == 401) {
         lg_lock();
         if (lg.status == NET_LOGIN_OK && lg.session_nick[0] && lg.session_pass[0]) {
@@ -111,7 +111,7 @@ static int fb_http(const char *method, const char *url, const char *body, char *
     return fb_http_ex(method, url, body, out, cap, NULL, NULL, NULL, 0);
 }
 
-/* Open authenticated Firebase SSE stream. */
+/* open authenticated firebase sse stream. */
 static int fb_http_stream(const char *url, DSStreamChunkFn cb, void *ctx) {
     char authed[FB_URL_MAX];
     if (!fb_enabled())
@@ -137,7 +137,7 @@ static int fb_err_is(const char *resp, const char *code_name) {
     return resp && strstr(resp, code_name) != NULL;
 }
 
-/* Migrate account password from legacy suffix to NET_PASS_SECRET. */
+/* migrate account password from legacy suffix to net_pass_secret. */
 static void fb_update_password(const char *pass) {
     char url[FB_URL_MAX], body[1024], resp[2048], epass[192], jpass[384], jidt[FB_ID_MAX * 2], idt[FB_ID_MAX], rt[FB_REFRESH_MAX];
     int code;
@@ -170,7 +170,7 @@ static void fb_update_password(const char *pass) {
         LOG("firebase auth: account moved to the new password suffix");
 }
 
-/* Attempt Firebase sign-in: 0 success, 1 invalid credentials, 2 network/server error. */
+/* attempt firebase sign-in: 0 success, 1 invalid credentials, 2 network/server error. */
 static int fb_try_sign_in(const char *email, const char *epass, int *no_such_account) {
     char url[FB_URL_MAX], body[768], resp[2048], jemail[192], jpass[384], idt[FB_ID_MAX], rt[FB_REFRESH_MAX];
     int code;

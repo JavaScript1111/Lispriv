@@ -31,7 +31,7 @@ static void chat_sync_input(void) {
     chat_input = chat_input_buf;
 }
 
-/* Return 1 when signed-in account nick is an admin. */
+/* return 1 when signed-in account nick is an admin. */
 static double is_admin(void) {
     if (net_login_status() != 2 || net_local_profile_active() == 1) {
         return 0;
@@ -41,8 +41,8 @@ static double is_admin(void) {
 
 static char admin_passwd_target_buf[24];
 
-/* Reporting is deliberately a chat command, not a row, menu, or battle
- * button.  The short private notice confirms what happened without posting a
+/* reporting is deliberately a chat command, not a row, menu, or battle
+ * button.  the short private notice confirms what happened without posting a
  * fake system message to everyone in the room. */
 static char chat_notice[128];
 static double chat_notice_t;
@@ -64,8 +64,8 @@ static const char *chat_skip_spaces(const char *text) {
     return text;
 }
 
-/* Return the text after a report command, or NULL for an ordinary chat line.
- * Both command spellings work in either game language so a room can switch
+/* return the text after a report command, or null for an ordinary chat line.
+ * both command spellings work in either game language so a room can switch
  * languages without changing the report syntax. */
 static const char *chat_report_payload(const char *text) {
     const char *commands[] = {"/report", "/жалоба"};
@@ -81,7 +81,7 @@ static const char *chat_report_payload(const char *text) {
     return NULL;
 }
 
-/* Handle the English and Russian report commands. A handled command is never
+/* handle the english and russian report commands. a handled command is never
  * sent to public chat. */
 static double chat_report_command(const char *text) {
     const char *payload = chat_report_payload(text);
@@ -158,7 +158,7 @@ static void chat_send(void) {
             return;
         }
     }
-        /* Swearing and links go to the chat as asterisks (the game is 12+). */
+        /* swearing and links go to the chat as asterisks (the game is 12+). */
     net_chat_send(chat_clean(chat_input));
     ds_log("chat: %s", chat_input);
     chat_input = "";
@@ -171,7 +171,7 @@ static void chat_set_open(double v) {
     keyboard_hide();
 }
 
-/* Return 1 for legacy "/sticker ..." service messages hidden from chat. */
+/* return 1 for legacy "/sticker ..." service messages hidden from chat. */
 static double chat_is_sticker_msg(const char *msg) {
     return str_starts_with(msg, "/sticker ") == 1;
 }
@@ -216,7 +216,7 @@ static double chat_btn_h(void) {
     return btn_h;
 }
 
-/* Keep message text inside the chat column. */
+/* keep message text inside the chat column. */
 static const char *chat_clip_msg(const char *nick, const char *rest, double w, double scale) {
     static char out[192];
     size_t len = strlen(rest);
@@ -260,10 +260,10 @@ static void draw_chat(void) {
     }
     screen_fill();
     double cx = chat_close_x();
-    /* The open chat covers the fight, so its own buttons claim the press. */
+    /* the open chat covers the fight, so its own buttons claim the press. */
     press_overlay = 1;
     button(tr_close(), cx, chat_top_y(), btn_w, btn_h);
-    /* Header: the room this chat belongs to (from the connection itself). */
+    /* header: the room this chat belongs to (from the connection itself). */
     const char *room_title = net_current_room();
     if (str_len(room_title) == 0) {
         room_title = ROOM;
@@ -331,8 +331,8 @@ static void draw_chat(void) {
     press_overlay = 0;
 }
 
-/* The chat panel has three ordinary buttons: the opener, the close control
- * and the send control. The text field keeps its own behaviour. */
+/* the chat panel has three ordinary buttons: the opener, the close control
+ * and the send control. the text field keeps its own behaviour. */
 #define CHAT_CTRL_NONE 0
 #define CHAT_CTRL_OPEN 1
 #define CHAT_CTRL_CLOSE 2
@@ -364,8 +364,8 @@ static double touch_chat(double x, double y, double action, double id) {
         return chat_open == 1 ? 1 : 0;
     }
     if (action == 1) {
-        /* Do not consume another screen's activation when this release is not
-         * over a chat control (notably the online battle's Back button). */
+        /* do not consume another screen's activation when this release is not
+         * over a chat control (notably the online battle's back button). */
         double control = chat_control_at(x, y);
         if (control == CHAT_CTRL_NONE) {
             return chat_open == 1 ? 1 : 0;
@@ -388,7 +388,7 @@ static double touch_chat(double x, double y, double action, double id) {
         return 1;
     }
     if (action != 0) {
-        /* A drag inside the chat belongs to the chat, not to the fight. */
+        /* a drag inside the chat belongs to the chat, not to the fight. */
         return chat_open == 1 ? 1 : 0;
     }
     if (chat_open == 0) {
@@ -406,7 +406,7 @@ static double touch_chat(double x, double y, double action, double id) {
     double lw = screen_w - 32;
     double iy = chat_input_y();
     double ih = 52;
-    /* The text field stays a field interaction: it opens the keyboard on the
+    /* the text field stays a field interaction: it opens the keyboard on the
      * touch itself. */
     if (hit_rect(x, y, lx, iy, lw - 122, ih) == 1) {
         if (keyboard_visible() == 0) {

@@ -1,6 +1,6 @@
-/* Device-side total playtime. The live counter is intentionally local-first:
- * every completed minute is committed to the phone before its small Firebase
- * PATCH is queued. Seconds only exist in storage and are never shown in UI. */
+/* device-side total playtime. the live counter is intentionally local-first:
+ * every completed minute is committed to the phone before its small firebase
+ * patch is queued. seconds only exist in storage and are never shown in ui. */
 static DSMutex playtime_lock = DS_MUTEX_INIT;
 static int playtime_loaded = 0;
 static long long playtime_seconds = 0;
@@ -79,7 +79,7 @@ static void playtime_patch_cloud_nick(const char *nick, long long value) {
         char url[URL], body[96];
         snprintf(url, sizeof(url), "%s/users/%s.json", base, nick);
         snprintf(body, sizeof(body), "{\"playtime\":%lld}", value);
-        /* Playtime is an independent field; do not replace a queued full
+        /* playtime is an independent field; do not replace a queued full
          * profile snapshot in the serialized progress worker. */
         http_patch_async(url, body);
     }
@@ -152,8 +152,8 @@ static void playtime_merge_cloud(const char *json) {
     if (same_account) {
         playtime_read_locked();
     } else if (cloud_nick[0]) {
-        /* Authentication fetches the new profile before publishing the new
-         * session nick. Read that account's named phone save explicitly. */
+        /* authentication fetches the new profile before publishing the new
+         * session nick. read that account's named phone save explicitly. */
         playtime_remote_file_path(path, sizeof(path), cloud_nick);
         playtime_seconds = playtime_read_path(path);
         playtime_fraction = 0;
@@ -169,8 +169,8 @@ static void playtime_merge_cloud(const char *json) {
         playtime_write_path(path, value);
     else
         playtime_write(value);
-    /* Exit flushing may preserve an incomplete local minute. Never upload
-     * that remainder: Firebase advances only when a whole minute exists. */
+    /* exit flushing may preserve an incomplete local minute. never upload
+     * that remainder: firebase advances only when a whole minute exists. */
     if (completed_minute > cloud) {
         if (cloud_nick[0]) playtime_patch_cloud_nick(cloud_nick, completed_minute);
         else playtime_patch_cloud(completed_minute);

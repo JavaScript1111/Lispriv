@@ -1,6 +1,6 @@
-/* Boss fight drawing: lasers, flying shots, abilities and the boss sprite.
- * The boss uses its idle texture normally and the punch texture while a
- * fresh shot is in the air. Each Grounds boss shows its own sprite pair. */
+/* boss fight drawing: lasers, flying shots, abilities and the boss sprite.
+ * the boss uses its idle texture normally and the punch texture while a
+ * fresh shot is in the air. each grounds boss shows its own sprite pair. */
 
 static void boss_draw_lasers(void) {
     if (finished != 0) {
@@ -12,7 +12,7 @@ static void boss_draw_lasers(void) {
         double y1 = boss_laser_y1[(int)i];
         double x2 = boss_laser_x2[(int)i];
         double y2 = boss_laser_y2[(int)i];
-        /* Wide glow under a bright core line, tinted per boss. */
+        /* wide glow under a bright core line, tinted per boss. */
         line(x1, y1, x2, y2, boss_laser_half_w * 2, (uint32_t)boss_laser_glow);
         line(x1, y1, x2, y2, 5, (uint32_t)boss_laser_core);
         i = i + 1;
@@ -79,7 +79,7 @@ static void boss_draw_body(void) {
             tex_tint(bx - half_px, by - half_px, name, sprite_a(bang), sc, (uint32_t)(int)enemy_pale_tint());
             draw_cube_sunlight(bx, by, half_px, name, sprite_a(bang), sc);
         } else {
-            /* The shared death collapse fades the fallen boss out.  The pale
+            /* the shared death collapse fades the fallen boss out.  the pale
              * overlay would hide the fade, so it is skipped while the boss
              * falls. */
             tex_alpha(bx - half_px, by - half_px, name, sprite_a(bang), sc, alpha);
@@ -91,7 +91,7 @@ static void boss_draw_body(void) {
         draw_solid_cube_sunlight(bx, by, half_px);
     }
     if (finished == 0) {
-        /* ebuC shield phase and Astra parry stance are visible during combat. */
+        /* ebuc shield phase and astra parry stance are visible during combat. */
         draw_guard(enemy->x, enemy->y, enemy->angle, (boss_shield_t > 0) * alpha, boss_scale);
         draw_purple_guard(enemy->x, enemy->y,
                           (class_is_astra(enemy_class) == 1 && egrab_parry_t > 0) * alpha, boss_scale);
@@ -102,7 +102,7 @@ static void boss_draw(void) {
     boss_draw_lasers();
     boss_draw_projectiles();
     boss_draw_body();
-    /* Ded Moroz snow bomb in flight and its boom ring. */
+    /* ded moroz snow bomb in flight and its boom ring. */
     draw_enemy_gift();
     draw_enemy_boom();
 }

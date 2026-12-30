@@ -1,4 +1,4 @@
-/* Bot Astra purple parry shield and stun counter-strike. */
+/* bot astra purple parry shield and stun counter-strike. */
 
 static double enemy_grab_active(void) {
     if (egrab_state != 0) {
@@ -198,8 +198,8 @@ static double enemy_wants_grab(void) {
     if (d > enemy_astra_range) {
         return 0;
     }
-    /* Raise Astra's shield in response to an observed attack, not merely
-     * because the player entered a radius.  A fast approach while facing the
+    /* raise astra's shield in response to an observed attack, not merely
+     * because the player entered a radius.  a fast approach while facing the
      * bot is also a fair, movement-based tell that can be anticipated. */
     if (enemy_observed_punch_threat() == 1) {
         return 1;

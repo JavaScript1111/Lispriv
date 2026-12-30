@@ -122,21 +122,18 @@ EBUC_ELF_TEX = "ebuc_elf.png";
 EBUC_ELF_PUNCH_TEX = "ebuc_elf_punch.png";
 EBUC_ELF_DESPENSER_TEX = "ebuc_elf_dispenser.png";
 
-/* Shop card render size and corner radius fraction. */
+/* shop card render size and corner radius fraction. */
 CARD_RENDER_PX = 512;
 card_render_radius_frac = 0.14;
 ORDINARY_CARD_TEX = "ordinary_card.png";
-/* One deliberate stand-in for every non-Ordinary, non-Santa class preview.
- * It is never used for fighters in combat. */
+/* one deliberate stand-in for every non-ordinary, non-santa class preview.
+ * it is never used for fighters in combat. */
 PLACEHOLDER_CARD_TEX = "placeholder_card.png";
 AZUM_CARD_TEX = "azum_card.png";
 AZUM_ZOMBIE_CARD_TEX = "zombie_azum_card.png";
 SANTA_CARD_TEX = "santa_card.png";
-EBUC_CARD_TEX = "ebuc_card.png";
 EBUC_ELF_CARD_TEX = "ebuc_elf_card.png";
-ASTRA_CARD_TEX = "astra_card.png";
 ASTRA_XASTRA_CARD_TEX = "astra_xastra_card.png";
-CODECRACKER_CARD_TEX = "codecracker_card.png";
 CODECRACKER_LOUTKA_TEX = "codecracker_loutka.png";
 CODECRACKER_LOUTKA_PUNCH_TEX = "codecracker_loutka_punch.png";
 ASTRA_TEX = "astra.png";
@@ -151,7 +148,7 @@ ASTRA_ARCTIC_BLOCK_PUNCH_TEX = "astra_arctic_block_punch.png";
 ASTRA_ARCTIC_CARD_TEX = "astra_arctic_card.png";
 astra_ability_ok = 0;
 ST_BPASS = 16;
-/* Acceleration and braking durations in seconds. */
+/* acceleration and braking durations in seconds. */
 walk_accel_time = 0.08;
 walk_stop_time = 0.08;
 ice_accel_time = 0.20;

@@ -1,26 +1,26 @@
 "use strict";
 
-/* adminResetPassword - lets the game admin reset ANOTHER player's
+/* adminresetpassword - lets the game admin reset another player's
  * account password from inside the game (chat command:
  *   passwd <nick> <new password>
  * ).
  *
- * A game client can never do this by itself: Firebase Auth changes a
- * password only with that account's own ID token. This callable Cloud
- * Function is the server side - it verifies the caller's ID token,
+ * a game client can never do this by itself: firebase auth changes a
+ * password only with that account's own id token. this callable cloud
+ * function is the server side - it verifies the caller's id token,
  * checks the caller is one of the admin accounts, and only then uses
- * the Admin SDK to set the password.
+ * the admin sdk to set the password.
  *
- * The password stored in Firebase Auth is "<player password>" +
- * CB4_PASS_SUFFIX (the same secret tail the game client appends, see
- * src/engine/network/write_secret.inc). The suffix lives ONLY in the
+ * the password stored in firebase auth is "<player password>" +
+ * cb4_pass_suffix (the same secret tail the game client appends, see
+ * src/engine/network/write_secret.inc). the suffix lives only in the
  * function secret, never in this file:
- *   firebase functions:secrets:set CB4_PASS_SUFFIX
+ *   firebase functions:secrets:set cb4_pass_suffix
  * (print the current value with: python3 tools/rotate_db_secret.py --show)
  *
- * Deploy:
+ * deploy:
  *   cd functions && npm install
- *   firebase deploy --only functions:adminResetPassword
+ *   firebase deploy --only functions:adminresetpassword
  */
 
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
@@ -67,7 +67,7 @@ exports.adminResetPassword = onCall(
 
     const email = nick.toLowerCase() + EMAIL_DOMAIN;
     if (ADMIN_EMAILS.includes(email)) {
-      /* Admin accounts are protected, same as the in-game ban rule. */
+      /* admin accounts are protected, same as the in-game ban rule. */
       throw bad("permission-denied", "protected account");
     }
 
@@ -84,7 +84,7 @@ exports.adminResetPassword = onCall(
     await admin.auth().updateUser(user.uid, {
       password: password + passSuffix.value(),
     });
-    /* Kick the player's old sessions: the old password stops working
+    /* kick the player's old sessions: the old password stops working
      * everywhere, not just on paper. */
     await admin.auth().revokeRefreshTokens(user.uid);
 

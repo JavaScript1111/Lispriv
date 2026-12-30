@@ -11,7 +11,7 @@ static void net_fail_sleep(int fails) {
     sleep_ms(ms + (int)(now_ms() % 250));
 }
 
-/* Sleep up to total_ms in short slices, waking immediately on urgent combat updates. */
+/* sleep up to total_ms in short slices, waking immediately on urgent combat updates. */
 static void wait_write_tick(unsigned gen, int total_ms) {
     long long deadline = now_ms() + total_ms;
     while (total_ms > 0) {
@@ -84,7 +84,7 @@ static void *thread_main(void *arg) {
             }
             slot = claim_slot(gen);
             if (slot == -2) {
-                /* Keep retrying so a clean disconnect or reclaimed stale lease
+                /* keep retrying so a clean disconnect or reclaimed stale lease
                  * can admit the waiting player. */
                 status(NET_FULL);
                 sleep_ms(250);
@@ -115,8 +115,8 @@ static void *thread_main(void *arg) {
             mine = slot;
             LOG("slot %d claimed", slot);
         }
-        /* Urgent combat events may wake the writer, but cannot turn it into
-         * an unbounded stream of PUTs. Keep the newest state coalesced. */
+        /* urgent combat events may wake the writer, but cannot turn it into
+         * an unbounded stream of puts. keep the newest state coalesced. */
         if (pc.have_last) {
             long long wait = 20 - (now_ms() - pc.last_put);
             if (wait > 0) sleep_ms((int)wait);
@@ -197,7 +197,7 @@ static void *reader_thread(void *arg) {
                 fails++;
             net_fail_sleep(fails);
         }
-        /* Run at most one non-combat poll per cycle so state reads never stall. */
+        /* run at most one non-combat poll per cycle so state reads never stall. */
         if (!aux_did && start >= next_event) {
             int er = pull_event(event_resp, sizeof(event_resp), event_etag, sizeof(event_etag));
             aux_did = 1;
@@ -243,7 +243,7 @@ static void make_uid(void) {
 void net_connect(const char *url, const char *room) {
     size_t n;
     unsigned gen;
-    /* A device-only identity must never acquire a multiplayer slot, even if
+    /* a device-only identity must never acquire a multiplayer slot, even if
      * a caller bypasses the login screen's local-account restriction. */
     if (net_local_profile_active() == 1)
         return;
@@ -317,7 +317,7 @@ void net_connect(const char *url, const char *room) {
     net.sthread = ds_thread_start(stream_thread, (void *)(uintptr_t)gen);
 }
 
-/* Maintain SSE stream on players.json with isolated per-thread parser state. */
+/* maintain sse stream on players.json with isolated per-thread parser state. */
 static void *stream_thread(void *arg) {
     unsigned gen = (unsigned)(uintptr_t)arg;
     char url[URL];

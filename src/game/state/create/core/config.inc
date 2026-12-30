@@ -14,10 +14,10 @@ ST_ROOMS = 15;
 ST_WHEEL = 17;
 ST_BOSS_LEVELS = 18;
 ST_BOSS = 19;
-/* MSAA is the default graphics mode; the single Settings button cycles modes. */
+/* msaa is the default graphics mode; the single settings button cycles modes. */
 graphics_mode = 1;
 game_state = 0;
-/* English is the fresh-install language; Settings cycles to Russian. */
+/* english is the fresh-install language; settings cycles to russian. */
 language = 0;
 t_dir = 0;
 t_target = 0;
@@ -39,13 +39,13 @@ btn_radius = 20;
 back_y = 24;
 title_gap = 12;
 lobby_rows = 5;
-/* Back, Solo, Online, Top, theme, and Grounds. */
+/* back, solo, online, top, theme, and grounds. */
 modes_rows = 6;
 screen_margin = 40;
 class_action_gap = 40;
 class_count = 8;
 class_gap = 14;
-/* Shop card layout dimensions. */
+/* shop card layout dimensions. */
 class_card_h = 316;
 class_card_min_w = 135;
 class_card_max_w = 234;
@@ -79,10 +79,9 @@ achievement_mask = 0;
 ACH_FIRST_WIN = 2;
 ACH_ALL_CHARACTERS = 8;
 ACH_LEGENDS = 16;
-/* Keep the saved achievement bit; it now means a flawless full-HP win. */
+/* keep the saved achievement bit; it now means a flawless full-hp win. */
 ACH_LAST_HP = 32;
 ACH_EAX229 = 64;
-ACH_BUK_GIFT = 128;
 ACH_TRUE_PUPPET = 256;
 ACH_LEGENDS_NEED = 7;
 azum_revive_count = 0;
@@ -102,8 +101,6 @@ candy_win = 3;
 cup_lose = 1;
 candy_enabled = 1;
 promo_2027_cups = 27;
-promo_reward_cups = 50;
-promo_reward_candies = 20;
 money_scale = 0.5;
 money_gap = 24;
 money_line_h = 16;
@@ -125,14 +122,13 @@ foes_seen_t = 0;
 foes_seen_min = 1.0;
 foes_gone_t = 0;
 foes_dead_min = 0.5;
-foes_gone_min = 3.0;
 net_st_playing = 3;
 CLASS_ORDINARY = 0;
 CLASS_AZUM = 1;
 CLASS_SANTA = 2;
 CLASS_EBUC = 3;
 CLASS_ASTRA = 4;
-/* ID 5 remains the legacy Astra variant; never reuse it. */
+/* id 5 remains the legacy astra variant; never reuse it. */
 CLASS_CODECRACKER = 6;
 CLASS_IZUM = 7;
 CLASS_RUBY = 8;
@@ -155,13 +151,13 @@ azum_buff_active = 0;
 flash_sale_active = 0;
 revive_prot = 0;
 azum_cost = 85;
-/* Izum always costs 999 cups; the shop masks that number as ???. */
+/* izum always costs 999 cups; the shop masks that number as ???. */
 izum_cost = 999;
-/* Borrowed first-pad actions use the normal three-second super cadence.
- * Izum's Random/Reroll action itself has the requested five-second cooldown. */
+/* borrowed first-pad actions use the normal three-second super cadence.
+ * izum's random/reroll action itself has the requested five-second cooldown. */
 izum_ability_cd_time = 3.0;
 izum_reroll_cd_time = 2.5;
-/* Keep every lobby track 35% below the player-selected music level. */
+/* keep every lobby track 35% below the player-selected music level. */
 lobby_music_gain = 0.65;
 santa_candy_cost = 125;
 ebuc_cost = 155;
@@ -177,10 +173,8 @@ SKIN_ZOMBIE = 1;
 SKIN_ASTRA_ARCTIC = 2;
 SKIN_GARLAND = 2;
 SKIN_MEME = 3;
-/* Loutka is the CodeCracker appearance rewarded by opravdová marioneta. */
+/* loutka is the codecracker appearance rewarded by opravdová marioneta. */
 SKIN_PUPPET = 1;
-/* Azum has Normal, Zombie and the private Meme skin; Astra has an Arctic skin. */
-SKIN_COUNT = 4;
 codecracker_skin = 0;
 void_skin_owned = 0; void_skin_selected = 0;
 ordinary_gold_skin = 0;
@@ -261,7 +255,7 @@ punch_reach = 82;
 punch_width = 82;
 punch_forward_offset = 19;
 punch_damage = 1.5; /* three 0.5-damage snowballs */
-/* Every press is the same immediate punch: fixed lunge/knockback distances,
+/* every press is the same immediate punch: fixed lunge/knockback distances,
  * both distributed over eased animation frames instead of teleporting. */
 punch_lunge_distance = 20.0;
 punch_knockback_distance = 18;
@@ -276,11 +270,11 @@ online_ready = 0;
 max_players = 4;
 pi = 3.1415926535;
 azum_second_life_damage_reduction = 0.10;
-/* A complete HP bar cannot disappear to one oversized ability. This cap is
+/* a complete hp bar cannot disappear to one oversized ability. this cap is
  * applied after shields, blocks and class-specific mitigation on both sides. */
 max_hit_damage = 5.0;
 azum_speed_bonus = 0.03;
-/* Combat ability damage and healing parameters. */
+/* combat ability damage and healing parameters. */
 azum_attack_heal = 0.20;
 ordinary_damage_bonus = 0.12;
 ordinary_speed_bonus = 0.06;
@@ -297,8 +291,6 @@ enemy_cooldown_min = 0.42;
 enemy_cooldown_max = 0.62;
 enemy_base_hp = 20;
 enemy_first_delay = 0.45;
-enemy_dodge_time = 0.25;
-enemy_dodge_cooldown = 1.35;
 enemy_think_min = 0.05;
 enemy_think_max = 0.14;
 enemy_lead = 0.14;
@@ -316,7 +308,7 @@ enemy_human_miss = 0.05;
 enemy_human_react_min = 0.08;
 enemy_human_react_max = 0.18;
 enemy_human_speed_var = 0.12;
-/* Keep CLASS_ORDINARY at 65% in Solo (special classes sum to 35%). */
+/* keep class_ordinary at 65% in solo (special classes sum to 35%). */
 enemy_class_azum_chance = 8;
 enemy_class_ebuc_chance = 4;
 enemy_class_santa_chance = 8;
@@ -345,7 +337,7 @@ santa_stun_scale = 0.92;
 santa_super_damage = 4.0;
 super_freeze = 3.0;
 super_freeze_slow = 0.12;
-/* Santa's snowflake is a movement-only chill: 35% slower, not a hard freeze. */
+/* santa's snowflake is a movement-only chill: 35% slower, not a hard freeze. */
 santa_snow_slow = 0.65;
 super_cd_time = 3.0;
 super_speed = 420;
@@ -389,20 +381,20 @@ station_beam_core_rgb = 0x00C8FAD6;
 ebuc_station_cd = 6;
 turret_counter_damage = 1.0;
 azum_dash_cd = 7.5;
-/* Keep a readable anticipation frame without making Dash feel unresponsive. */
+/* keep a readable anticipation frame without making dash feel unresponsive. */
 azum_dash_delay = 0.04;
 azum_dash_time = 0.55;
 azum_dash_speed = 1050;
 azum_dash_damage = 3.0;
 azum_dash_stun = 0.32;
-/* Universal quick dash replaces the former held block pad: a noticeably
+/* universal quick dash replaces the former held block pad: a noticeably
  * larger burst push, then a one-and-a-half-second run boost. */
 quick_dash_cd_time = 3.5;
 quick_dash_time = 0.16;
 quick_dash_speed = 870;
 quick_dash_boost_time = 1.5;
 quick_dash_speed_mult = 1.35;
-/* Azum's reduced 10 HP pool applies to both lives to balance Second Life and teleport. */
+/* azum's reduced 10 hp pool applies to both lives to balance second life and teleport. */
 azum_hp = 10.0; astra_hp = 20;
 codecracker_hp = 16;
 codecracker_speed_mult = 3.5;
@@ -425,16 +417,6 @@ codecracker_ok = 0;
 astra_grab_reach = 86;
 astra_grab_width = 86;
 astra_grab_forward_offset = 19;
-astra_catch_time = 0.2;
-astra_hit_interval = 0.2;
-astra_hit_count = 1;
-astra_hit_show = 0.2;
-astra_hit_fraction = 0.12;
-astra_final_delay = 0.85;
-astra_final_fraction = 0.09;
-astra_throw_dist = 150;
-astra_throw_time = 0.3;
-astra_throw_stun = 0.4;
 astra_grab_cd = 6;
 astra_grab_miss_cd = 4;
 astra_level_cd_bonus = 2;
@@ -526,7 +508,7 @@ login_pass = "";
 login_pin2 = "";
 LOBBY_MUSIC = "calm.wav";
 LOBBY_MUSIC_WINTER = "lobby_winter.wav";
-/* Quiet ambient beds under the two menu themes (own level, own fade). */
+/* quiet ambient beds under the two menu themes (own level, own fade). */
 AMBIENT_ORDINARY = "ambient_lobby.wav";
 AMBIENT_WINTER = "ambient_winter.wav";
 ambient_volume_pct = 55;
@@ -541,9 +523,8 @@ ui_button_phase = 0;
 ui_button_t = 0;
 ui_button_in_time = 0.34;
 ui_button_out_time = 0.28;
-ui_button_stagger = 0.12;
 
-/* NPC cube in the lobby (debug placeholder) */
+/* npc cube in the lobby (debug placeholder) */
 CUBE_NPC_TEX = "npc_cube.png";
 HELPY_NPC_TEX = "npc_helpy.png";
 cube_npc_tex_ok = 0;
@@ -551,7 +532,7 @@ helpy_npc_tex_ok = 0;
 cube_npc_speaker = 0;
 cube_npc_bob_t = 0;
 
-/* NPC dialogue system (typewriter-style speech bubble) */
+/* npc dialogue system (typewriter-style speech bubble) */
 cube_npc_dialogue_active = 0;
 cube_npc_dialogue_line = 0;
 cube_npc_dialogue_chars = 0;

@@ -1,8 +1,3 @@
-static const char *tr_super(void);
-static const char *tr_super_codecracker(void);
-static const char *tr_super_ebuc(void);
-static const char *tr_super_azum(void);
-static const char *tr_super_astra(void);
 static const char *tr_class_selected(void);
 static const char *tr_class_pick(void);
 static const char *tr_levels(void);
@@ -25,9 +20,7 @@ static const char *tr_skin_zombie(void);
 static const char *tr_skin_astra(void);
 static const char *tr_skin_astra_hint(void);
 static const char *tr_skin_elf(void);
-static const char *tr_skin_elf_hint(void);
 static const char *tr_skin_legends_hint(void);
-static const char *tr_skins_need_legends(void);
 static const char *tr_cups_reward(double amount);
 static const char *tr_cups_cheated(void);
 static const char *tr_cups_admin(void);

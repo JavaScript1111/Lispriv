@@ -2,7 +2,7 @@
 #define ADMIN_CMD_EVENT_W 68
 #define ADMIN_CMD_EVENT_H 56
 
-/* Event 5 (Columns) was removed. Keep the public ids of later events stable
+/* event 5 (columns) was removed. keep the public ids of later events stable
  * while omitting 5 from the launcher entirely. */
 static const int admin_cmd_event_ids[ADMIN_CMD_EVENT_COUNT] = {0, 1, 2, 3, 4, 6, 7};
 
@@ -102,7 +102,7 @@ static double admin_cmd_event_at(int slot) {
     return admin_cmd_event_ids[slot];
 }
 
-/* One horizontal, clipped event strip. Drag or use the mouse wheel to reach
+/* one horizontal, clipped event strip. drag or use the mouse wheel to reach
  * the final event when the row is wider than the panel. */
 static void admin_cmd_event_rect(int slot, double *x, double *y) {
     admin_cmd_scroll_clamp();
@@ -135,7 +135,7 @@ static void admin_cmd_send(void) {
         return;
     }
     if (idx == 0) {
-        /* Number zero is the single, obvious control for stopping any event. */
+        /* number zero is the single, obvious control for stopping any event. */
         admin_cmd_turn_off_all();
         return;
     }
@@ -273,7 +273,7 @@ static void admin_cmd_tick(void) {
 
 static void admin_cmd_black_btn(const char *label, double x, double y, double w, double h, double selected,
                                 double scale) {
-    /* Match the warning dialogue exactly: white is a rim/text colour only. */
+    /* match the warning dialogue exactly: white is a rim/text colour only. */
     roundrect(x, y, w, h, 9, selected == 1 ? admin_on() : admin_off());
     roundrect_outline(x, y, w, h, 9, 2, admin_frame());
     text_in_box(label, x, y, w, h, admin_ink(), scale);
@@ -316,7 +316,7 @@ static void admin_cmd_draw(void) {
 
     selected = admin_cmd_event_number();
     admin_cmd_scroll_clamp();
-    /* Leave a small antialiasing margin so the round top and outline are never
+    /* leave a small antialiasing margin so the round top and outline are never
      * shaved off by the horizontal viewport. */
     ds_gfx_scissor(x - 3, admin_cmd_number_y() - 3, w + 6, ADMIN_CMD_EVENT_H + 6);
     for (int i = 0; i < ADMIN_CMD_EVENT_COUNT; i++) {

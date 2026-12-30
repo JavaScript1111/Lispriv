@@ -1,4 +1,4 @@
-/* Per-class level state accessors and CodeCracker level persistence. */
+/* per-class level state accessors and codecracker level persistence. */
 
 double net_load_astra(void) {
     double v;
@@ -85,7 +85,7 @@ void net_save_astra(double owned, double level, double levels_unlocked) {
                    (int)net_load_izum_levels_unlocked(), (int)net_load_izum());
 }
 
-/* CodeCracker ownership and level accessors. */
+/* codecracker ownership and level accessors. */
 
 double net_load_codecracker(void) {
     double v;
@@ -114,7 +114,7 @@ double net_load_codecracker_levels_unlocked(void) {
     return v;
 }
 
-/* Save CodeCracker ownership and level state without rolling back unlocked tiers. */
+/* save codecracker ownership and level state without rolling back unlocked tiers. */
 void net_save_codecracker(double owned, double level, double levels_unlocked) {
     int own = owned ? 1 : 0, lv = (int)level, lu = (int)levels_unlocked;
     int c, cd, k, a, sn, eu, plv, plu, ol, ou, al, au, sl, su, el, eul, bp, sk, at, atl, atu, ws, ww;
@@ -175,7 +175,7 @@ void net_save_codecracker(double owned, double level, double levels_unlocked) {
                    (int)net_load_izum_levels_unlocked(), (int)net_load_izum());
 }
 
-/* Merge local CodeCracker ownership and unlocked levels under pg lock. */
+/* merge local codecracker ownership and unlocked levels under pg lock. */
 int codecracker_merge_local(int local_owned, int local_level, int local_unlocked) {
     int changed = 0;
     if (local_owned == 1 && pg.codecracker == 0) {
@@ -193,7 +193,7 @@ int codecracker_merge_local(int local_owned, int local_level, int local_unlocked
     return changed;
 }
 
-/* Izum mirrors the durable ownership semantics of the other shop classes. */
+/* izum mirrors the durable ownership semantics of the other shop classes. */
 double net_load_izum(void) {
     double v;
     progress_read();

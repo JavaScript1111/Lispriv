@@ -31,7 +31,7 @@ def shift_pixels(old_path, new_path, out_dir, count=8):
     old_pixels = old_img.load()
     new_pixels = new_img.load()
 
-    # Find changed pixels in old and new
+    # find changed pixels in old and new
     old_changed = {}
     new_changed = {}
     for y in range(h):
@@ -47,7 +47,7 @@ def shift_pixels(old_path, new_path, out_dir, count=8):
         print("No differences.")
         return
 
-    # Build nearest-neighbor mapping from old changed pixels to new changed pixels
+    # build nearest-neighbor mapping from old changed pixels to new changed pixels
     old_pts = list(old_changed.keys())
     new_pts = list(new_changed.keys())
 
@@ -67,34 +67,34 @@ def shift_pixels(old_path, new_path, out_dir, count=8):
         frame = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         frame_pixels = frame.load()
 
-        # Place unchanged pixels from old image
+        # place unchanged pixels from old image
         for y in range(h):
             for x in range(w):
                 if (x, y) not in old_changed:
                     frame_pixels[x, y] = old_pixels[x, y]
 
-        # Shift changed pixels smoothly from old to new position
+        # shift changed pixels smoothly from old to new position
         for (ox, oy) in old_changed:
             (nx, ny) = mapping[(ox, oy)]
-            # Linear interpolation of position
+            # linear interpolation of position
             ix = int(round(ox + (nx - ox) * t))
             iy = int(round(oy + (ny - oy) * t))
-            # Interpolate color too for smoother visual
+            # interpolate color too for smoother visual
             old_c = old_changed[(ox, oy)]
             new_c = new_changed[mapping[(ox, oy)]]
             col = tuple(int(old_c[i] + (new_c[i] - old_c[i]) * t) for i in range(4))
-            # Only write inside bounds
+            # only write inside bounds
             if 0 <= ix < w and 0 <= iy < h:
                 frame_pixels[ix, iy] = col
 
-        # Fill remaining unchanged pixels from old (to preserve background context)
+        # fill remaining unchanged pixels from old (to preserve background context)
         for y in range(h):
             for x in range(w):
                 if (x, y) not in old_changed:
-                    # Only overwrite if the pixel hasn't been filled by a shifted pixel
+                    # only overwrite if the pixel hasn't been filled by a shifted pixel
                     # (since shifted pixels may overlap; overlap is fine for smooth effect)
                     pass
-            # Actually keep unchanged pixels as set initially
+            # actually keep unchanged pixels as set initially
         out_path = os.path.join(out_dir, f"frame_{step:02d}.png")
         frame.save(out_path)
         print(f"Wrote {out_path}")

@@ -1,9 +1,9 @@
 #ifndef CB_BACKSPACE_REPEAT_H
 #define CB_BACKSPACE_REPEAT_H
 
-/* Pure C99 held-Backspace timer. The platform supplies a monotonic millisecond
- * clock and a callback that deletes exactly one UTF-8 codepoint. No threads,
- * sleeps or OS autorepeat are used here: call _tick once per game loop. */
+/* pure c99 held-backspace timer. the platform supplies a monotonic millisecond
+ * clock and a callback that deletes exactly one utf-8 codepoint. no threads,
+ * sleeps or os autorepeat are used here: call _tick once per game loop. */
 
 #include <stdint.h>
 
@@ -13,7 +13,7 @@
 typedef void (*BackspaceEraseFn)(void *userdata);
 
 typedef struct {
-    int held;                 /* 1 between ACTION_DOWN and ACTION_UP/CANCEL */
+    int held;                 /* 1 between action_down and action_up/cancel */
     uint64_t next_ms;         /* monotonic deadline of the next deletion */
 } BackspaceRepeat;
 
@@ -22,8 +22,8 @@ static void backspace_repeat_init(BackspaceRepeat *r) {
     r->next_ms = 0;
 }
 
-/* ACTION_DOWN: delete one symbol immediately and arm the 500 ms delay.
- * Repeated DOWN events from the OS while already held are ignored. */
+/* action_down: delete one symbol immediately and arm the 500 ms delay.
+ * repeated down events from the os while already held are ignored. */
 static void backspace_repeat_down(BackspaceRepeat *r, uint64_t now_ms,
                                   BackspaceEraseFn erase, void *userdata) {
     if (r->held) {
@@ -36,14 +36,14 @@ static void backspace_repeat_down(BackspaceRepeat *r, uint64_t now_ms,
     }
 }
 
-/* ACTION_UP / CANCEL: stop instantly; a later tick must not delete anything. */
+/* action_up / cancel: stop instantly; a later tick must not delete anything. */
 static void backspace_repeat_up(BackspaceRepeat *r) {
     r->held = 0;
     r->next_ms = 0;
 }
 
-/* Call every frame. After the first 500 ms, delete at most one symbol per
- * tick and keep a 50 ms cadence. If the loop stalled, do not burst-delete all
+/* call every frame. after the first 500 ms, delete at most one symbol per
+ * tick and keep a 50 ms cadence. if the loop stalled, do not burst-delete all
  * missed intervals; restart the cadence from the current time. */
 static void backspace_repeat_tick(BackspaceRepeat *r, uint64_t now_ms,
                                   BackspaceEraseFn erase, void *userdata) {

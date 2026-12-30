@@ -26,7 +26,7 @@ def main() -> int:
     if SANCH in raw:
         return fail("Sanch must not occur in Firebase admin rules")
 
-    # Global flags remain public to read, but only the owner can change them.
+    # global flags remain public to read, but only the owner can change them.
     for node in ("AzumBuff", "FlashSale", "Christmas"):
         value = rules.get(node, {})
         if value.get(".read") is not True or OWNER not in value.get(".write", ""):
@@ -132,8 +132,8 @@ def main() -> int:
         if key not in slots:
             return fail(f"slot rule is missing Christmas field: {key}")
 
-    # The fake RTDB intentionally mirrors the authorization shape, so a direct
-    # request cannot regain powers that the game UI no longer exposes.
+    # the fake rtdb intentionally mirrors the authorization shape, so a direct
+    # request cannot regain powers that the game ui no longer exposes.
     fake = fake_firebase
     player = "Player2"
     existing = fake.DB["users"].get(player)

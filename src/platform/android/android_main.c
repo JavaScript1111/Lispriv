@@ -1,4 +1,4 @@
-/* Main loop of the Android app. */
+/* main loop of the android app. */
 #ifndef _POSIX_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
 #endif
@@ -48,9 +48,9 @@ static void fs_env_release(void) {
     fs_attached_now = 0;
 }
 
-/* Keep the Java loader above the native surface until a complete game/error
- * frame has actually been accepted for presentation. The Java method performs
- * the fade on the UI thread. */
+/* keep the java loader above the native surface until a complete game/error
+ * frame has actually been accepted for presentation. the java method performs
+ * the fade on the ui thread. */
 static int startup_loading_hidden;
 static void hide_startup_loading(void) {
     JNIEnv *env;
@@ -115,7 +115,7 @@ int net_fs_take_fd(int *kind) {
     return fd;
 }
 
-/* Called from the Java side once the document picker returns a descriptor. */
+/* called from the java side once the document picker returns a descriptor. */
 JNIEXPORT void JNICALL Java_com_cb4_GameActivity_nativePickedFd(JNIEnv *env, jobject thiz, jint fd) {
     (void)env;
     (void)thiz;
@@ -181,8 +181,8 @@ int net_fs_pick_export(const char *suggested) {
     return fs_call_void("saveModZip", "(Ljava/lang/String;)V", suggested ? suggested : "mod.zip");
 }
 
-/* Android in-game recorder bridge. Java reports recorder lifecycle changes
- * through nativeRecordingState, while the game owns the visible countdown. */
+/* android in-game recorder bridge. java reports recorder lifecycle changes
+ * through nativerecordingstate, while the game owns the visible countdown. */
 static volatile int screen_record_state;
 
 JNIEXPORT void JNICALL Java_com_cb4_GameActivity_nativeRecordingState(JNIEnv *env, jobject thiz, jint state) {
@@ -246,9 +246,9 @@ void ds_recording_stop(void) {
 
 int ds_recording_state(void) { return screen_record_state; }
 
-/* Send a compact visual snapshot to the secure player-control layer. The
- * app-owned PixelCopy source is the clean game window underneath; this
- * separate FLAG_SECURE layer remains visible and fully non-intercepting. */
+/* send a compact visual snapshot to the secure player-control layer. the
+ * app-owned pixelcopy source is the clean game window underneath; this
+ * separate flag_secure layer remains visible and fully non-intercepting. */
 void ds_recording_controls(const float *values, int count, const char *labels) {
     JNIEnv *env = fs_java_env();
     jobject self;
@@ -302,7 +302,7 @@ static uint64_t monotonic_ns(void) {
     return (uint64_t)now.tv_sec * 1000000000ull + (uint64_t)now.tv_nsec;
 }
 
-/* Real frame length: dt is clamped to 0.1 s and is no good for the FPS counter. */
+/* real frame length: dt is clamped to 0.1 s and is no good for the fps counter. */
 double ds_frame_seconds(void) { return frame_seconds; }
 
 static int phys_w = 0, phys_h = 0;
@@ -345,7 +345,7 @@ static void protected_game_bye(void *userdata) {
     (void)userdata;
     game_bye();
 }
-/* Invoke game shutdown hook on activity stop. */
+/* invoke game shutdown hook on activity stop. */
 static void say_goodbye(void) {
     if (!game_active) {
         return;
@@ -473,7 +473,7 @@ static void start_window(struct android_app *app) {
 
     prev_frame_ns = 0;
     prev_loop_ns = 0;
-        /* The frame before minimising says nothing about the new window. */
+        /* the frame before minimising says nothing about the new window. */
     frame_seconds = 0.0;
     if (game_active) {
 
@@ -536,7 +536,7 @@ static void handle_cmd(struct android_app *app, int32_t command) {
         ds_sound_resume();
         break;
     case APP_CMD_LOST_FOCUS:
-        /* Android can drop the release when an interruption takes focus. */
+        /* android can drop the release when an interruption takes focus. */
         if (game_active) {
             TouchCall cancel = {0, 0, 3, -1};
             if (!ds_call_protected(protected_game_touch, &cancel, "touch")) mark_game_failed("touch");
@@ -609,8 +609,8 @@ static int32_t handle_input(struct android_app *app, AInputEvent *event) {
             keyboard_hide();
             return 1;
         }
-        /* Backspace UP must stop the native repeat even if the IME already
-         * hid itself; DOWN starts one immediate delete plus the 500 ms timer. */
+        /* backspace up must stop the native repeat even if the ime already
+         * hid itself; down starts one immediate delete plus the 500 ms timer. */
         if ((key == AKEYCODE_DEL || key == AKEYCODE_FORWARD_DEL) && action == AKEY_EVENT_ACTION_UP) {
             keyboard_handle_key(key, action, meta);
             return 1;
@@ -704,7 +704,7 @@ void android_main(struct android_app *app) {
             continue;
         restart_game_if_due();
         uint64_t frame_start = monotonic_ns();
-        /* Reclaim per-frame pooled strings before running game hooks. */
+        /* reclaim per-frame pooled strings before running game hooks. */
         ds_string_pool_tick();
 
         if (prev_loop_ns && frame_start >= prev_loop_ns) {

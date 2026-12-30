@@ -1,8 +1,8 @@
-/* Per-class ownership, level progress, flash sale pricing, and shop scrolling. */
+/* per-class ownership, level progress, flash sale pricing, and shop scrolling. */
 static double class_level_of(double cls) { return arr_get(class_level_tbl, cls); }
 
-/* Rank is cosmetic progression, separate from the combat-affecting level.
- * A completed battle grants 2 hidden XP; 6 XP (three battles) grants a Rank. */
+/* rank is cosmetic progression, separate from the combat-affecting level.
+ * a completed battle grants 2 hidden xp; 6 xp (three battles) grants a rank. */
 static double class_rank_of(double cls) {
     return clamp(floor(net_load_class_rank_xp(cls) / 6), 0, 100);
 }
@@ -57,7 +57,7 @@ static void set_class_progress(double cls, double lv, double un) {
     arr_set(class_unlocked_tbl, cls, un);
 }
 
-/* Apply 10% shop discount while live Firebase FlashSale flag is active. */
+/* apply 10% shop discount while live firebase flashsale flag is active. */
 #define FLASH_SALE_FRACTION 0.10
 
 static void update_flash_sale(void) {
@@ -97,7 +97,7 @@ static double class_base_cost_of(double cls) {
     return 0;
 }
 
-/* Izum's marquee number changes with every wall-clock second while retaining
+/* izum's marquee number changes with every wall-clock second while retaining
  * a fixed, honest transaction price.  73 is coprime to 900, so consecutive
  * seconds never repeat the same three-digit display. */
 static double izum_display_cost(void) {
@@ -181,8 +181,8 @@ static const char *class_pick_label(double cls) {
         return tr_class_selected();
     }
     if (class_owned_of(cls) == 0) {
-        /* Izum's actual, fixed 999-cup cost is deliberately not exposed by
-         * the card.  The numeric marquee remains available for internal UI
+        /* izum's actual, fixed 999-cup cost is deliberately not exposed by
+         * the card.  the numeric marquee remains available for internal ui
          * timing, while players see the requested mystery price. */
         if (cls == CLASS_IZUM) {
             return ds_concat("??? ", class_currency_of(cls));
@@ -203,7 +203,7 @@ static double meme_skin_user(void) {
     return meme_skin_nick(net_login_nick());
 }
 
-/* Canonical class/skin matrix.  Numeric skin IDs are intentionally reused, so
+/* canonical class/skin matrix.  numeric skin ids are intentionally reused, so
  * no caller may validate or interpret a skin without its class. */
 static double skin_valid_for_class(double cls, double skin) {
     if (skin == SKIN_NORMAL) return class_id_valid(cls);
@@ -216,7 +216,7 @@ static double skin_valid_for_class(double cls, double skin) {
     return 0;
 }
 
-/* The personal joke skin is listed only for its two permitted accounts. */
+/* the personal joke skin is listed only for its two permitted accounts. */
 static double skin_count_for(double cls) {
     if (class_has_skins(cls) != 1) return 0;
     if (cls == CLASS_AZUM) return meme_skin_user() == 1 ? 3 : 2;
@@ -224,8 +224,8 @@ static double skin_count_for(double cls) {
     return 2;
 }
 
-/* Skin cards are dense UI indexes; preserve stable network IDs such as
- * Azum's Meme skin (3) while omitting the removed Arctic Azum slot (2). */
+/* skin cards are dense ui indexes; preserve stable network ids such as
+ * azum's meme skin (3) while omitting the removed arctic azum slot (2). */
 static double skin_at_index(double cls, double index) {
     if (cls == CLASS_AZUM && index == 2 && meme_skin_user() == 1) {
         return SKIN_MEME;
@@ -233,8 +233,8 @@ static double skin_at_index(double cls, double index) {
     return index;
 }
 
-/* Treat a skin as metadata for a (class, skin) pair, never as a globally
- * unique skin ID.  Several classes intentionally reuse numeric IDs. */
+/* treat a skin as metadata for a (class, skin) pair, never as a globally
+ * unique skin id.  several classes intentionally reuse numeric ids. */
 static double skin_listed_for(double cls, double skin) {
     double index = 0;
     double count = skin_count_for(cls);
@@ -332,7 +332,7 @@ static const char *skin_name_for(double cls, double skin) {
     if (cls == CLASS_EBUC && skin == SKIN_SPECIAL) return tr_skin_elf();
     if (cls == CLASS_ASTRA && skin == SKIN_SPECIAL) return tr_skin_astra();
     if (cls == CLASS_ASTRA && skin == SKIN_ASTRA_ARCTIC) {
-        /* The class card already says Astra, so the skin label stays one word. */
+        /* the class card already says astra, so the skin label stays one word. */
         return language == 1 ? "Арктическая" : "Arctic";
     }
     if (cls == CLASS_CODECRACKER && skin == SKIN_PUPPET) return "Puppet";
@@ -413,7 +413,7 @@ static void pick_skin(double index) {
 static double class_visible(double cls) {
     if (cls == CLASS_RUBY) return ruby_allowed();
     if (cls != CLASS_SANTA) return 1;
-    /* Keep previously owned Santa playable; new availability follows Christmas. */
+    /* keep previously owned santa playable; new availability follows christmas. */
     return class_owned_of(CLASS_SANTA) == 1 || bpass_allowed() == 1 ? 1 : 0;
 }
 
@@ -452,14 +452,14 @@ static double classes_visible_count(void) {
 
 static double classes_page_size(void) {
     double available = screen_w - 2 * screen_margin;
-    /* Keep at least one card beyond the viewport whenever the list has more
+    /* keep at least one card beyond the viewport whenever the list has more
      * than one item: class browsing is always a horizontal scroll strip. */
     double visible = classes_visible_count();
     double max_page = visible > 1 ? visible - 1 : 1;
     return clamp(floor((available + class_gap) / (class_card_min_w + class_gap)), 1, max_page);
 }
 
-/* Horizontal shop strip width and scroll limits. */
+/* horizontal shop strip width and scroll limits. */
 static double classes_viewport_w(void) { return screen_w - 2 * screen_margin; }
 
 static double classes_strip_w(void) {
@@ -542,7 +542,7 @@ static double buy_level(double cls, double n) {
     if (cups != cups || cups < 0) {
         cups = 0;
     }
-        /* Admin cups are never taken: the level opens for free. */
+        /* admin cups are never taken: the level opens for free. */
     double free_buy = admin_playing() == 1;
     if (free_buy == 0 && balance_can_pay(cups, cost) == 0) {
         level_msg_kind = 0;
@@ -634,7 +634,7 @@ static void pick_class(double cls) {
         candies = candies - cost;
         if (candies < 0) candies = 0;
     } else if (admin_playing() == 1) {
-                /* Admin cups are never taken: the class is free. */
+                /* admin cups are never taken: the class is free. */
     } else {
         if (balance_can_pay(cups, cost) == 0) {
             class_msg_t = msg_time;

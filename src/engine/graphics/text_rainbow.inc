@@ -1,4 +1,4 @@
-/* Queue rainbow and subtle shimmer text draw commands. */
+/* queue rainbow and subtle shimmer text draw commands. */
 
 void text_rainbow(const char *s, float x, float y, float sc, float hue) {
     if (!frame_open || !s || !ensure_font())

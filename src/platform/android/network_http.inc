@@ -2,7 +2,7 @@ void net_set_java_vm(JavaVM *vm) {
     net.vm = vm;
 }
 
-/* Persistent HttpURLConnection JNI transport and SSE stream reader. */
+/* persistent httpurlconnection jni transport and sse stream reader. */
 typedef int (*DSStreamChunkFn)(void *ctx, const char *data, size_t len);
 
 typedef struct {
@@ -89,7 +89,7 @@ static void http_jni_tls_init(void) {
     (void)pthread_key_create(&http_jni_tls_key, http_jni_tls_detach);
 }
 
-/* Keep worker threads attached across requests; detach automatically on thread exit. */
+/* keep worker threads attached across requests; detach automatically on thread exit. */
 static JNIEnv *http_env(void) {
     JNIEnv *env = NULL;
     if (!net.vm)
@@ -296,7 +296,7 @@ static int http_ex_once(const char *method, const char *url, const char *body, c
                            cached ? http_jni.i_close : (*env)->GetMethodID(env, streamc, "close", "()V"));
     JNI_CHECK();
 closeconn:
-    /* Drain and close stream without disconnect() so keep-alive reuses the socket. */
+    /* drain and close stream without disconnect() so keep-alive reuses the socket. */
     ok = 1;
 done:
     http_log_exception(env, method);
@@ -305,7 +305,7 @@ done:
 #undef JNI_CHECK
 }
 
-/* Retry once on a transport error for methods that are safe to repeat. */
+/* retry once on a transport error for methods that are safe to repeat. */
 static int http_retry_safe(const char *method) {
     const char *m = method ? method : "GET";
     return strcmp(m, "GET") == 0 || strcmp(m, "PUT") == 0 || strcmp(m, "PATCH") == 0 || strcmp(m, "DELETE") == 0;
@@ -323,7 +323,7 @@ static int http_ex(const char *method, const char *url, const char *body, char *
     return code;
 }
 
-/* Stream Server-Sent Events via GET; returns HTTP status or 0 on transport error. */
+/* stream server-sent events via get; returns http status or 0 on transport error. */
 static int http_stream(const char *url, const char *accept, DSStreamChunkFn cb, void *ctx) {
     JNIEnv *env = NULL;
     jobject conn = NULL, stream = NULL, urlobj = NULL;
@@ -351,7 +351,7 @@ static int http_stream(const char *url, const char *accept, DSStreamChunkFn cb, 
         jstring jm = (*env)->NewStringUTF(env, "GET");
         (*env)->CallVoidMethod(env, conn, http_jni.c_method, jm);
         (*env)->CallVoidMethod(env, conn, http_jni.c_ctmo, TIMEOUT);
-        /* Keep SSE alive normally while unblocking quickly enough for polling
+        /* keep sse alive normally while unblocking quickly enough for polling
          * fallback when a route silently stalls the stream. */
         (*env)->CallVoidMethod(env, conn, http_jni.c_rtmo, 60000);
         (*env)->CallVoidMethod(env, conn, http_jni.c_cache, JNI_FALSE);

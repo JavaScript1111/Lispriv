@@ -15,11 +15,11 @@ import java.net.URI;
 import java.util.Collections;
 import java.util.List;
 
-/** Periodic background JobService that checks online room presence via JNI. */
+/** periodic background jobservice that checks online room presence via jni. */
 public final class PresenceJobService extends JobService {
     private static final String TAG = "CB4Presence";
     private static final int JOB_ID = 4201;
-    /** JobScheduler does not run periodic jobs more often than this. */
+    /** jobscheduler does not run periodic jobs more often than this. */
     private static final long PERIOD_MS = 15L * 60L * 1000L;
 
     private static boolean nativeReady;
@@ -44,7 +44,7 @@ public final class PresenceJobService extends JobService {
     /** 1 = other player online, 2 = own account online, 0 = empty, <0 = skipped/error. */
     private static native int nativePresence(String dataDir);
 
-    /** Idempotent: a job with the same id replaces the one already scheduled. */
+    /** idempotent: a job with the same id replaces the one already scheduled. */
     static void schedule(Context context) {
         JobScheduler scheduler = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (scheduler == null) {

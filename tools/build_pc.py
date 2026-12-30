@@ -146,7 +146,7 @@ def compile_windows(extra: list[str]) -> tuple[Path, list[str]]:
         "-luser32",
         "-lgdi32",
         "-lcomdlg32",
-        # GUI subsystem: windowed game, no console window. Logs still go to
+        # gui subsystem: windowed game, no console window. logs still go to
         # cb4.log next to the exe.
         "-Wl,--subsystem,windows",
     ]
@@ -174,8 +174,8 @@ def smoke(binary: Path) -> None:
         str(data),
         "--frames",
         "1200",
-        # The launch warning sits above the menu. Wait until it unlocks, then
-        # tap its visible consent button before navigating through Play/Solo.
+        # the launch warning sits above the menu. wait until it unlocks, then
+        # tap its visible consent button before navigating through play/solo.
         "--touch",
         "400:400:680:0",
         "--touch",
@@ -188,7 +188,7 @@ def smoke(binary: Path) -> None:
         "700:270:404:0",
         "--touch",
         "703:270:404:1",
-        # Battle input begins after the 3-2-1 intro.
+        # battle input begins after the 3-2-1 intro.
         "--stick",
         "1000:0:-1",
         "--atk",
@@ -248,7 +248,7 @@ def main() -> int:
 
     extra: list[str] = []
     if args.firebase:
-                # The harness checks the real network path: the fake database in
+                # the harness checks the real network path: the fake database in
                 # test/fake_firebase.py over plain http on localhost.
         extra.append(f'-DNET_FIREBASE_URL="{args.firebase}"')
         log(f"база для сборки: {args.firebase}")
@@ -263,7 +263,7 @@ def main() -> int:
 
     if build_windows:
         binary, _driver = compile_windows(extra)
-        # One self-contained .exe: the whole asset tree is appended to the image,
+        # one self-contained .exe: the whole asset tree is appended to the image,
         # so the game has textures, font and music without an assets folder.
         run([sys.executable, "tools/embed_assets.py", str(assets), str(binary)], "встраиваю ресурсы в .exe")
         run([sys.executable, "tools/sign_pc_exe.py", str(binary)], "подписываю и проверяю метаданные издателя .exe")

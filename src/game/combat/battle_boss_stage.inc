@@ -5,7 +5,7 @@ static void init_boss_stage(void) {
 }
 
 static void update_boss_stage(void) {
-    /* The shared death animation owns the frame while it runs: every other
+    /* the shared death animation owns the frame while it runs: every other
      * combat system stays frozen until the collapse delivers the result. */
     if (death_active() == 1) {
         death_update();
@@ -157,8 +157,8 @@ static void draw_boss_stage(void) {
     draw_screen_fx();
     double w = screen_w / 4;
     draw_battle_hud_bar(20, 20, w, 28, player->hp, player->max_hp, 0x7ED321, 0);
-    /* The enemy bar carries the boss signature color and name; enraged
-     * (past half HP) the name turns alarm red. */
+    /* the enemy bar carries the boss signature color and name; enraged
+     * (past half hp) the name turns alarm red. */
     draw_battle_hud_bar(screen_w - w - 20, 20, w, 28, enemy->hp, enemy->max_hp, boss_level_color(boss_level), 0);
     {
         const char *bname = boss_name_of(boss_level);

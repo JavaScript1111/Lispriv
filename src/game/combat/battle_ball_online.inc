@@ -1,4 +1,4 @@
-/* Remote ebuC's projectile simulation and admin bounce-path preview. */
+/* remote ebuc's projectile simulation and admin bounce-path preview. */
 #define REMOTE_BRICKS 4
 
 static double rb_on[REMOTE_BRICKS], rb_shot[REMOTE_BRICKS];
@@ -8,7 +8,7 @@ static double rb_boom_x[REMOTE_BRICKS], rb_boom_y[REMOTE_BRICKS], rb_boom_t[REMO
 static double rb_trail_x[REMOTE_BRICKS][BALL_TRAIL], rb_trail_y[REMOTE_BRICKS][BALL_TRAIL];
 static double rb_trail_a[REMOTE_BRICKS][BALL_TRAIL];
 
-/* True when a bounce segment [x,y -> nx,ny] (or its terminal blast) touches a target. */
+/* true when a bounce segment [x,y -> nx,ny] (or its terminal blast) touches a target. */
 static double ball_seg_hits_target(double x, double y, double nx, double ny, double end_r, double check_foe) {
     if (finished != 0) {
         return 0;
@@ -50,7 +50,7 @@ static double ball_seg_hits_target(double x, double y, double nx, double ny, dou
     return 0;
 }
 
-/* Draw predicted bounce segments; highlight enemy-intersecting segments in red. */
+/* draw predicted bounce segments; highlight enemy-intersecting segments in red. */
 static void draw_ball_path_from(double x0, double y0, double vx0, double vy0, double bounces0, double t0,
                                 uint32_t rgb, double check_foe, double start_off) {
     double min_x = BALL_RADIUS, max_x = battle_world_w() - BALL_RADIUS;
@@ -313,7 +313,7 @@ static void draw_remote_bricks(void) {
     while (s < REMOTE_BRICKS) {
         double snow_style = ebuc_elf_slot((double)s);
         uint32_t trail_rgb = snow_style == 1 ? 0x00EAF7FFu : 0x003A8BFFu;
-        /* Online opponents' predicted bounce paths stay hidden for the same
+        /* online opponents' predicted bounce paths stay hidden for the same
          * reason as the bot's: the cheat shows the player's own ball only. */
         for (k = 0; k < BALL_TRAIL; k++) {
             if (rb_trail_a[s][k] > 0 && trail_fade > 0) {
@@ -344,7 +344,7 @@ static void draw_remote_bricks(void) {
 }
 
 #ifdef CB_PC
-/* Count active remote projectiles (test helper). */
+/* count active remote projectiles (test helper). */
 static double remote_bricks_live(void) {
     double s = 0, n = 0;
     while (s < REMOTE_BRICKS) {
@@ -357,7 +357,7 @@ static double remote_bricks_live(void) {
 }
 #endif
 
-/* Clear local and remote projectiles after match finish. */
+/* clear local and remote projectiles after match finish. */
 static void ball_clear_after_finish(void) {
     int i = 0;
     ball.active = 0;
@@ -372,7 +372,7 @@ static void ball_clear_after_finish(void) {
     remote_bricks_reset();
 }
 
-/* Tick local and remote projectiles during an online match. */
+/* tick local and remote projectiles during an online match. */
 static void ball_online_tick(void) {
     ball_tick();
     ball_fade_tick();

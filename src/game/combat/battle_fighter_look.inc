@@ -1,13 +1,13 @@
 static double prev_look[4];
 static double blend_t[4];
-/* One animation clock per game update, not once per rendered fighter. */
+/* one animation clock per game update, not once per rendered fighter. */
 static double void_phase;
 
 static void tick_visual_animation_clock(void) {
     void_phase += clamp(dt, 0, 0.1) * 1.7;
 }
 
-/* Deterministic visual-only noise: no gameplay RNG or per-frame allocations. */
+/* deterministic visual-only noise: no gameplay rng or per-frame allocations. */
 static double void_particle_random(int i, uint32_t salt) {
     uint32_t h = (uint32_t)(i + 1) * 0x9e3779b9u + salt * 0x85ebca6bu;
     h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
@@ -16,9 +16,9 @@ static double void_particle_random(int i, uint32_t salt) {
 
 static double fighter_look_of(double slot) { return arr_get(fighter_looks, slot); }
 
-/* Loutka snaps a little clockwise only during an actual punch. This is a
+/* loutka snaps a little clockwise only during an actual punch. this is a
  * render-only offset: facing, hitboxes and movement still use the real angle.
- * Keep it identical for the local player, the solo bot and online fighters. */
+ * keep it identical for the local player, the solo bot and online fighters. */
 static double fighter_loutka_draw_angle(double slot, double look, double angle) {
     int punching = 0;
     if (look != LOOK_CODECRACKER_LOUTKA)
@@ -58,7 +58,7 @@ static void resolve_fighter_look(double slot, double cls, double skin) {
                         : class_look(cls, skin));
     double current = arr_get(fighter_looks, slot);
     if (look_ready(wanted) == 1) {
-        /* When the look actually changes, start a smooth blend. */
+        /* when the look actually changes, start a smooth blend. */
         if (current != wanted) {
             prev_look[(int)slot] = current;
             blend_t[(int)slot] = 1.0;
@@ -66,12 +66,12 @@ static void resolve_fighter_look(double slot, double cls, double skin) {
             prev_look[(int)slot] = LOOK_NONE;
             blend_t[(int)slot] = 0.0;
         }
-        /* Publish the matching idle and legacy-punch sprite pair atomically. */
+        /* publish the matching idle and legacy-punch sprite pair atomically. */
         arr_set(fighter_looks, slot, wanted);
         arr_set(fighter_swings, slot, 1);
         return;
     }
-    /* Fall back to solid cube only when texture upload fails. */
+    /* fall back to solid cube only when texture upload fails. */
     arr_set(fighter_looks, slot, LOOK_NONE);
     arr_set(fighter_swings, slot, 0);
 }
@@ -90,7 +90,7 @@ static void resolve_fighter_looks(void) {
     resolve_fighter_look(FLOOK_BOT, enemy_class, enemy_skin);
 }
 
-/* Draw one shadow blur tap; skip zero alpha since engine maps alpha 0 to opaque. */
+/* draw one shadow blur tap; skip zero alpha since engine maps alpha 0 to opaque. */
 static void shadow_tap_circle(double x, double y, double r, double a) {
     unsigned ai = (unsigned)(int)(a + 0.5);
     if (ai < 1) {
@@ -107,7 +107,7 @@ static void shadow_tap_tex(double x, double y, double half_px, double scale, con
     tex_tint(x - half_px, y - half_px, name, ang, scale, ((uint32_t)ai) << 24);
 }
 
-/* Draw 5-tap blurred circular shadow. */
+/* draw 5-tap blurred circular shadow. */
 static void draw_shadow_blur_circle(double cx, double cy, double r, double alpha, double blur) {
     double rr = blur * 0.72 * 0.70710678;
     double tap = alpha * 0.18;
@@ -118,7 +118,7 @@ static void draw_shadow_blur_circle(double cx, double cy, double r, double alpha
     shadow_tap_circle(cx + rr, cy - rr, r, tap);
 }
 
-/* Draw 5-tap blurred sprite shadow. */
+/* draw 5-tap blurred sprite shadow. */
 static void draw_shadow_blur_tex(double cx, double cy, double half_px, double scale, const char *name, double ang,
                                  double alpha, double blur) {
     double rr = blur * 0.72 * 0.70710678;
@@ -130,7 +130,7 @@ static void draw_shadow_blur_tex(double cx, double cy, double half_px, double sc
     shadow_tap_tex(cx + rr, cy - rr, half_px, scale, name, ang, tap);
 }
 
-/* Draw semi-transparent motion-blur sprites along recent movement vector. */
+/* draw semi-transparent motion-blur sprites along recent movement vector. */
 static void draw_motion_ghosts(double x, double y, double dx, double dy, double half_px, double scale,
                                const char *name, double ang) {
     double trail_fade = death_trail_alpha();
@@ -147,7 +147,7 @@ static void draw_motion_ghosts(double x, double y, double dx, double dy, double 
         dy = dy / len * lim;
         len = lim;
     }
-    /* Scale trail opacity with square root of speed. */
+    /* scale trail opacity with square root of speed. */
     double a = 0.40 * sqrt(len / lim) * trail_fade;
     if (a < 0.02) {
         return;
@@ -164,7 +164,7 @@ static void draw_motion_ghosts(double x, double y, double dx, double dy, double 
     }
 }
 
-/* Render art a little larger than its collision body. The hit and movement
+/* render art a little larger than its collision body. the hit and movement
  * code intentionally continues to use cube_scale and player/enemy_scale. */
 static double fighter_sprite_scale(double gameplay_scale) {
     return cube_scale * gameplay_scale * 1.12;
@@ -199,7 +199,7 @@ static void draw_cube_sunlight(double x, double y, double half_px, const char *n
     tex_sunlight(x - half_px, y - half_px, name, ang, scale);
 }
 
-/* Lighting must not reveal which fighter is local. Use one restrained strength
+/* lighting must not reveal which fighter is local. use one restrained strength
  * for every class, skin and slot so the player, solo bot and online opponents
  * receive exactly the same highlight. */
 static double fighter_sunlight_strength(double look) {
@@ -212,7 +212,7 @@ static void draw_fighter_sunlight(double x, double y, double half_px, const char
     tex_sunlight_strength(x - half_px, y - half_px, name, ang, scale, fighter_sunlight_strength(look));
 }
 
-/* Combat uses the class's full legacy idle/punch PNG pair.  These sprites
+/* combat uses the class's full legacy idle/punch png pair.  these sprites
  * belong to fighters only; arena and ground rendering deliberately stay out of
  * this selection path. */
 static void draw_fighter_body_stretched(double x, double y, double ang, double look, double punching, double alpha,
@@ -220,10 +220,10 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
     double blend = blend_t[0];
     double prev = prev_look[0];
     double sprite_scale = fighter_sprite_scale(player_scale);
-    /* Ordinary punches keep the cube's proportions fixed. */
+    /* ordinary punches keep the cube's proportions fixed. */
     stretch = clamp(stretch, 0, punch_stretch_max);
-    /* Fighter art faces upward before sprite_a() rotates it, so local Y is the
-     * attack axis. Compress local X a little to reinforce the impact stretch. */
+    /* fighter art faces upward before sprite_a() rotates it, so local y is the
+     * attack axis. compress local x a little to reinforce the impact stretch. */
     double cross_scale = sprite_scale * (1 - stretch * 0.28);
     double forward_scale = sprite_scale * (1 + stretch);
     double half_px = fighter_sprite_half(player_scale);
@@ -255,13 +255,13 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
         }
         if (look != LOOK_VOID) draw_fighter_sunlight(x, y, half_px, art, sprite_a(ang), sprite_scale, look);
     } else {
-        /* The shared death collapse fades the fallen fighter out. */
+        /* the shared death collapse fades the fallen fighter out. */
         tex_alpha(x - half_px, y - half_px, art, sprite_a(ang), sprite_scale, alpha);
     }
     if (look == LOOK_VOID && alpha > 0.005) {
-        /* Based on the supplied canvas spiral: 180 white sparks, three turns,
-         * individual phase and drift. Convert its 60 Hz steps to seconds and
-         * scale its 4..64 px radius to the actual fighter size.  Two circles
+        /* based on the supplied canvas spiral: 180 white sparks, three turns,
+         * individual phase and drift. convert its 60 hz steps to seconds and
+         * scale its 4..64 px radius to the actual fighter size.  two circles
          * approximate the radial glow without a gradient allocation per spark. */
         double t = void_phase / 1.7;
         for (int i = 0; i < 180; i++) {
@@ -277,7 +277,7 @@ static void draw_fighter_body_stretched(double x, double y, double ang, double l
             double radius = (4 + theta * 3.2 + jitter + sin(phase) * 1.5) * (half_px * 1.55 / 65.0);
             double px = x + cos(angle) * radius, py = y + sin(angle) * radius;
             double a = alpha * opacity;
-            /* Alpha zero is treated as opaque by the renderer, so skip it. */
+            /* alpha zero is treated as opaque by the renderer, so skip it. */
             if (a * 0.12 * 255 >= 1)
                 circle(px, py, size * 3.5, ui_alpha_color(0xFFFFFFu, a * 0.12));
             if (a * 255 >= 1)
@@ -290,9 +290,9 @@ static void draw_fighter_body(double x, double y, double ang, double look, doubl
     draw_fighter_body_stretched(x, y, ang, look, punching, alpha, 0);
 }
 
-/* Draw fighter sprite with optional flat color tint. */
-/* Draw a small cube trail behind the fighter during a dash.
- * Each cube uses the fighter's own sprite scaled down, fading behind. */
+/* draw fighter sprite with optional flat color tint. */
+/* draw a small cube trail behind the fighter during a dash.
+ * each cube uses the fighter's own sprite scaled down, fading behind. */
 static void draw_dash_cube_trail(double x, double y, double ang, double look, double punching,
                                   double scale) {
     double trail_fade = death_trail_alpha();
@@ -325,7 +325,7 @@ static void draw_fighter_tint(double x, double y, double ang, double look, doubl
              (uint32_t)(int)tint);
 }
 
-/* Decrease blend timers every frame so sprite changes fade smoothly. */
+/* decrease blend timers every frame so sprite changes fade smoothly. */
 static void tick_fighter_blends(void) {
     int i;
     for (i = 0; i < 4; i++) {

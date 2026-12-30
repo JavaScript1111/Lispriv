@@ -18,7 +18,7 @@ static unsigned int zip_u32(const unsigned char *p) {
     return (unsigned int)p[0] | ((unsigned int)p[1] << 8) | ((unsigned int)p[2] << 16) | ((unsigned int)p[3] << 24);
 }
 
-/* Locate an entry in the central directory. Returns 1 when found. */
+/* locate an entry in the central directory. returns 1 when found. */
 static int zip_find(const unsigned char *zip, int zip_len, const char *name, int *method, int *csize, int *usize,
                     int *out_lho) {
     const unsigned char *cd = 0;
@@ -74,7 +74,7 @@ static int zip_find(const unsigned char *zip, int zip_len, const char *name, int
     return 0;
 }
 
-/* Extract one entry into `out`. Returns the byte count, or -1. */
+/* extract one entry into `out`. returns the byte count, or -1. */
 static int zip_extract(const unsigned char *zip, int zip_len, const char *name, unsigned char *out, int cap) {
     int method = 0, csize = 0, usize = 0, lho = 0;
     unsigned int nl, el, start;
@@ -101,7 +101,7 @@ static int zip_extract(const unsigned char *zip, int zip_len, const char *name, 
     return zip_inflate(zip + start, csize, out, cap);
 }
 
-/* Copy entry names (newline separated) into `dst`. Returns the number of names. */
+/* copy entry names (newline separated) into `dst`. returns the number of names. */
 static int zip_list(const unsigned char *zip, int zip_len, char *dst, int cap) {
     const unsigned char *cd = 0;
     unsigned int cd_len = 0, p;
@@ -155,8 +155,8 @@ static int zip_list(const unsigned char *zip, int zip_len, char *dst, int cap) {
     return n;
 }
 
-/* Standard CRC-32 (the one every unzip tool checks). It used to start from
- * RGB(255,255,255), i.e. 0x00FFFFFF instead of 0xFFFFFFFF, so archives we built
+/* standard crc-32 (the one every unzip tool checks). it used to start from
+ * rgb(255,255,255), i.e. 0x00ffffff instead of 0xffffffff, so archives we built
  * came out with a wrong checksum on every entry. */
 static unsigned int zip_crc32(const unsigned char *data, int len) {
     unsigned int crc = 0xFFFFFFFFu;
@@ -169,7 +169,7 @@ static unsigned int zip_crc32(const unsigned char *data, int len) {
     return crc ^ 0xFFFFFFFFu;
 }
 
-/* Build a stored (uncompressed) archive. Returns the byte count or -1.
+/* build a stored (uncompressed) archive. returns the byte count or -1.
  * `out` must be its own buffer: the headers are written from the start of it
  * while the entry payloads are copied after them. */
 static int zip_build(const ZipEntry *entries, int count, unsigned char *out, int cap) {

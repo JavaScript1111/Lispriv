@@ -49,11 +49,11 @@ static void check_achievements(void) {
 }
 
 static void check_buk_elf_achievement(void) {
-    /* BUK gift achievement: removed from normal play, Battle Pass only */
+    /* buk gift achievement: removed from normal play, battle pass only */
     return;
 }
 
-/* Award ACH_EAX229 when sharing an online room with Dimasi4ek229. */
+/* award ach_eax229 when sharing an online room with dimasi4ek229. */
 static void check_meet_eax229(void) {
     if (nick_is_dimasi229(net_login_nick()) == 1) {
         return;
@@ -104,7 +104,7 @@ static void wheel_award_win(void) {
     net_save_wheel_progress(spins, wins);
 }
 
-/* Keep the original low bits readable by old clients. New ownership bits are
+/* keep the original low bits readable by old clients. new ownership bits are
  * independent of which skin is currently equipped, so claiming a pass reward
  * can never be lost merely by choosing the normal appearance later. */
 static double skin_flags(void) {
@@ -139,8 +139,8 @@ static double skin_flags(void) {
     if (ordinary_gold_skin == SKIN_GARLAND) {
         f = f + 512;
     }
-    /* Bit 10 persists the personal Meme Azum selection independently of the
-     * Zombie skin bit, including across fights and account reloads. */
+    /* bit 10 persists the personal meme azum selection independently of the
+     * zombie skin bit, including across fights and account reloads. */
     if (meme_skin_selected == 1 && meme_skin_user() == 1) {
         f = f + 1024;
     }
@@ -152,9 +152,9 @@ static double skin_flags(void) {
 
 static void progress_push_to_net(void) {
     double network_skin = current_skin();
-    /* Wire-compatible private class: the otherwise invalid Ordinary/skin 3
-     * combination identifies Ruby only when the authenticated nick is owner.
-     * Old clients fall back to Ordinary and existing Firebase rules still work. */
+    /* wire-compatible private class: the otherwise invalid ordinary/skin 3
+     * combination identifies ruby only when the authenticated nick is owner.
+     * old clients fall back to ordinary and existing firebase rules still work. */
     net_set_class(player_class == CLASS_RUBY ? CLASS_ORDINARY : player_class);
     net_set_level(player_level);
     net_set_skin(player_class == CLASS_RUBY ? 3 : network_skin);
@@ -163,19 +163,19 @@ static void progress_push_to_net(void) {
 static void progress_normalize(void) {
     astra_ability_refresh();
     codecracker_refresh();
-    /* Map legacy Astra variant ID 5 to CLASS_ASTRA. */
+    /* map legacy astra variant id 5 to class_astra. */
     if (player_class == 5) {
         player_class = CLASS_ASTRA;
     }
-    /* A claimed tier remains its entitlement after sign-in or a later update. */
+    /* a claimed tier remains its entitlement after sign-in or a later update. */
     if (bp_claimed >= 3) {
         ebuc_elf_owned = 1;
     }
     if (bp_claimed >= 8) {
         astra_arctic_owned = 1;
     }
-    /* The claim level is the durable entitlement for Santa and his final-tier
-     * Arctic skin, including profiles created before this reward was added. */
+    /* the claim level is the durable entitlement for santa and his final-tier
+     * arctic skin, including profiles created before this reward was added. */
     if (bp_claimed >= 10) {
         set_class_owned(CLASS_SANTA, 1);
     }
@@ -185,7 +185,7 @@ static void progress_normalize(void) {
     ebuc_elf_owned = ebuc_elf_owned == 1 ? 1 : 0;
     astra_arctic_owned = astra_arctic_owned == 1 ? 1 : 0;
     ordinary_garland_owned = ordinary_garland_owned == 1 ? 1 : 0;
-    /* Validate every equipped value as a class/skin pair. Numeric skin IDs are
+    /* validate every equipped value as a class/skin pair. numeric skin ids are
      * shared, so a range check alone can preserve another class's skin. */
     if (skin_valid_for_class(CLASS_AZUM, azum_skin) != 1 || azum_skin == SKIN_MEME) {
         azum_skin = SKIN_NORMAL;
@@ -229,7 +229,7 @@ static void progress_normalize(void) {
         double cls = class_at_order(order);
         double un = clamp(class_unlocked_of(cls), 0, max_level);
         double lv = clamp(class_level_of(cls), 0, max_level);
-        /* A reached level is never dropped: unlock lags behind it, not the other way. */
+        /* a reached level is never dropped: unlock lags behind it, not the other way. */
         if (un < lv)
             un = lv;
         set_class_progress(cls, lv, un);
@@ -253,8 +253,8 @@ static void progress_from_storage(void) {
     wheel_wins = net_load_wheel_wins();
     bp_claimed = net_load_bp_level();
     if (bp_claimed < 0) bp_claimed = 0;
-    /* New Year pass has twelve sequential rewards. Santa unlocks at tier ten;
-     * the persisted final claim is also the Arctic Santa entitlement. */
+    /* new year pass has twelve sequential rewards. santa unlocks at tier ten;
+     * the persisted final claim is also the arctic santa entitlement. */
     if (bp_claimed > 12) bp_claimed = 12;
     cups = net_load_cups();
     candies = net_load_candies();
@@ -299,7 +299,7 @@ static void progress_from_storage(void) {
     }
     santa_skin = floor(skins / 64) - floor(skins / 128) * 2;
     ebuc_elf_owned = floor(skins / 128) - floor(skins / 256) * 2;
-    /* A legacy equipped Elf meant it had already been unlocked. */
+    /* a legacy equipped elf meant it had already been unlocked. */
     if (legacy_elf_equipped == 1) {
         ebuc_elf_owned = 1;
     }
@@ -312,7 +312,7 @@ static void progress_from_storage(void) {
     check_achievements();
 }
 
-/* Reset live UI progress to its guest state after any kind of sign-out. */
+/* reset live ui progress to its guest state after any kind of sign-out. */
 static void progress_reset_on_signout(void) {
     bp_xp = 0;
     bp_claimed = 0;
@@ -361,9 +361,9 @@ static void progress_reset_on_signout(void) {
     cheat_estun_mark = 0;
     admin_panel_open = 0;
     sync_selected_class();
-    /* net_logout has already erased a server account's generic cache.  A
+    /* net_logout has already erased a server account's generic cache.  a
      * local-profile logout deliberately keeps its named files, so this helper
-     * must only clear the live UI state and never write guest zeroes back to
+     * must only clear the live ui state and never write guest zeroes back to
      * an unrelated profile cache. */
 }
 
@@ -378,7 +378,7 @@ static void settings_from_storage(void) {
     if (theme_mode < 0 || theme_mode > 1)
         theme_mode = 0;
     theme_chosen = net_load_theme_chosen();
-    /* Rendering quality is fixed to MSAA; old saved selectors are ignored. */
+    /* rendering quality is fixed to msaa; old saved selectors are ignored. */
     graphics_mode = 1;
     ground_won = net_load_ground_won();
     if (ground_won < 0 || ground_won > BOSS_LEVELS_COUNT)

@@ -1,4 +1,4 @@
-/* Input, form submission, and scroll gesture handling for the room browser. */
+/* input, form submission, and scroll gesture handling for the room browser. */
 static void rooms_sync_field(void) {
     if (keyboard_visible() == 0) return;
     if (rooms_field == 1) {
@@ -39,7 +39,7 @@ static void rooms_begin_join(const char *name) {
     rooms_waiting = 1;
 }
 
-/* Parse the seed field into a non-negative integer; empty or malformed -> 0. */
+/* parse the seed field into a non-negative integer; empty or malformed -> 0. */
 static double rooms_seed_value(void) {
     const char *s = rooms_seed;
     double v = 0;
@@ -131,8 +131,8 @@ static double rooms_hit_row_at(double x, double y) {
     return -1;
 }
 
-/* The room browser mixes text fields, a scrolling list and ordinary buttons.
- * Every ordinary control claims itself on the touch and runs on the release. */
+/* the room browser mixes text fields, a scrolling list and ordinary buttons.
+ * every ordinary control claims itself on the touch and runs on the release. */
 #define ROOMS_CTRL_NONE 0
 #define ROOMS_CTRL_BACK 1
 #define ROOMS_CTRL_SEARCH_CLEAR 2
@@ -140,7 +140,7 @@ static double rooms_hit_row_at(double x, double y) {
 #define ROOMS_CTRL_REFRESH 4
 #define ROOMS_CTRL_SUBMIT 5
 #define ROOMS_CTRL_THEME 6
-/* The list rows start high enough to never meet the fixed controls. */
+/* the list rows start high enough to never meet the fixed controls. */
 #define ROOMS_CTRL_ROW0 100
 
 static double rooms_control_at(double x, double y) {
@@ -160,7 +160,7 @@ static double rooms_control_at(double x, double y) {
         if (hit_button(x, y, rooms_x() + bw + 16, rooms_actions_y(), bw, btn_h) == 1) {
             return ROOMS_CTRL_REFRESH;
         }
-        /* A list that can scroll hands its rows to the drag handler, which
+        /* a list that can scroll hands its rows to the drag handler, which
          * already waits for the release. */
         if (rooms_scroll_needed() == 0) {
             double row = rooms_hit_row_at(x, y);
@@ -267,7 +267,7 @@ static void touch_rooms(double x, double y, double action, double id) {
         return;
     }
     if (action == 1) {
-        /* An ordinary control acts when the finger lifts on it. */
+        /* an ordinary control acts when the finger lifts on it. */
         double kind = ui_act_release(id, rooms_control_at(x, y));
         if (kind != ROOMS_CTRL_NONE) {
             play_button_click();
@@ -300,7 +300,7 @@ static void touch_rooms(double x, double y, double action, double id) {
     }
     if (rooms_mode == ROOMS_MODE_LIST) {
         double sh = rooms_search_h();
-        /* The search box stays a field interaction. */
+        /* the search box stays a field interaction. */
         if (hit_rect(x, y, rooms_x(), rooms_search_y(), rooms_w(), sh) == 1) {
             rooms_focus(3);
             return;

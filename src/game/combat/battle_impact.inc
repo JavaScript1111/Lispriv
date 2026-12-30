@@ -1,4 +1,4 @@
-/* Cosmetic-only impacts: fixed pool with isolated visual RNG (never touches gameplay rand()). */
+/* cosmetic-only impacts: fixed pool with isolated visual rng (never touches gameplay rand()). */
 #define IMPACT_PARTICLES 220
 typedef struct {
     double x, y, angle, half;
@@ -47,34 +47,7 @@ static void impact_live_box(ImpactBox *box, int kind) {
                               arr_get(remotes, base + 3), player_scale);
     }
 }
-static void impact_box_local(const ImpactBox *b, double x, double y, double *lx, double *ly) {
-    double c = cos(b->angle), s = sin(b->angle), dx = x - b->x, dy = y - b->y;
-    *lx = c * dx + s * dy; *ly = -s * dx + c * dy;
-}
-static int impact_box_contains(const ImpactBox *b, double x, double y, double pad) {
-    double lx, ly;
-    impact_box_local(b, x, y, &lx, &ly);
-    return fabs(lx) <= b->half + pad && fabs(ly) <= b->half + pad;
-}
-/* Segment against a rotated and expanded sprite; returns first entry time. */
-static double impact_box_entry(const ImpactBox *b, double x0, double y0, double x1, double y1, double pad) {
-    double ax, ay, bx, by, lo = 0, hi = 1, h = b->half + pad;
-    impact_box_local(b, x0, y0, &ax, &ay);
-    impact_box_local(b, x1, y1, &bx, &by);
-    double a[2] = {ax, ay}, d[2] = {bx - ax, by - ay};
-    for (int k = 0; k < 2; ++k) {
-        if (fabs(d[k]) < 1e-9) {
-            if (fabs(a[k]) > h) return 2;
-        } else {
-            double t0 = (-h - a[k]) / d[k], t1 = (h - a[k]) / d[k];
-            if (t0 > t1) { double tmp = t0; t0 = t1; t1 = tmp; }
-            lo = fmax(lo, t0); hi = fmin(hi, t1);
-            if (lo > hi) return 2;
-        }
-    }
-    return hi >= 0 && lo <= 1 ? lo : 2;
-}
-/* Spawn one large organic ground blood puddle plus a random scatter of
+/* spawn one large organic ground blood puddle plus a random scatter of
  * smaller splatter drops (varied count, size, spread, shape, shade and life
  * around ~5 seconds), along with brief hit sparks above fighters. */
 static void impact_emit(double x, double y, double sx, double sy, double angle,
@@ -82,7 +55,7 @@ static void impact_emit(double x, double y, double sx, double sy, double angle,
     ImpactBox target = impact_box(x, y, angle, scale);
     ImpactBox source = impact_box(sx, sy, 0, source_scale);
     impact_live_box(&source, source_kind);
-    /* Unit vector pointing from target toward attacker (impact face). */
+    /* unit vector pointing from target toward attacker (impact face). */
     double dx = sx - x, dy = sy - y, distance = sqrt(dx * dx + dy * dy);
     if (distance < 0.001) { dx = cos(angle); dy = sin(angle); }
     else { dx /= distance; dy /= distance; }
@@ -118,7 +91,7 @@ static void impact_emit(double x, double y, double sx, double sy, double angle,
         p->source_kind = source_kind; p->target_kind = target_kind;
     }
 
-    /* Random number (4..9) of scattered smaller droplets with varied spread & size. */
+    /* random number (4..9) of scattered smaller droplets with varied spread & size. */
     int drop_count = 4 + (int)(impact_rand01() * 6.0);
     for (int i = 0; i < drop_count; ++i) {
         ImpactParticle *p = &impact_particles[impact_next++ % IMPACT_PARTICLES];
@@ -151,7 +124,7 @@ static void impact_emit(double x, double y, double sx, double sy, double angle,
         p->source_kind = source_kind; p->target_kind = target_kind;
     }
 
-    /* Random number (3..5) of short bright sparks above fighters. */
+    /* random number (3..5) of short bright sparks above fighters. */
     int spark_count = 3 + (int)(impact_rand01() * 3.0);
     for (int i = 0; i < spark_count; ++i) {
         ImpactParticle *p = &impact_particles[impact_next++ % IMPACT_PARTICLES];
@@ -192,7 +165,7 @@ static void impact_tick(void) {
         p->x += p->vx * step;
         p->y += p->vy * step;
         if (p->blood) {
-            /* Splatter drops glide out briefly, then settle onto the ground. */
+            /* splatter drops glide out briefly, then settle onto the ground. */
             double drag = fmax(0, 1 - step * p->drag);
             p->vx *= drag;
             p->vy *= drag;
@@ -218,10 +191,10 @@ static double impact_opacity(const ImpactParticle *p) {
     out = out * out * (3 - 2 * out);
     return in * out;
 }
-/* Ground blood puddles & splatter drops - rendered beneath fighters and shadows. */
+/* ground blood puddles & splatter drops - rendered beneath fighters and shadows. */
 static void draw_impact_blood(void) {
     for (int pass = 0; pass < 2; ++pass) {
-        /* Draw big puddles first, smaller drops on top. */
+        /* draw big puddles first, smaller drops on top. */
         int want_puddle = pass == 0 ? 1 : 0;
         for (int i = 0; i < IMPACT_PARTICLES; ++i) {
             ImpactParticle *p = &impact_particles[i];
@@ -252,7 +225,7 @@ static void draw_impact_blood(void) {
         }
     }
 }
-/* Brief hit sparks - rendered above fighters. */
+/* brief hit sparks - rendered above fighters. */
 static void draw_impact_particles(void) {
     for (int i = 0; i < IMPACT_PARTICLES; ++i) {
         ImpactParticle *p = &impact_particles[i];
@@ -268,8 +241,8 @@ static void draw_impact_particles(void) {
     }
 }
 
-/* Three ordinary punches, capped at 30% of max HP so fragile classes like
- * Azum (10 HP) do not trigger a red screen near full health. */
+/* three ordinary punches, capped at 30% of max hp so fragile classes like
+ * azum (10 hp) do not trigger a red screen near full health. */
 static double player_critical_hp(void) {
     return player && player->max_hp > 0 ? fmin(player->max_hp * 0.3, 3 * punch_damage) : 0;
 }

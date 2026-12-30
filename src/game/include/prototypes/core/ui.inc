@@ -30,7 +30,6 @@ static void button_scaled_color(const char *label, double x, double y, double w,
 static void button_scaled_card(const char *label, double x, double y, double w, double h, double scale, uint32_t color);
 static void button_disabled_scaled(const char *label, double x, double y, double w, double h, double scale);
 static void button_disabled_card(const char *label, double x, double y, double w, double h, double scale);
-static void button_scaled_face(const char *label, double x, double y, double w, double h, double scale, uint32_t face);
 static void roundrect_outline(double x, double y, double w, double h, double rad, double t, uint32_t c);
 static void outline_arc(double cx, double cy, double rr, double t, uint32_t c, double mx, double my);
 static void draw_back(void);
@@ -43,7 +42,6 @@ static void screen_fill(void);
 static void draw_bottom_gradient(double top, double bottom);
 static void apply_theme(void);
 static void card_state(double x, double y, double w, double h, double selected, double locked, double k);
-static void panel(double x, double y, double w, double h, double locked);
 static double panel_text(double locked);
 static void hud_bar(double bx, double by, double w, double h, double cur, double max, uint32_t c, double from_right);
 static double tick_down(double t);

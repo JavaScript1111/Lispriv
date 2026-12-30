@@ -1,4 +1,4 @@
-/* Player reports. A signed-in player files a report only with the typed chat
+/* player reports. a signed-in player files a report only with the typed chat
  * command; records stay under /reports/<id> in the same database, so nothing
  * new has to be deployed. */
 
@@ -46,7 +46,7 @@ static void *rp_put_job(void *arg) {
     return NULL;
 }
 
-/* File a complaint about one chat message. Returns 1 when the request is on
+/* file a complaint about one chat message. returns 1 when the request is on
  * its way (the game never waits for the network here). */
 double net_report_send(const char *target, const char *text, const char *room) {
     RpJob *j;
@@ -85,7 +85,7 @@ double net_report_send(const char *target, const char *text, const char *room) {
     return 0;
 }
 
-/* Keep the newest reports first; the screen shows a short list. */
+/* keep the newest reports first; the screen shows a short list. */
 static void rp_insert(const NetReportItem *item) {
     int pos = rp_count < NET_REPORT_MAX ? rp_count : NET_REPORT_MAX - 1;
     if (rp_count < NET_REPORT_MAX)
@@ -162,7 +162,7 @@ static void *rp_fetch_job(void *arg) {
     return NULL;
 }
 
-/* Refresh the report list; clients can display progress while rp_status == 1. */
+/* refresh the report list; clients can display progress while rp_status == 1. */
 void net_reports_fetch(void) {
     DSThread t;
     if (net_local_profile_active() == 1) {
@@ -227,7 +227,7 @@ static void *rp_delete_job(void *arg) {
     return NULL;
 }
 
-/* Drop a handled complaint from the database and from the local list. */
+/* drop a handled complaint from the database and from the local list. */
 void net_report_delete(double idx) {
     int i = (int)idx;
     char key[48], *url;

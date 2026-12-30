@@ -56,7 +56,7 @@ static double shield_absorb_turrets(DSArray *xs, DSArray *ys, DSArray *hps, doub
 }
 
 static double player_shield_absorb(double dmg) {
-    /* A borrowed turret keeps shielding after Izum rerolls. */
+    /* a borrowed turret keeps shielding after izum rerolls. */
     if (player_class != CLASS_EBUC && player_class != CLASS_IZUM) {
         return dmg;
     }

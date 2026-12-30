@@ -5,7 +5,7 @@ static void plates_event_reset(void) {
     }
     plates_save_cd = 0;
     plates_phase = 0;
-    /* Reset completion guard for a fresh plates round. */
+    /* reset completion guard for a fresh plates round. */
     plates_finished = 0;
     plates_t = 0;
     plate_a_lit = 0;
@@ -229,12 +229,12 @@ static void tick_event_santa(void) {
     }
 }
 
-/* Return 1 when plates (2) or standalone Santa (3) candy round is active. */
+/* return 1 when plates (2) or standalone santa (3) candy round is active. */
 static double plates_round_on(void) {
     return event_mode == 2 || event_mode == 3 ? 1 : 0;
 }
 
-/* Re-arm candy round only after event mode turns off. */
+/* re-arm candy round only after event mode turns off. */
 static void plates_watch_cloud(void) {
     if (plates_round_on() == 1 || net_status() != net_st_playing) {
         plates_off_t = 0;
@@ -346,7 +346,7 @@ static void draw_event_plates(void) {
         draw_plate(plate_bx(), plate_by(), 1, plate_b_lit);
         const char *hint = language == 1 ? "Встаньте на плиту: урон будет втрое меньше" : "Stand on a plate: hits deal one third damage";
         double tw = text_ink_width(hint) * 0.46;
-        /* This instruction is HUD text even though the plates are in world
+        /* this instruction is hud text even though the plates are in world
          * space; compensate for the active world translation. */
         text_scaled(hint, battle_camera_x + (screen_w - tw) / 2, battle_camera_y + screen_h * 0.14,
                     RGB(255,255,255), 0.46);

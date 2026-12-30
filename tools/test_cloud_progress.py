@@ -835,7 +835,7 @@ def main():
         saved = (codecracker / "progress.dat").read_text(encoding="utf-8").split()
         assert len(saved) == 30 and saved[22:25] == ["3", "3", "1"] and saved[25:] == ["0", "0", "0", "0", "0"], saved
 
-        # Historical files ended at different field boundaries. Preserve all
+        # historical files ended at different field boundaries. preserve all
         # fields already present and infer missing ownership from selection.
         partial_cases = {
             "partial-corrupt": [100, 5],

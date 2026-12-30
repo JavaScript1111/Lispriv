@@ -1,4 +1,4 @@
-/* Startup notices, achievement/Rank banners, and battle FPS counter. */
+/* startup notices, achievement/rank banners, and battle fps counter. */
 
 static void update_warning(void) {
     if (warn_open != 1) {
@@ -12,8 +12,8 @@ static void update_warning(void) {
             warn_a = 0;
             warn_open = 0;
             warn_closing = 0;
-            /* A fresh install cannot fall through to the lobby as a guest.
-             * Existing local/online sessions may continue normally. */
+            /* a fresh install cannot fall through to the lobby as a guest.
+             * existing local/online sessions may continue normally. */
             if (net_login_status() != 2 && game_state != ST_LOGIN) {
                 require_account_login();
                 ui_nav_gen = ui_nav_gen + 1;
@@ -53,7 +53,7 @@ static void update_studio(void) {
 
 static char rank_toast_text_buf[128];
 
-/* Achievement notices have priority. If a fight also raises Rank, the Rank
+/* achievement notices have priority. if a fight also raises rank, the rank
  * banner waits and then uses the same top slide instead of covering it. */
 static void tick_achievement_toast(void) {
     if (ach_toast_t > 0) {
@@ -79,15 +79,11 @@ static const char *achievement_toast_text(void) {
     if (ach_toast_bit == ACH_TRUE_PUPPET) {
         return tr_achievement_true_puppet();
     }
-    /* BUK gift achievement: removed from normal play, Battle Pass only */
-    /* if (ach_toast_bit == ACH_BUK_GIFT) { */
-    /*     return tr_achievement_buk(); */
-    /* } */
     return tr_achievement_legends();
 }
 
 static const char *rank_toast_text(void) {
-    /* Keep the separator ASCII-only: the game font renders em dashes
+    /* keep the separator ascii-only: the game font renders em dashes
      * as question marks. */
     snprintf(rank_toast_text_buf, sizeof(rank_toast_text_buf), "%s %s %d",
              class_name_of(rank_toast_class), language == 1 ? "Ранг" : "Rank", (int)rank_toast_value);
@@ -132,15 +128,14 @@ static void draw_achievement_toast(void) {
         return;
     }
     if (rank_toast_t > 0) {
-        /* Rank uses the same regular progress-banner colour as achievements
+        /* rank uses the same regular progress-banner colour as achievements
          * and levels instead of the old orange special case. */
         draw_top_progress_toast(language == 1 ? "Ранг повышен" : "Rank up", rank_toast_text(), rank_toast_t,
                                 ui_purple);
     }
 }
 
-
-/* Battle FPS counter sampled from unclamped frame durations over 0.5 s windows. */
+/* battle fps counter sampled from unclamped frame durations over 0.5 s windows. */
 #define FPS_WINDOW 0.5
 #define FPS_GAP_MAX 0.5
 #define FPS_SCALE 0.45
@@ -179,7 +174,7 @@ static void draw_fps_meter(void) {
     double tt = text_ink_top(label) * FPS_SCALE;
     double x = screen_w - FPS_MARGIN - tw;
     double y = screen_h - FPS_MARGIN - th - tt;
-    /* Draw 1 px shadow behind FPS readout. */
+    /* draw 1 px shadow behind fps readout. */
     text_scaled(label, x + 1, y + 1, ui_alpha_color(0x000000u, alpha * (0xB0 / 255.0)), FPS_SCALE);
     text_scaled(label, x, y, ui_alpha_color(0x00FFFFFFu, alpha), FPS_SCALE);
 }

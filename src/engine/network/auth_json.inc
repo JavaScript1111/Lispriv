@@ -226,7 +226,7 @@ static long long now_ms(void) {
     return (long long)t.tv_sec * 1000 + t.tv_nsec / 1000000;
 }
 
-/* UTC milliseconds are shared by all clients. Monotonic now_ms() remains the
+/* utc milliseconds are shared by all clients. monotonic now_ms() remains the
  * right clock for retries and local timeouts, but must never timestamp global
  * banners or scheduled event switches because its epoch differs per device. */
 static long long wall_ms(void) {

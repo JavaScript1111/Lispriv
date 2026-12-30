@@ -27,20 +27,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets" / "hack"
 
-# Every command becomes a persistent inert prop. Event id 5 was removed; the
-# remaining ids are disco, plates, Santa, cube and weak-hit plates. Custom
+# every command becomes a persistent inert prop. event id 5 was removed; the
+# remaining ids are disco, plates, santa, cube and weak-hit plates. custom
 # 10/11 are a decorative tornado and one cloud. life=0 means cleanup on ban.
 COMMANDS = (
     (1, 1, 0),    # /event 1  -> silent disco ball
     (2, 1, 0),    # /event 2  -> two dead plates at the real plate anchors
-    (3, 1, 0),    # /event 3  -> Santa mannequin
+    (3, 1, 0),    # /event 3  -> santa mannequin
     (4, 1, 0),    # /event 4  -> collectible-cube mannequin
     (6, 1, 0),    # /event 6  -> weak-hit plates stay equally dead
     (10, 2, 0),   # /event 10 -> tornado that never spins or moves anything
     (11, 2, 0),   # /event 11 -> one cloud, spawned only after this line types
 )
 BUTTON_COUNT = 14   # menu buttons that rain down as physical cover
-CANE_COUNT = 10     # exactly ten Ded Moroz canes in the compensation rain
+CANE_COUNT = 10     # exactly ten ded moroz canes in the compensation rain
 CANE_CANDY = 3      # candies per collected cane
 
 

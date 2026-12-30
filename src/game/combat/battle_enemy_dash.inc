@@ -52,7 +52,7 @@ static void tick_enemy_dash(void) {
         }
         return;
     }
-    /* Ice never interrupts an enemy dash; only arena walls can end it. */
+    /* ice never interrupts an enemy dash; only arena walls can end it. */
     ice_move_enemy_body(&enemy->x, &enemy->y, enemy_half(),
                         enemy->x + enemy_dash_dx * azum_dash_speed * dt,
                         enemy->y + enemy_dash_dy * azum_dash_speed * dt);
@@ -180,8 +180,8 @@ static void enemy_start_super_now(void) {
     enemy_super_kind = 0;
 }
 
-/* Detect incoming attacks (punch, Azum dash & windup, Santa snowflake, ebuC
- * bouncing ball, Christmas snowballs, Astra strike, CodeCracker overclock)
+/* detect incoming attacks (punch, azum dash & windup, santa snowflake, ebuc
+ * bouncing ball, christmas snowballs, astra strike, codecracker overclock)
  * and return the incoming threat direction so the bot can sidestep cleanly. */
 static double enemy_threat_vector(double *out_tx, double *out_ty) {
     double dx = enemy->x - player->x;
@@ -237,7 +237,7 @@ static double enemy_threat_vector(double *out_tx, double *out_ty) {
 }
 
 static double enemy_evade_score(double dx, double dy, double tx, double ty) {
-    /* Score the full side-dodge length rather than an obsolete short step. */
+    /* score the full side-dodge length rather than an obsolete short step. */
     double ex = enemy->x + dx * (quick_dash_speed * DODGE_TIME);
     double ey = enemy->y + dy * (quick_dash_speed * DODGE_TIME);
     double margin = enemy->size + 22;
@@ -247,7 +247,7 @@ static double enemy_evade_score(double dx, double dy, double tx, double ty) {
     double back_step = 0 - (dx * tx + dy * ty);
     double player_gap = dist(ex, ey, player->x, player->y);
     double score = room * 2.0 + side_clear * 110 + back_step * 34;
-    /* A safe escape that leaves us near striking range permits a counter,
+    /* a safe escape that leaves us near striking range permits a counter,
      * instead of repeatedly fleeing across the arena after every dodge. */
     score -= fabs(player_gap - 115) * 1.2;
     if (ice_segment_hits(enemy->x, enemy->y, ex, ey, enemy_half()) == 1) {
@@ -269,7 +269,7 @@ static void enemy_pick_evade_dir(double tx, double ty, double *out_dx, double *o
     tx = tx / tm;
     ty = ty / tm;
 
-    /* Evaluate lateral, diagonal-back and straight-back routes.  All candidates
+    /* evaluate lateral, diagonal-back and straight-back routes.  all candidates
      * use the same dodge speed; only the route is smarter. */
     double cx[5] = {-ty, ty, -ty - tx * 0.52, ty - tx * 0.52, -tx};
     double cy[5] = {tx, -tx, tx - ty * 0.52, -tx - ty * 0.52, -ty};
@@ -341,7 +341,7 @@ static void enemy_activate_second_life(void) {
     ds_log("enemy second life cast");
 }
 
-/* Every bot class shares the player's ordinary quick-dash both to evade
+/* every bot class shares the player's ordinary quick-dash both to evade
  * incoming attacks/projectiles and to close gaps, followed by the 1.5 s boost. */
 static double enemy_tick_quick_dash(void) {
     enemy_quick_dash_cd = tick_down(enemy_quick_dash_cd);
@@ -581,7 +581,7 @@ static double enemy_tick_class_abilities(void) {
             enemy_start_astra_parry();
         }
     } else if (enemy_class == CLASS_CODECRACKER) {
-        /* Overclock before closing distance: its movement boost then creates
+        /* overclock before closing distance: its movement boost then creates
          * the intended contact-bite threat instead of a passive normal bot. */
         if (enemy_codecracker_overclock_active() == 0 && enemy_super_cd <= 0 && d <= enemy_dash_max_range) {
             enemy_codecracker_start();
@@ -596,14 +596,14 @@ static double enemy_tick_class_abilities(void) {
     } else if (enemy_class == CLASS_IZUM) {
         if (enemy_super_cd <= 0) {
             if (enemy_izum_cast_borrowed(d) == 1) {
-                /* Opportunistically reroll after casting so Izum cycles kits. */
+                /* opportunistically reroll after casting so izum cycles kits. */
                 if (enemy_izum_reroll_cd <= 0 && rand() % 100 < 65) {
                     enemy_izum_reroll();
                 }
                 return 1;
             }
-            /* Current borrowed ability does not fit the moment (for example,
-             * Cancel without Overclock or Turret with all slots full): reroll. */
+            /* current borrowed ability does not fit the moment (for example,
+             * cancel without overclock or turret with all slots full): reroll. */
             if (enemy_izum_reroll_cd <= 0) {
                 enemy_izum_reroll();
                 if (enemy_izum_cast_borrowed(d) == 1) {
@@ -621,8 +621,8 @@ static double enemy_tick_class_abilities(void) {
     if (christmas_snowballs_on() == 1 && d >= 105 && d <= 470 && enemy_christmas_throw() == 1) {
         return 0;
     }
-    /* Offensive quick-dash is now a deliberate punish / chase decision rather
-     * than a low-probability dice roll.  Its speed, duration and cooldown are
+    /* offensive quick-dash is now a deliberate punish / chase decision rather
+     * than a low-probability dice roll.  its speed, duration and cooldown are
      * unchanged. */
     if (enemy_quick_dash_cd <= 0 && enemy->freeze <= 0 && astra_parry_active() == 0 &&
         codecracker_super_active() == 0 && d >= 220 && d <= 360 &&

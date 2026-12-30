@@ -1,8 +1,8 @@
-/* A brief red full-screen flash gives the local player hit feedback without
+/* a brief red full-screen flash gives the local player hit feedback without
  * restoring fighter tinting or camera shake. */
 #define PLAYER_HURT_FLASH_FADE 0.15
 
-/* Return 1 when raised shield faces the incoming damage source. */
+/* return 1 when raised shield faces the incoming damage source. */
 static double block_covers(void) {
     if (dmg_from_k == 0) {
         return 1;
@@ -19,20 +19,20 @@ static double block_covers(void) {
 }
 
 static double take_damage(double dmg) {
-    /* The result is final. Delayed event/projectile callbacks may still arrive
+    /* the result is final. delayed event/projectile callbacks may still arrive
      * on the result frame, but must never restart death or alter the dead player. */
     if (finished != 0) {
         dmg_from_k = 0;
         return 1;
     }
-    /* The shared death animation owns the round once it starts: a follow-up
+    /* the shared death animation owns the round once it starts: a follow-up
      * strike is presentation only and never removes more health. */
     if (death_active() == 1) {
         dmg_from_k = 0;
         return 1;
     }
-    /* Incoming online attacks are gated at their named remote source, where
-     * the shared slot role is available. Environment and Solo damage continue
+    /* incoming online attacks are gated at their named remote source, where
+     * the shared slot role is available. environment and solo damage continue
      * through this common local mitigation gateway unchanged. */
     if (dodge_invuln > 0 || (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL)) { dmg_from_k = 0; return 0; }
     dmg = dmg * weak_hit_damage_mult();
@@ -44,17 +44,17 @@ static double take_damage(double dmg) {
         }
         return 0;
     }
-    /* Ignore damage when admin god mode is active. */
+    /* ignore damage when admin god mode is active. */
     if (admin_cheat_god() == 1) {
         dmg_from_k = 0;
         return 0;
     }
-    /* Record incoming hit before turret shields for flawless-win tracking. */
+    /* record incoming hit before turret shields for flawless-win tracking. */
     if (dmg > 0) {
         player_was_hit = 1;
     }
     double real = dmg;
-    /* Reduce frontal damage while blocking. */
+    /* reduce frontal damage while blocking. */
     if (player_block == 1 && block_covers() == 1) {
         real = real * block_guard;
         if (dmg > 0) {
@@ -65,16 +65,16 @@ static double take_damage(double dmg) {
     double impact_sy = dmg_from_k ? dmg_from_y : player->y - sin(player->angle);
     dmg_from_k = 0;
     if (codecracker_super_active() == 1) {
-        /* Apply CodeCracker's Overclock reduction, including a borrowed cast. */
+        /* apply codecracker's overclock reduction, including a borrowed cast. */
         real = real * (1 - codecracker_absorb_for(player_level));
     }
-    /* Every damage source flows through this one shield hook.  That keeps an
-     * ebuC turret from letting a projectile or special attack leak through. */
+    /* every damage source flows through this one shield hook.  that keeps an
+     * ebuc turret from letting a projectile or special attack leak through. */
     real = player_shield_absorb(real);
     if (player_class == CLASS_AZUM && azum_revived >= 1 && player_level >= 1) {
         real = real * (1 - clamp(azum_second_life_damage_reduction, 0, 0.9));
     }
-    /* A complete life bar needs more than two oversized hits to disappear. */
+    /* a complete life bar needs more than two oversized hits to disappear. */
     if (real > max_hit_damage) {
         real = max_hit_damage;
     }
@@ -88,7 +88,7 @@ static double take_damage(double dmg) {
     if (player->hp <= 0) {
         player->hp = 0;
         if (try_revive() == 0) {
-            /* Only an ordinary punch triggers the death animation; other kills finish immediately. */
+            /* only an ordinary punch triggers the death animation; other kills finish immediately. */
             death_resolve_player();
             return 1;
         }
@@ -96,7 +96,7 @@ static double take_damage(double dmg) {
     return 0;
 }
 
-/* Apply damage from a directional source position for frontal block checks. */
+/* apply damage from a directional source position for frontal block checks. */
 static double take_damage_at(double dmg, double sx, double sy) {
     dmg_from_x = sx;
     dmg_from_y = sy;
@@ -123,7 +123,7 @@ static void stun_enemy(double t) {
     if (t > enemy->stun) {
         enemy->stun = t;
     }
-        /* Clear admin stun flag so combat stun ring renders. */
+        /* clear admin stun flag so combat stun ring renders. */
         cheat_estun_mark = 0;
     if ((enemy->state >= 1 && enemy->state <= 3) || enemy->state == 5) {
         enemy->state = 0;
@@ -143,7 +143,7 @@ static void stun_player(double t) {
     }
 }
 
-/* Choose a random landing point inside the arena, preferring one safely
+/* choose a random landing point inside the arena, preferring one safely
  * separated from all living opponents. */
 static void azum_random_teleport(void) {
     double margin = player->size + 20;
@@ -196,7 +196,7 @@ static void azum_random_teleport(void) {
     dash_t = 0;
 }
 
-/* Azum's Second Life is an explicit second-super: restore the reduced health
+/* azum's second life is an explicit second-super: restore the reduced health
  * bar, escape to a random spot, and leave a resurrection-powder/dust burst. */
 static double azum_activate_second_life(void) {
     if (player_class != CLASS_AZUM || player->hp <= 0 || azum_revived >= 1 || finished != 0) {
@@ -232,8 +232,8 @@ static double azum_activate_second_life(void) {
     return 1;
 }
 
-/* Defeat is final.  The formerly automatic Azum revive is deliberately not
- * called here: Second Life must be pressed before the last HP is lost. */
+/* defeat is final.  the formerly automatic azum revive is deliberately not
+ * called here: second life must be pressed before the last hp is lost. */
 static double try_revive(void) { return 0; }
 
 static void tick_revive(void) {

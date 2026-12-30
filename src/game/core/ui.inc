@@ -29,7 +29,7 @@ static double locked_text(void) { return locked_text_alpha * 16777216 + text_col
 
 static double fade_color(double rgb, double t, double fade) {
     double a = clamp(t / fade, 0, 1);
-    /* Smoothstep: message text eases in and out instead of ramping linearly. */
+    /* smoothstep: message text eases in and out instead of ramping linearly. */
     a = a * a * (3 - 2 * a);
     return (1 + floor(a * 254)) * 0x1000000 + rgb;
 }
@@ -81,7 +81,7 @@ static void centered_text(const char *label, double x, double w, double y, uint3
     text_scaled(label, x + (w - tw) / 2, y, c, scale);
 }
 
-/* Draw cups and candies counters side by side. */
+/* draw cups and candies counters side by side. */
 static void money_pair(const char *left, const char *right, double x, double y, double scale, double gap) {
     double lw = text_ink_width(left) * scale;
     text_scaled(left, x, y, text_color, scale);
@@ -166,8 +166,8 @@ static void draw_nick_msg(const char *nick, const char *rest, double x, double y
     text_scaled(rest, x + nw, y, base, scale);
 }
 
-/* A screen may still use its backdrop curtain, but controls themselves never
- * enter, leave, shrink, fade, or stagger. A press only gets its colour pulse. */
+/* a screen may still use its backdrop curtain, but controls themselves never
+ * enter, leave, shrink, fade, or stagger. a press only gets its colour pulse. */
 static void ui_buttons_start_enter(void) {
     ui_button_phase = 0;
     ui_button_t = 0;
@@ -185,7 +185,7 @@ static void ui_buttons_tick(void) {
 
 static double ui_buttons_exit_complete(void) { return 1; }
 
-/* Navigation never shifts, resizes, or fades controls. */
+/* navigation never shifts, resizes, or fades controls. */
 static double ui_button_draw_x(double x, double y) {
     (void)y;
     return x;
@@ -208,12 +208,12 @@ static uint32_t ui_alpha_color(uint32_t rgb, double alpha) {
 }
 
 static double ui_battle_control_x(double x) {
-    /* The transition curtain supplies the fade; keep combat HUD geometry fixed
+    /* the transition curtain supplies the fade; keep combat hud geometry fixed
      * so a departing attack pad cannot visibly shoot off-screen. */
     return x;
 }
 
-/* Buttons use the gradient face alone; panels retain their own framing. */
+/* buttons use the gradient face alone; panels retain their own framing. */
 static void button_face(double x, double y, double w, double h, double col) {
     cb_button_gradient(x, y, w, h, btn_radius, col);
 }
@@ -222,7 +222,7 @@ static void button(const char *label, double x, double y, double w, double h) {
     button_fixed(label, x, y, w, h, ui_purple);
 }
 
-/* Draw button with custom face color. */
+/* draw button with custom face color. */
 static void button_fixed(const char *label, double x, double y, double w, double h, double face) {
     double mx = ui_button_draw_x(x, y);
     double fade = ui_button_transition_scale();
@@ -239,7 +239,7 @@ static void button_fixed(const char *label, double x, double y, double w, double
     text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)text_color, fade), s);
 }
 
-/* Draw disabled button without press animation. */
+/* draw disabled button without press animation. */
 static void button_disabled_scaled(const char *label, double x, double y, double w, double h, double scale) {
     double mx = ui_button_draw_x(x, y);
     double fade = ui_button_transition_scale();
@@ -250,7 +250,7 @@ static void button_disabled_scaled(const char *label, double x, double y, double
     text_in_box(label, bx, by, w * fade, h * fade, ui_alpha_color(RGB(180,180,180), fade), scale * fade);
 }
 
-/* Disabled card controls retain the same resting geometry as active ones. */
+/* disabled card controls retain the same resting geometry as active ones. */
 static void button_disabled_card(const char *label, double x, double y, double w, double h, double scale) {
     double fade = ui_button_transition_scale();
     if (fade <= 0.001) return;
@@ -279,7 +279,7 @@ static void button_scaled_color(const char *label, double x, double y, double w,
     text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)color, fade), scale * s);
 }
 
-/* A control inside a fixed card retains the card's resting bounds. */
+/* a control inside a fixed card retains the card's resting bounds. */
 static void button_scaled_card(const char *label, double x, double y, double w, double h, double scale,
                                uint32_t color) {
     double fade = ui_button_transition_scale();
@@ -293,22 +293,6 @@ static void button_scaled_card(const char *label, double x, double y, double w, 
     button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)blend_color(ui_purple, RGB(255,255,255), 0.05 * p), fade));
     press_button_glow(x, y, w, h, bx, by, bw, bh, btn_radius, fade);
     text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)color, fade), scale * s);
-}
-
-/* Draw scaled button with custom face color. */
-static void button_scaled_face(const char *label, double x, double y, double w, double h, double scale, uint32_t face) {
-    double mx = ui_button_draw_x(x, y);
-    double fade = ui_button_transition_scale();
-    if (fade <= 0.001) return;
-    double p = button_press_k(mx, y, w, h);
-    double s = fade * press_button_scale(mx, y, w, h);
-    double bx = mx + w * (1 - s) / 2;
-    double by = y + h * (1 - s) / 2;
-    double bw = w * s;
-    double bh = h * s;
-    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)blend_color(face, RGB(255,255,255), 0.05 * p), fade));
-    press_button_glow(mx, y, w, h, bx, by, bw, bh, btn_radius, fade);
-    text_in_box(label, bx, by, bw, bh, ui_alpha_color((uint32_t)text_color, fade), scale * s);
 }
 
 static void roundrect_outline(double x, double y, double w, double h, double rad, double t, uint32_t c) {
@@ -331,17 +315,17 @@ static void outline_arc(double cx, double cy, double rr, double t, uint32_t c, d
     line(cx + mx * 0.3827 * rr, cy + my * 0.9239 * rr, cx, cy + my * rr, t, c);
 }
 
-/* Apply active UI color palette (new purple theme vs classic rose theme). */
+/* apply active ui color palette (new purple theme vs classic rose theme). */
 static void apply_theme(void) {
     if (active_theme_mode() == 1 && winter_theme_on() == 1) {
-        /* New Year: frosty blue-violet rather than plain cyan-blue. */
+        /* new year: frosty blue-violet rather than plain cyan-blue. */
         ui_purple = RGB(82,110,186);
         bg_screen = 0x102A40;
         bg_gradient_bottom = 0x2C5A78;
         card_bg = RGB(30,65,92);
         card_ring = RGB(153,184,231);
     } else if (new_theme == 1) {
-        /* Ordinary controls use a muted violet with less magenta/pink. */
+        /* ordinary controls use a muted violet with less magenta/pink. */
         ui_purple = RGB(75,42,150);
         bg_screen = 0x1A1A2E;
         bg_gradient_bottom = 0x4A2E82;
@@ -367,43 +351,21 @@ static double battle_back_x(void) { return (screen_w - btn_w) / 2; }
 
 static double battle_back_y(void) { return back_y; }
 
-/* Result cards reuse the active button palette, including the frosty New Year
- * theme, so win and defeat screens stay consistent with the current UI. */
+/* result cards reuse the active button palette, including the frosty new year
+ * theme, so win and defeat screens stay consistent with the current ui. */
 static double result_face_color(void) { return ui_purple; }
 
-/* Battle controls never travel sideways; transition geometry shrinks/fades
- * around their own centres while battle scenery stays in place. */
-static void battle_button(const char *label, double x, double y, double w, double h, uint32_t face) {
-    double alpha = ui_battle_controls_alpha();
-    double p;
-    double s;
-    double bx, by, bw, bh;
-    if (alpha <= 0.001) {
-        return;
-    }
-    p = button_press_k(x, y, w, h);
-    s = ui_battle_controls_scale() * press_button_scale(x, y, w, h);
-    bx = x + w * (1 - s) / 2;
-    by = y + h * (1 - s) / 2;
-    bw = w * s;
-    bh = h * s;
-    button_face(bx, by, bw, bh, ui_alpha_color((uint32_t)blend_color(face, RGB(255,255,255), 0.05 * p), alpha));
-    press_button_glow(x, y, w, h, bx, by, bw, bh, btn_radius, alpha);
-    text_in_box(label, bx, by, bw, bh,
-                ui_alpha_color((uint32_t)text_color, alpha), s);
-}
-
 static void draw_battle_back(void) {
-    /* Identical menu button, independent of battle-pad opacity settings. */
+    /* identical menu button, independent of battle-pad opacity settings. */
     button(tr_back(), battle_back_x(), battle_back_y(), btn_w, btn_h);
 }
 
 static double battle_back_hit(double x, double y) { return hit_button(x, y, battle_back_x(), battle_back_y(), btn_w, btn_h); }
 
 static void screen_fill(void) {
-    /* Every visual theme gets the same smooth background wash.  The classic
+    /* every visual theme gets the same smooth background wash.  the classic
      * ordinary theme used to bypass it entirely, which made full-screen
-     * screens such as Texture packs look flat. */
+     * screens such as texture packs look flat. */
     double top = bg_screen;
     double bottom = bg_gradient_bottom;
     if (active_theme_mode() == 1 && christmas_active() == 1) {
@@ -412,7 +374,7 @@ static void screen_fill(void) {
     }
     rect(0, 0, screen_w, screen_h, top);
     draw_bottom_gradient(top, bottom);
-    /* Draw New Year snow beneath UI controls and modals. */
+    /* draw new year snow beneath ui controls and modals. */
     draw_christmas_under_notices();
 }
 
@@ -420,7 +382,7 @@ static void draw_bottom_gradient(double top, double bottom) {
     double h = bg_gradient_h;
     double bands = h / 2;
     double y0 = screen_h - h;
-    /* Use 2 px horizontal bands for smooth gradient transitions. */
+    /* use 2 px horizontal bands for smooth gradient transitions. */
     if (bands < bg_gradient_bands) {
         bands = bg_gradient_bands;
     }
@@ -450,14 +412,6 @@ static void card_state(double x, double y, double w, double h, double selected, 
     roundrect(x, y, w, h, btn_radius, shade(card_bg, k));
 }
 
-static void panel(double x, double y, double w, double h, double locked) {
-    if (locked == 1) {
-        roundrect(x, y, w, h, btn_radius, locked_bg());
-        return;
-    }
-    roundrect(x, y, w, h, btn_radius, ui_purple);
-}
-
 static double panel_text(double locked) {
     if (locked == 1) {
         return locked_text();
@@ -474,7 +428,7 @@ static void hud_bar_alpha(double bx, double by, double w, double h, double cur, 
     if (alpha <= 0.001) {
         return;
     }
-    /* The dark well already has an 0xDD opacity; apply the battle fade on
+    /* the dark well already has an 0xdd opacity; apply the battle fade on
      * top of it instead of letting the alpha byte become opaque at zero. */
     roundrect(bx, by, w, h, h / 2, ui_alpha_color(0x00171923u, alpha * (0xDD / 255.0)));
     shown = clamp(cur, 0, max);
@@ -517,7 +471,7 @@ static void draw_msg(const char *label, double y, double t) {
     }
 }
 
-/* Sliding-window touch velocity tracker immune to lift-off thumb roll and batched moves. */
+/* sliding-window touch velocity tracker immune to lift-off thumb roll and batched moves. */
 static void scroll_track_reset(ScrollTrack *st) { memset(st, 0, sizeof(*st)); }
 
 static void scroll_track_move(ScrollTrack *st, double d) {

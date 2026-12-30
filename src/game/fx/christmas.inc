@@ -1,7 +1,7 @@
-/* Holiday gameplay follows the public Firebase Christmas flag. */
+/* holiday gameplay follows the public firebase christmas flag. */
 static double christmas_snowballs_on(void) { return net_christmas() == 1 ? 1 : 0; }
 
-/* Snow covers every non-game screen while the New Year theme is selected. */
+/* snow covers every non-game screen while the new year theme is selected. */
 static double christmas_active(void) {
     return winter_theme_on() == 1;
 }
@@ -139,7 +139,7 @@ static void update_christmas_jingle(void) {
         return;
     }
     if (christmas_music_active() == 1) {
-        /* Stop either lobby loop when switching to the winter track. */
+        /* stop either lobby loop when switching to the winter track. */
         if (snd_playing(LOBBY_MUSIC) == 1 && strcmp(LOBBY_MUSIC, WINTER_JINGLE) != 0) {
             snd_stop(LOBBY_MUSIC);
         }
@@ -158,11 +158,11 @@ static void update_christmas_jingle(void) {
     }
 }
 
-/* Re-apply the palette when the selected theme or remote holiday flag changes. */
+/* re-apply the palette when the selected theme or remote holiday flag changes. */
 static double xmas_theme_sig = -1;
 static void update_christmas(void) {
     double sig;
-    /* Keep the public root flag polled even outside the shop. */
+    /* keep the public root flag polled even outside the shop. */
     (void)christmas_snowballs_on();
     sig = active_theme_mode() * 16 + winter_theme_on() * 8 + seasonal_content_allowed() * 4 +
           net_flags_reachable() * 2 + net_christmas();
@@ -175,12 +175,12 @@ static void update_christmas(void) {
     update_christmas_jingle();
 }
 
-/* Return 1 when backdrop snow pass should render behind UI and fading notices. */
+/* return 1 when backdrop snow pass should render behind ui and fading notices. */
 static double christmas_snow_under_notice_active(void) {
     if (christmas_ui_snow_active() == 0 || studio_open == 1) {
         return 0;
     }
-    /* Skip snow draw while warning modal is fully opaque. */
+    /* skip snow draw while warning modal is fully opaque. */
     if (warn_open == 1 && warn_a >= 1) {
         return 0;
     }

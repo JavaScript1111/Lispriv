@@ -1,4 +1,4 @@
-/* PC shim for Android AAssetManager file access. */
+/* pc shim for android aassetmanager file access. */
 #ifndef PC_SHIM_ANDROID_ASSET_MANAGER_H
 #define PC_SHIM_ANDROID_ASSET_MANAGER_H
 #include <stddef.h>
@@ -14,7 +14,7 @@ void AAssetDir_close(AAssetDir *dir);
 off_t AAsset_getLength(AAsset *asset);
 int AAsset_read(AAsset *asset, void *buf, size_t count);
 int AAsset_close(AAsset *asset);
-/* PC-only helpers: set/get the asset root and the shared manager instance. */
+/* pc-only helpers: set/get the asset root and the shared manager instance. */
 void pc_assets_set_root(const char *dir);
 AAssetManager *pc_asset_manager(void);
 #endif

@@ -2,8 +2,8 @@ static double punch_damage_multiplier(void) {
     return 1;
 }
 
-/* Ordinary punches are immediate and always use the same damage, lunge and
- * knockback. Holding the attack control never changes the hit. */
+/* ordinary punches are immediate and always use the same damage, lunge and
+ * knockback. holding the attack control never changes the hit. */
 static void start_punch_now(void) {
     astra_cancel_parry_for_punch();
     punch->x = player->x;
@@ -23,8 +23,8 @@ static void start_punch_now(void) {
 }
 
 static double punch_visual_stretch_for(double level, double progress) {
-    /* A punch briefly and very slightly pulls the texture along the strike,
-     * then snaps back. The hump is zero at the start and the end of the punch
+    /* a punch briefly and very slightly pulls the texture along the strike,
+     * then snaps back. the hump is zero at the start and the end of the punch
      * and peaks in the middle, so the stretch is smooth and quick in/out. */
     (void)level;
     if (punch_stretch_max <= 0) {
@@ -47,7 +47,7 @@ static double punch_visual_stretch(void) {
     if (punch_stretch_max <= 0 || punch_left <= 0 || punch_time <= 0.001) {
         return 0;
     }
-    /* Remaining punch time runs down to zero: progress 0 at the press, 1 at
+    /* remaining punch time runs down to zero: progress 0 at the press, 1 at
      * the end of the punch window. */
     return punch_visual_stretch_for(0, 1.0 - punch_left / punch_time);
 }
@@ -172,7 +172,7 @@ static void fire_quick_dash(void) {
     dash_snd();
 }
 
-/* Sideways relative to the fighter's facing, independent of class dashes. */
+/* sideways relative to the fighter's facing, independent of class dashes. */
 static void fire_dodge(int side) {
     if (boss_is_santa_dodge() == 1) return;
     if ((side != -1 && side != 1) || finished != 0 || player->hp <= 0 ||
@@ -189,8 +189,8 @@ static void fire_dodge(int side) {
     if (side < 0) dodge_left_cd = DODGE_COOLDOWN;
     else dodge_right_cd = DODGE_COOLDOWN;
     dodge_invuln = DODGE_TIME;
-    /* The existing source-specific protection gates prevent secondary effects
-     * (poison, grab, knockback), not only HP loss, while evading. */
+    /* the existing source-specific protection gates prevent secondary effects
+     * (poison, grab, knockback), not only hp loss, while evading. */
     revive_prot = fmax(revive_prot, DODGE_TIME);
     punch_lunge_left = punch_lunge_total = 0;
     punch->active = 0; punch->hit = 0; punch_left = 0; queued_punch = 0;
@@ -208,9 +208,9 @@ static void fire_super(void) {
     if (player_class == CLASS_RUBY) {
         if (ruby_allowed() != 1 || finished != 0 || super_cd > 0 ||
             player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || quick_dash_t > 0) return;
-        /* Stone: transform into an object. Each press cycles the form:
-         * normal Ruby -> stone -> ice -> normal Ruby. Each non-normal form
-         * lasts RUBY_FORM_TIME seconds, then reverts automatically. */
+        /* stone: transform into an object. each press cycles the form:
+         * normal ruby -> stone -> ice -> normal ruby. each non-normal form
+         * lasts ruby_form_time seconds, then reverts automatically. */
         double next_form = RUBY_FORM_NORMAL;
         if (ruby_form == RUBY_FORM_NORMAL) next_form = RUBY_FORM_STONE;
         else if (ruby_form == RUBY_FORM_STONE) next_form = RUBY_FORM_ICE;

@@ -72,7 +72,7 @@ static int push_state(PushCache *pc, unsigned gen) {
     return c == 200;
 }
 
-/* Conditional ETag GET helper: 1 = 200 body, 2 = 304 unchanged, 0 = error. */
+/* conditional etag get helper: 1 = 200 body, 2 = 304 unchanged, 0 = error. */
 static int pull_etag_node(const char *url, char *resp, size_t cap, char *etag, size_t etag_cap, const char *tag) {
     char fresh[96];
     int c;
@@ -112,7 +112,7 @@ static int parse_and_store_event(const char *json, unsigned gen) {
         ev = num_int(json, "mode", 0);
         at = num_ll(json, "at", 0);
     } else {
-        /* Legacy scalar event nodes still switch immediately. */
+        /* legacy scalar event nodes still switch immediately. */
         ev = num_int(json, "", 0);
         at = wall_ms();
     }
@@ -125,7 +125,7 @@ static int parse_and_store_event(const char *json, unsigned gen) {
         return 1;
     }
     if (now_ms() < event_local_until_ms) {
-        /* Retry this body after the local hold instead of caching its ETag. */
+        /* retry this body after the local hold instead of caching its etag. */
         unlock();
         return 0;
     }
@@ -164,9 +164,9 @@ static void parse_and_store_banner(const char *json, unsigned gen) {
         return;
     at = num_ll(json, "at", 0);
     until = num_ll(json, "until", 0);
-    /* Compatibility with banners written by an older build. Their timestamp
+    /* compatibility with banners written by an older build. their timestamp
      * was monotonic and cannot be compared between devices, so they retain the
-     * old receive-time countdown while all new banners use absolute UTC. */
+     * old receive-time countdown while all new banners use absolute utc. */
     if (at <= 0 || until <= at) {
         at = 0;
         until = 0;
@@ -264,7 +264,7 @@ static int claim_slot(unsigned gen) {
         if (net_log_ok())
             LOGERR("claim slot %d: PUT failed, HTTP %d", slot, code);
     }
-    /* A partial HTTP outage is not a full room. When all configured slots
+    /* a partial http outage is not a full room. when all configured slots
      * answered and none could be atomically claimed, retain the full state and
      * keep trying: a stale player lease may become reclaimable shortly. */
     if (usable == capacity && failed == 0)
@@ -413,7 +413,7 @@ static void read_players(const char *resp, unsigned gen) {
                 rp_lseq[slot] = seqs[slot];
                 rp_lch[slot] = t;
             } else if (seqs[slot] > 0 && seqs[slot] < rp_lseq[slot]) {
-                /* Ignore out-of-order snapshot older than already applied state. */
+                /* ignore out-of-order snapshot older than already applied state. */
                 if (t - rp_lch[slot] < PLAYER_STATE_STALE_MS && net.players[slot].online)
                     count++;
                 else
