@@ -63,6 +63,11 @@ int main(void) {
     fire_super(); assert(ruby_form == RUBY_FORM_STONE);
     fire_super(); assert(ruby_form == RUBY_FORM_ICE);
     fire_super(); assert(ruby_form == RUBY_FORM_NORMAL && ruby_form_t == 0);
+    /* The switch pad runs the same cycle and never changes the class:
+     * first press stone, second ice, third back to normal ruby. */
+    fire_super4(); assert(ruby_form == RUBY_FORM_STONE && player_class == CLASS_RUBY);
+    fire_super4(); assert(ruby_form == RUBY_FORM_ICE && player_class == CLASS_RUBY);
+    fire_super4(); assert(ruby_form == RUBY_FORM_NORMAL && ruby_form_t == 0 && player_class == CLASS_RUBY);
     /* Push (super2) costs a fraction of HP and knocks foes back. */
     reset_second_super(); player->hp = 50; enemy->hp = 0;
     fire_super2(); assert(fabs(player->hp - 44) < 1e-6 && super2_cd == 5);

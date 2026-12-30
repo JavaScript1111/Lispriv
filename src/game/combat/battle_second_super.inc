@@ -348,25 +348,36 @@ static void fire_super3(void) {
     ds_request_game_exit();
 }
 
-/* ruby class switch: temporarily fight as another class, then return to ruby.
- * the new class is published to the room so every peer renders the switch. */
+/* ruby transformation cycle shared by the stone pad and the switch pad:
+ * normal ruby -> stone -> ice -> normal ruby. each non-normal form lasts
+ * ruby_form_time seconds, then reverts automatically. offline the pads
+ * have no cooldown so successive presses cycle immediately; online rooms
+ * keep the level cooldown. */
+static void ruby_cycle_form(void) {
+    if (player_class != CLASS_RUBY || ruby_allowed() != 1 || finished != 0 ||
+        (ruby_offline_mode() == 0 && super_cd > 0) ||
+        player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || quick_dash_t > 0) {
+        return;
+    }
+    double next_form = RUBY_FORM_NORMAL;
+    if (ruby_form == RUBY_FORM_NORMAL) next_form = RUBY_FORM_STONE;
+    else if (ruby_form == RUBY_FORM_STONE) next_form = RUBY_FORM_ICE;
+    else next_form = RUBY_FORM_NORMAL;
+    ruby_form = next_form;
+    ruby_form_t = (next_form == RUBY_FORM_NORMAL) ? 0 : RUBY_FORM_TIME;
+    punch_lunge_left = 0;
+    player_vel_reset();
+    if (game_state == ST_ONLINE) net_publish_form(next_form);
+    super_cd = ruby_offline_mode() == 1 || admin_cheat_nocd() == 1 ? 0 : (player_level >= 3 ? 10 : 12);
+}
+
+/* ruby switch pad: the same transformation cycle - first press stone,
+ * second ice, third back to normal ruby. */
 static void fire_super4(void) {
     if (boss_is_santa_dodge() == 1) {
         return;
     }
-    if (player_class != CLASS_RUBY || ruby_allowed() != 1 || finished != 0 ||
-        player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || ruby_switch_t > 0) {
-        return;
-    }
-    static const double switch_classes[7] = {0, 1, 2, 3, 4, 6, 7};
-    double target = switch_classes[rand() % 7];
-    ruby_switch_from = CLASS_RUBY;
-    ruby_switch_cls = target;
-    ruby_switch_t = RUBY_SWITCH_TIME;
-    player_class = target;
-    if (game_state == ST_ONLINE) net_publish_cls(target);
-    ability_snd(current_skin() == SKIN_SPECIAL ? "void_reroll.wav" : REROLL_SOUND);
-    ds_log("ruby switched to class %g", target);
+    ruby_cycle_form();
 }
 
 /* ruby invisibility: vanish from foes for a few seconds. published to the room

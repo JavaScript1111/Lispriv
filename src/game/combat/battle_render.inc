@@ -916,10 +916,11 @@ static void draw_controls(void) {
             /* ruby's crash is always ready: it is an emergency exit, not a
              * cooldown action, so it shows no countdown. */
             draw_super_pad(atk4_x, atk4_y, SUPER_PAD_SECOND_COL, super_label_for(player_class, 3), 0, 0);
-            /* class switch and invisibility show their active duration as the
-             * countdown and are disabled while the effect is running. */
+            /* the switch pad runs the same transformation cycle as the stone
+             * pad, so it shows the shared transform cooldown; invisibility
+             * shows its active duration and is disabled while running. */
             draw_super_pad(atk5_x, atk5_y, SUPER_PAD_FIRST_COL, super_label_for(player_class, 4),
-                           ruby_switch_t, ruby_switch_t > 0 ? 1 : 0);
+                           super_cd, super_cd > 0 ? 1 : 0);
             draw_super_pad(atk6_x, atk6_y, SUPER_PAD_FIRST_COL, super_label_for(player_class, 5),
                            ruby_invis_t, ruby_invis_t > 0 ? 1 : 0);
         }
