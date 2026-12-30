@@ -402,8 +402,12 @@ static void draw_player_body_layer(void) {
     draw_guard(player->x, player->y, player->angle, player_block * alpha, player_scale);
     draw_purple_guard(player->x, player->y, player_purple_guard_visible() * alpha, player_scale);
     if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL) {
-        double ring_col = ruby_form == RUBY_FORM_STONE ? 0xCCAAAAAA : 0xCCBBDDFF;
-        ring(player->x, player->y, 38 * player_scale, 5, ring_col);
+        /* Transformed into an object: draw a bold, clearly visible outline so
+         * the stone/ice form is obvious on the battlefield. */
+        double ring_col = ruby_form == RUBY_FORM_STONE ? 0xE0AAAAAA : 0xE0BBDDFF;
+        double ring_col2 = ruby_form == RUBY_FORM_STONE ? 0x80606060 : 0x8088AAFF;
+        ring(player->x, player->y, 46 * player_scale, 7, ring_col);
+        ring(player->x, player->y, 34 * player_scale, 4, ring_col2);
     }
 }
 

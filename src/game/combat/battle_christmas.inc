@@ -54,9 +54,15 @@ static void battle_sync_super_layout(void) {
     atk2_y = screen_h - 270;
     atk3_y = screen_h - 270;
     /* Ruby's crash ability sits below the two combat supers, clear of the
-     * punch and dodge pads. */
+     * punch and dodge pads. Class-switch and invisibility flank it on the
+     * same row so all three Ruby-only pads are reachable. */
     atk4_x = screen_w - 190;
-    atk4_y = screen_h - 430;}
+    atk4_y = screen_h - 430;
+    atk5_x = screen_w - 300;
+    atk5_y = screen_h - 430;
+    atk6_x = screen_w - 90;
+    atk6_y = screen_h - 430;
+}
 
 /* Classes with abilities keep the snowball between them; without abilities
  * it sits above the punch instead. */

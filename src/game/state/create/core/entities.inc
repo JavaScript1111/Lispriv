@@ -57,6 +57,11 @@ atk3_y = 0;
 /* Ruby's third super pad: the crash ability. */
 atk4_x = 0;
 atk4_y = 0;
+/* Ruby's class-switch and invisibility pads. */
+atk5_x = 0;
+atk5_y = 0;
+atk6_x = 0;
+atk6_y = 0;
 joy_id = -1;
 dodge_left_cd = 0; dodge_right_cd = 0; dodge_invuln = 0;
 dodge_slider_id = -1; dodge_slider_start = dodge_slider_offset = 0; dodge_slider_fired = 0;
