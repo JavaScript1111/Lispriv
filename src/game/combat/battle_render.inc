@@ -330,13 +330,9 @@ static void draw_player_shadow_layer(void) {
     if (santa_back_active && quick_dash_t > 0)
         pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
     pang = fighter_loutka_draw_angle(FLOOK_ME, fighter_look_of(FLOOK_ME), pang);
-    /* a transformed ruby is a block, not a fighter: plain disc shadow. */
+    /* a transformed ruby is a block: its shadow is drawn with the block
+     * itself, so there is no fighter shadow here. */
     if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL && death_active() == 0) {
-        double block_r = ruby_form == RUBY_FORM_STONE
-            ? fmax(ruby_block_rx >= 1 ? ruby_block_rx : 40, ruby_block_ry >= 1 ? ruby_block_ry : 40)
-            : (ruby_block_r >= 1 ? ruby_block_r : ICE_HALF);
-        draw_shadow_blur_circle(px - shadow_off, py + shadow_off, block_r,
-                                shadow_alpha * 2.5 * clamp(alpha, 0, 1), block_r * 0.07);
         return;
     }
     draw_fighter_shadow(px, py, pang, fighter_look_of(FLOOK_ME),
@@ -391,6 +387,7 @@ static void draw_ruby_form_block(double x, double y, double form, double alpha) 
     if (form == RUBY_FORM_STONE) {
         double rx = ruby_block_rx >= 1 ? ruby_block_rx : 40;
         double ry = ruby_block_ry >= 1 ? ruby_block_ry : 40;
+        draw_wall_shadow(x, y, rx, ry, alpha);
         double w = rx * 2, h = ry * 2;
         double bx = x - rx, by = y - ry;
         double radius = fmin(14, fmin(w, h) / 2);
@@ -404,6 +401,8 @@ static void draw_ruby_form_block(double x, double y, double form, double alpha) 
         return;
     }
     double r = ruby_block_r >= 1 ? ruby_block_r : ICE_HALF;
+    draw_shadow_blur_circle(x - shadow_off, y + shadow_off, r,
+                            shadow_alpha * 2.5 * clamp(alpha, 0, 1), r * 0.07);
     unsigned a = (unsigned)(int)(0.42 * alpha * 255.0 + 0.5);
     unsigned edge = (unsigned)(int)(0.85 * alpha * 255.0 + 0.5);
     if (ultra_graphics == 1 && winter_theme_on() == 1) {
@@ -475,19 +474,6 @@ static void draw_player_body_layer(void) {
     if (block_form == 1) {
         /* stone wears the random-size arena wall block, ice the winter block. */
         draw_ruby_form_block(player->x, player->y, ruby_form, alpha);
-    }
-    if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL) {
-        /* transformed into an object: draw a bold, clearly visible outline so
-         * the stone/ice form is obvious on the battlefield. */
-        double ring_col = ruby_form == RUBY_FORM_STONE ? 0xE0AAAAAA : 0xE0BBDDFF;
-        double ring_col2 = ruby_form == RUBY_FORM_STONE ? 0x80606060 : 0x8088AAFF;
-        double block_r = ruby_form == RUBY_FORM_STONE
-            ? fmax(ruby_block_rx >= 1 ? ruby_block_rx : 40, ruby_block_ry >= 1 ? ruby_block_ry : 40)
-            : (ruby_block_r >= 1 ? ruby_block_r : ICE_HALF);
-        double ring_r = block_form == 1 ? block_r + 10 : 46 * player_scale;
-        double ring_r2 = block_form == 1 ? block_r + 20 : 34 * player_scale;
-        ring(player->x, player->y, ring_r, 7, ring_col);
-        ring(player->x, player->y, ring_r2, 4, ring_col2);
     }
 }
 

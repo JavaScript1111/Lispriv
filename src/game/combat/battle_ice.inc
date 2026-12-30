@@ -490,6 +490,27 @@ static double ice_bounce_ball(double ox, double oy, double *x, double *y, double
     return 1;
 }
 
+/* soft ground shadow for a wall block: two stacked rounded rectangles
+ * offset down-left like the fighter shadows, so the edge reads blurred. */
+static void draw_wall_shadow(double x, double y, double rx, double ry, double a) {
+    double sa = shadow_alpha * 2.5 * clamp(a, 0, 1);
+    if (sa <= 0.75) {
+        return;
+    }
+    double blur = fmin(rx, ry) * 0.18 + 3;
+    double bx = x - rx - shadow_off, by = y - ry + shadow_off;
+    double w = rx * 2, h = ry * 2;
+    double radius = fmin(14, fmin(w, h) / 2);
+    unsigned outer = (unsigned)(int)(sa * 0.45 + 0.5);
+    unsigned inner = (unsigned)(int)(sa * 0.75 + 0.5);
+    if (outer >= 1) {
+        roundrect(bx - blur, by - blur, w + blur * 2, h + blur * 2, radius + blur, (outer << 24) | 0x000000u);
+    }
+    if (inner >= 1) {
+        roundrect(bx, by, w, h, radius, (inner << 24) | 0x000000u);
+    }
+}
+
 /* light blue, semi-transparent cube with a pale edge highlight. */
 static void draw_ice(void) {
     int i;
@@ -504,6 +525,7 @@ static void draw_ice(void) {
             double w = b->rx * 2, h = b->ry * 2;
             double x = b->x - b->rx, y = b->y - b->ry;
             double radius = fmin(14, fmin(w, h) / 2);
+            draw_wall_shadow(b->x, b->y, b->rx, b->ry, b->a);
             /* an opaque base ensures even transparent texture pixels cannot
              * show the arena. clip both texture and darkening to the corners. */
             roundrect(x, y, w, h, radius, 0xFF9AA8ADu);
@@ -520,6 +542,8 @@ static void draw_ice(void) {
         }
         (void)core;
         (void)inset;
+        draw_shadow_blur_circle(b->x - shadow_off, b->y + shadow_off, b->r,
+                                shadow_alpha * 2.5 * clamp(b->a, 0, 1), b->r * 0.07);
         if (ultra_graphics == 1 && winter_theme_on() == 1) {
             /* frosted-glass blur behind ice blocks in snowy ultra graphics mode. */
             double r = b->r;
