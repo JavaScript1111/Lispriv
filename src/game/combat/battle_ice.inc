@@ -490,9 +490,10 @@ static double ice_bounce_ball(double ox, double oy, double *x, double *y, double
     return 1;
 }
 
-/* soft ground shadow for a wall block: two stacked rounded rectangles
- * offset down-left like the fighter shadows, so the edge reads blurred. */
-static void draw_wall_shadow(double x, double y, double rx, double ry, double a) {
+/* soft ground shadow for a wall or ice block: two stacked rounded
+ * rectangles offset down-left like the fighter shadows, so the edge reads
+ * blurred. the shadow matches the block silhouette (square for ice). */
+static void draw_block_shadow(double x, double y, double rx, double ry, double radius, double a) {
     double sa = shadow_alpha * 2.5 * clamp(a, 0, 1);
     if (sa <= 0.75) {
         return;
@@ -500,7 +501,6 @@ static void draw_wall_shadow(double x, double y, double rx, double ry, double a)
     double blur = fmin(rx, ry) * 0.18 + 3;
     double bx = x - rx - shadow_off, by = y - ry + shadow_off;
     double w = rx * 2, h = ry * 2;
-    double radius = fmin(14, fmin(w, h) / 2);
     unsigned outer = (unsigned)(int)(sa * 0.45 + 0.5);
     unsigned inner = (unsigned)(int)(sa * 0.75 + 0.5);
     if (outer >= 1) {
@@ -509,6 +509,72 @@ static void draw_wall_shadow(double x, double y, double rx, double ry, double a)
     if (inner >= 1) {
         roundrect(bx, by, w, h, radius, (inner << 24) | 0x000000u);
     }
+}
+
+/* 1 when the transformed ruby hugs an arena wall or the arena edge (within
+ * RUBY_WALL_GAP px); *nx and *ny receive the unit direction away from the
+ * closest wall. used for the green near-wall glow and the attack bounce. */
+static double ruby_near_wall(double *nx, double *ny) {
+    double px = player->x, py = player->y;
+    double half = player->size;
+    double best_gap = 1e18;
+    double best_nx = 0, best_ny = 0;
+    int i;
+    for (i = 0; i < ICE_MAX; i++) {
+        IceBlock *b = &ice_blocks[i];
+        double cx, cy, dx, dy, d, gap;
+        if (b->on == 0 || b->wall != 1) {
+            continue;
+        }
+        cx = clamp(px, b->x - b->rx, b->x + b->rx);
+        cy = clamp(py, b->y - b->ry, b->y + b->ry);
+        dx = px - cx;
+        dy = py - cy;
+        d = sqrt(dx * dx + dy * dy);
+        gap = d - half;
+        if (d < 0.001) {
+            dx = px - b->x;
+            dy = py - b->y;
+            d = sqrt(dx * dx + dy * dy);
+            if (d < 0.001) {
+                dx = 1;
+                dy = 0;
+                d = 1;
+            }
+            gap = 0 - half;
+        }
+        if (gap < best_gap) {
+            best_gap = gap;
+            best_nx = dx / d;
+            best_ny = dy / d;
+        }
+    }
+    if (px - half < best_gap) {
+        best_gap = px - half;
+        best_nx = 1;
+        best_ny = 0;
+    }
+    if (battle_world_w() - half - px < best_gap) {
+        best_gap = battle_world_w() - half - px;
+        best_nx = -1;
+        best_ny = 0;
+    }
+    if (py - half < best_gap) {
+        best_gap = py - half;
+        best_nx = 0;
+        best_ny = 1;
+    }
+    if (battle_world_h() - half - py < best_gap) {
+        best_gap = battle_world_h() - half - py;
+        best_nx = 0;
+        best_ny = -1;
+    }
+    if (best_gap <= RUBY_WALL_GAP) {
+        *nx = best_nx;
+        *ny = best_ny;
+        return 1;
+    }
+    return 0;
 }
 
 /* light blue, semi-transparent cube with a pale edge highlight. */
@@ -525,7 +591,7 @@ static void draw_ice(void) {
             double w = b->rx * 2, h = b->ry * 2;
             double x = b->x - b->rx, y = b->y - b->ry;
             double radius = fmin(14, fmin(w, h) / 2);
-            draw_wall_shadow(b->x, b->y, b->rx, b->ry, b->a);
+            draw_block_shadow(b->x, b->y, b->rx, b->ry, radius, b->a);
             /* an opaque base ensures even transparent texture pixels cannot
              * show the arena. clip both texture and darkening to the corners. */
             roundrect(x, y, w, h, radius, 0xFF9AA8ADu);
@@ -542,8 +608,7 @@ static void draw_ice(void) {
         }
         (void)core;
         (void)inset;
-        draw_shadow_blur_circle(b->x - shadow_off, b->y + shadow_off, b->r,
-                                shadow_alpha * 2.5 * clamp(b->a, 0, 1), b->r * 0.07);
+        draw_block_shadow(b->x, b->y, b->r, b->r, 10, b->a);
         if (ultra_graphics == 1 && winter_theme_on() == 1) {
             /* frosted-glass blur behind ice blocks in snowy ultra graphics mode. */
             double r = b->r;

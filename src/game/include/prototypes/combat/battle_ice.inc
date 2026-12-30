@@ -7,7 +7,8 @@ static void ice_avoid_vector(double x, double y, double gx, double gy, double *v
 static double ice_segment_hits(double x0, double y0, double x1, double y1, double rad);
 static double ice_bounce_ball(double ox, double oy, double *x, double *y, double rad, double *vx, double *vy);
 static void draw_ice(void);
-static void draw_wall_shadow(double x, double y, double rx, double ry, double a);
+static void draw_block_shadow(double x, double y, double rx, double ry, double radius, double a);
+static double ruby_near_wall(double *nx, double *ny);
 double ice_near_fighter(double x, double y, double gap);
 static double ice_blocks_punch(double px, double py, double pdx, double pdy, double reach, double width,
                                double tx, double ty);

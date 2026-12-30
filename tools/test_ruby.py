@@ -50,19 +50,19 @@ int main(void) {
     assert(player_level == 4 && stub_ruby_level == 4 && stub_ruby_unlocked == 4);
     select_level(CLASS_RUBY, 2);
     assert(player_level == 2 && stub_ruby_level == 2 && stub_ruby_unlocked == 4);
-    /* Stone (super1) transforms Ruby into an object; the first press enters
-     * stone form for RUBY_FORM_TIME seconds. offline the transform pad has
-     * no cooldown, so successive presses cycle immediately. */
+    /* Stone (super1) transforms Ruby into an object; the form is permanent
+     * until cycled again. offline the pads have no cooldown. */
     player->max_hp = 100; player->hp = 50; ruby_drain_t = 999; dt = 1;
     fire_super(); assert(ruby_form == RUBY_FORM_STONE && ruby_form_t == RUBY_FORM_TIME && super_cd == 0);
     for (int i = 0; i < 4; i++) tick_second_super();
-    assert(ruby_form == RUBY_FORM_STONE && ruby_form_t == RUBY_FORM_TIME - 4);
+    assert(ruby_form == RUBY_FORM_STONE && ruby_form_t == RUBY_FORM_TIME);
     assert(fabs(player->hp - (50 + 100 * 0.16 * 4 / RUBY_FORM_TIME)) < 1e-6);
-    /* Each press cycles the form: stone -> ice -> normal Ruby. */
+    /* The stone pad enters stone; while transformed it becomes the run
+     * pad and the switch pad cycles stone -> ice -> normal Ruby. */
     reset_second_super(); super_cd = 0;
     fire_super(); assert(ruby_form == RUBY_FORM_STONE);
-    fire_super(); assert(ruby_form == RUBY_FORM_ICE);
-    fire_super(); assert(ruby_form == RUBY_FORM_NORMAL && ruby_form_t == 0);
+    fire_super4(); assert(ruby_form == RUBY_FORM_ICE);
+    fire_super4(); assert(ruby_form == RUBY_FORM_NORMAL && ruby_form_t == 0);
     /* The switch pad runs the same cycle and never changes the class:
      * first press stone, second ice, third back to normal ruby. */
     fire_super4(); assert(ruby_form == RUBY_FORM_STONE && player_class == CLASS_RUBY);
@@ -74,13 +74,35 @@ int main(void) {
                          ruby_block_ry >= 25 && ruby_block_ry <= 80);
     fire_super4(); assert(ruby_form == RUBY_FORM_ICE && ruby_block_r == ICE_HALF);
     fire_super4(); assert(ruby_form == RUBY_FORM_NORMAL);
+    /* Run: the stone pad while transformed starts the brief aim stop
+     * instead of cycling; the burst then settles toward the run speed. */
+    fire_super(); assert(ruby_form == RUBY_FORM_STONE);
+    fire_super(); assert(ruby_form == RUBY_FORM_STONE && ruby_run_aim_t == RUBY_RUN_AIM_TIME && ruby_run_speed == 0);
+    joy.dx = 1; joy.dy = 0; dt = 0.05;
+    tick_second_super();
+    assert(ruby_run_dir_x > 0.9 && ruby_override_on == 1 && ruby_override_vx == 0);
+    for (int i = 0; i < 10; i++) tick_second_super();
+    assert(ruby_run_aim_t == 0 && ruby_run_speed > 0 && ruby_override_vx > 0);
+    { double boost = ruby_run_speed;
+      for (int i = 0; i < 40; i++) tick_second_super();
+      assert(ruby_run_speed < boost && ruby_run_speed > 0 && ruby_override_on == 1 && ruby_override_vx > 0); }
+    joy.dx = 0; joy.dy = 0;
+    /* Beside a wall an attack press bounces off it instead of punching. */
+    ice_reset(); IceBlock *w0 = &ice_blocks[0];
+    w0->on = 1; w0->wall = 1; w0->a = 1; w0->x = 500; w0->y = 300; w0->rx = 60; w0->ry = 30;
+    player->x = 500 - 60 - player->size - 5; player->y = 300; player->angle = 0;
+    { double nx = 0, ny = 0;
+      assert(ruby_near_wall(&nx, &ny) == 1 && nx < -0.9 && fabs(ny) < 0.1); }
+    fire_punch();
+    assert(ruby_bounce_vx < 0 && ruby_form == RUBY_FORM_STONE);
+    ice_reset();
     /* Push (super2) costs a fraction of HP and knocks foes back. */
     reset_second_super(); player->hp = 50; enemy->hp = 0;
     fire_super2(); assert(fabs(player->hp - 44) < 1e-6 && super2_cd == 5);
     select_level(CLASS_RUBY, 4); reset_second_super(); super_cd = 0; player->hp = 50;
     fire_super(); assert(super_cd == 0);
     fire_super2(); assert(super2_cd == 4);
-    /* Stone form: slow, damage-immune, no dash, then reverts to normal. */
+    /* Stone form: slow, damage-immune, no dash, permanent until cycled. */
     set_class_progress(CLASS_RUBY, 0, 0); sync_selected_class(); reset_battle();
     player->max_hp = 100; player->hp = 50; ruby_drain_t = 999; player_level = 2;
     fire_super(); assert(ruby_form == RUBY_FORM_STONE && ruby_form_t == RUBY_FORM_TIME && player->hp == 50);
@@ -89,8 +111,11 @@ int main(void) {
     fire_quick_dash(); assert(quick_dash_t == 0);
     dt = 1;
     for (int i = 0; i < 6; i++) tick_second_super();
-    assert(ruby_form == RUBY_FORM_NORMAL && ruby_form_t == 0);
+    /* permanent: still stone long past the old form time, still immune. */
+    assert(ruby_form == RUBY_FORM_STONE);
     assert(fabs(player->hp - 66) < 1e-6);
+    take_damage(2); assert(fabs(player->hp - 66) < 1e-6);
+    fire_super4(); fire_super4(); assert(ruby_form == RUBY_FORM_NORMAL);
     take_damage(2); assert(player->hp < 66);
     /* Offline invisibility: no damage reaches the hidden ruby and the bot
      * loses its scent - a committed swing is dropped and it stays put. */
@@ -109,8 +134,8 @@ int main(void) {
     fire_super5(); assert(ruby_invis_t == RUBY_INVIS_TIME && ruby_offline_invisible() == 1);
     take_damage(20); assert(player->hp == 50);
     fire_super(); assert(ruby_form == RUBY_FORM_STONE && super_cd == 0);
-    fire_super(); assert(ruby_form == RUBY_FORM_ICE);
-    fire_super(); assert(ruby_form == RUBY_FORM_NORMAL && ruby_invis_t == RUBY_INVIS_TIME);
+    fire_super4(); assert(ruby_form == RUBY_FORM_ICE);
+    fire_super4(); assert(ruby_form == RUBY_FORM_NORMAL && ruby_invis_t == RUBY_INVIS_TIME);
     ruby_invis_t = 0;
     game_state = ST_SOLO;
     /* Stone/ice draw proof: the fighter sprite must not be drawn at all in
@@ -122,11 +147,11 @@ int main(void) {
     { int gt0 = ground_tiles, rr0 = adm_rr_n, ff0 = fighter_fade_n, tr0 = tex_region_round_draws;
       draw_player_body_layer();
       assert(ground_tiles == gt0 && fighter_fade_n == ff0 && adm_rr_n > rr0 && tex_region_round_draws > tr0); }
-    fire_super(); assert(ruby_form == RUBY_FORM_ICE);
+    fire_super4(); assert(ruby_form == RUBY_FORM_ICE);
     { int gt0 = ground_tiles, rr0 = adm_rr_n, ff0 = fighter_fade_n;
       draw_player_body_layer();
       assert(ground_tiles == gt0 && fighter_fade_n == ff0 && adm_rr_n > rr0); }
-    fire_super(); assert(ruby_form == RUBY_FORM_NORMAL);
+    fire_super4(); assert(ruby_form == RUBY_FORM_NORMAL);
     { int gt0 = ground_tiles;
       draw_player_body_layer();
       assert(ground_tiles > gt0); }

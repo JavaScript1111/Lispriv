@@ -379,6 +379,22 @@ static void draw_purple_guard(double x, double y, double on, double scale) {
     ring(x, y, r, clamp(r * 0.13, 3, 5), 0xD8B35CFF);
 }
 
+/* green highlight while the transformed ruby hugs a wall: an attack press
+ * in this state bounces off the wall. */
+static void ruby_wall_glow(double x, double y, double w, double h, double radius, double alpha) {
+    double nx = 0, ny = 0;
+    if (ruby_near_wall(&nx, &ny) == 1) {
+        unsigned ga = (unsigned)(int)(0.32 * alpha * 255.0 + 0.5);
+        unsigned ge = (unsigned)(int)(0.9 * alpha * 255.0 + 0.5);
+        if (ga >= 1) {
+            roundrect(x, y, w, h, radius, (ga << 24) | 0x20FF60u);
+        }
+        if (ge >= 1) {
+            roundrect_outline(x, y, w, h, radius, 3, (ge << 24) | 0x20FF60u);
+        }
+    }
+}
+
 /* one arena block centred on x,y, exactly like the themed arena obstacles:
  * stone is a random-size arena wall block (rolled width and height), ice is
  * an exact copy of a winter arena ice block (frosted glass in ultra winter
@@ -387,10 +403,10 @@ static void draw_ruby_form_block(double x, double y, double form, double alpha) 
     if (form == RUBY_FORM_STONE) {
         double rx = ruby_block_rx >= 1 ? ruby_block_rx : 40;
         double ry = ruby_block_ry >= 1 ? ruby_block_ry : 40;
-        draw_wall_shadow(x, y, rx, ry, alpha);
         double w = rx * 2, h = ry * 2;
         double bx = x - rx, by = y - ry;
         double radius = fmin(14, fmin(w, h) / 2);
+        draw_block_shadow(x, y, rx, ry, radius, alpha);
         unsigned base_a = (unsigned)(int)(255.0 * alpha + 0.5);
         roundrect(bx, by, w, h, radius, (base_a << 24) | 0x9AA8ADu);
         if (alpha >= 0.99) {
@@ -398,11 +414,11 @@ static void draw_ruby_form_block(double x, double y, double form, double alpha) 
         }
         roundrect(bx, by, w, h, radius, ((unsigned)(int)(0.40 * alpha * 255.0 + 0.5) << 24) | 0x000000u);
         roundrect_sunlight(bx, by, w, h, radius, 0.85 * alpha);
+        ruby_wall_glow(bx, by, w, h, radius, alpha);
         return;
     }
     double r = ruby_block_r >= 1 ? ruby_block_r : ICE_HALF;
-    draw_shadow_blur_circle(x - shadow_off, y + shadow_off, r,
-                            shadow_alpha * 2.5 * clamp(alpha, 0, 1), r * 0.07);
+    draw_block_shadow(x, y, r, r, 10, alpha);
     unsigned a = (unsigned)(int)(0.42 * alpha * 255.0 + 0.5);
     unsigned edge = (unsigned)(int)(0.85 * alpha * 255.0 + 0.5);
     if (ultra_graphics == 1 && winter_theme_on() == 1) {
@@ -425,11 +441,13 @@ static void draw_ruby_form_block(double x, double y, double form, double alpha) 
         roundrect(x0 + 4, y0 + 4, d - 8, d * 0.42, 7, (sheen << 24) | 0xFFFFFFu);
         roundrect_sunlight(x0, y0, d, d, 10, 0.95 * alpha);
         roundrect_outline(x0, y0, d, d, 10, 3, (edge << 24) | 0xE8F6FFu);
+        ruby_wall_glow(x0, y0, d, d, 10, alpha);
         return;
     }
     roundrect(x - r, y - r, r * 2, r * 2, 10, (a << 24) | 0x9BD8F7u);
     roundrect_sunlight(x - r, y - r, r * 2, r * 2, 10, 0.95 * alpha);
     roundrect_outline(x - r, y - r, r * 2, r * 2, 10, 3, (edge << 24) | 0xE8F6FFu);
+    ruby_wall_glow(x - r, y - r, r * 2, r * 2, 10, alpha);
 }
 
 static void draw_player_body_layer(void) {

@@ -432,7 +432,20 @@ static void move_player(void) {
     tick_dust(dash_dx, dash_dy, 1);
     return;
     }
-    player_walk_move(player_walk_speed());
+    if (ruby_override_on == 1) {
+        double jm = sqrt(joy.dx * joy.dx + joy.dy * joy.dy);
+        if (jm > 0.15) {
+            player->angle = atan2(joy.dy, joy.dx);
+        }
+        ice_move_body(&player->x, &player->y, player_half(),
+                      player->x + ruby_override_vx * dt, player->y + ruby_override_vy * dt);
+        if (player->x < player->size) player->x = player->size;
+        if (player->x > battle_world_w() - player->size) player->x = battle_world_w() - player->size;
+        if (player->y < player->size) player->y = player->size;
+        if (player->y > battle_world_h() - player->size) player->y = battle_world_h() - player->size;
+    } else {
+        player_walk_move(player_walk_speed());
+    }
     tick_punch_lunge();
     ice_push_point(&player->x, &player->y, player_half());
     {

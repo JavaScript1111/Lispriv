@@ -43,7 +43,8 @@ int main(void) {
     ice_reset(); IceBlock *cube=&ice_blocks[0];
     cube->on=1; cube->wall=0; cube->a=0.5; cube->x=500; cube->y=300; cube->r=30;
     adm_reset_log(); stub_round_sunlight_n=0; draw_ice();
-    assert(adm_rr_n==1 && stub_round_sunlight_n==1);
+    assert(adm_rr_n==3 && adm_rr_colors[0]==0x1B000000u && adm_rr_colors[1]==0x2D000000u &&
+           (adm_rr_colors[2]&0xFFFFFFu)==0x9BD8F7u && stub_round_sunlight_n==1);
     ice_reset();
     screen_w=720; screen_h=400;
     player->x=battle_world_w()*0.5; player->y=battle_world_h()*0.5;

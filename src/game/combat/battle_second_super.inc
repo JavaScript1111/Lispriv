@@ -23,7 +23,7 @@ static const char *izum_borrowed_label(void) {
 
 static const char *super_label_for(double cls, double slot) {
     if (cls == CLASS_RUBY) {
-        if (slot == 1) return "Stone";
+        if (slot == 1) return ruby_form != RUBY_FORM_NORMAL ? "Run" : "Stone";
         if (slot == 2) return "Push";
         if (slot == 3) return "Crash";
         if (slot == 4) return "Switch";
@@ -57,6 +57,15 @@ static void reset_second_super(void) {
     ruby_block_rx = 40;
     ruby_block_ry = 40;
     ruby_block_r = ICE_HALF;
+    ruby_run_aim_t = 0;
+    ruby_run_speed = 0;
+    ruby_run_dir_x = 1;
+    ruby_run_dir_y = 0;
+    ruby_bounce_vx = 0;
+    ruby_bounce_vy = 0;
+    ruby_override_on = 0;
+    ruby_override_vx = 0;
+    ruby_override_vy = 0;
     ruby_drain_t = 1;
     ruby_push_t = 0;
     ruby_invis_t = 0;
@@ -68,10 +77,89 @@ static void reset_second_super(void) {
     izum_first_ability = rand() % IZUM_BORROW_COUNT;
 }
 
+/* transformed ruby run, started by the stone pad (it becomes the run pad
+ * while transformed): a brief full stop to aim with the joystick, then a
+ * fast burst that settles down to this ability's normal run speed. the
+ * movement tick applies the ruby_override velocity while it is on. */
+static void ruby_start_run(void) {
+    if (player_class != CLASS_RUBY || ruby_form == RUBY_FORM_NORMAL || ruby_allowed() != 1 ||
+        finished != 0 || player_stun > 0 || player_freeze > 0 || player_grabbed() == 1) {
+        return;
+    }
+    ruby_run_aim_t = RUBY_RUN_AIM_TIME;
+    ruby_run_speed = 0;
+    ruby_run_dir_x = cos(player->angle);
+    ruby_run_dir_y = sin(player->angle);
+    ruby_bounce_vx = 0;
+    ruby_bounce_vy = 0;
+}
+
+static void tick_ruby_run(void) {
+    double jm = sqrt(joy.dx * joy.dx + joy.dy * joy.dy);
+    double bs = sqrt(ruby_bounce_vx * ruby_bounce_vx + ruby_bounce_vy * ruby_bounce_vy);
+    if (bs > 0.01) {
+        /* wall bounce: fast rebound away from the wall, easing out. */
+        ruby_override_on = 1;
+        ruby_override_vx = ruby_bounce_vx;
+        ruby_override_vy = ruby_bounce_vy;
+        double k = 1 / (1 + dt * 9);
+        ruby_bounce_vx = ruby_bounce_vx * k;
+        ruby_bounce_vy = ruby_bounce_vy * k;
+        if (bs * k < 5) {
+            ruby_bounce_vx = 0;
+            ruby_bounce_vy = 0;
+        }
+        return;
+    }
+    if (ruby_run_aim_t > 0) {
+        /* full stop while aiming: the joystick sets the run direction. */
+        ruby_override_on = 1;
+        ruby_override_vx = 0;
+        ruby_override_vy = 0;
+        if (jm > 0.15) {
+            ruby_run_dir_x = joy.dx / jm;
+            ruby_run_dir_y = joy.dy / jm;
+        }
+        ruby_run_aim_t = tick_down(ruby_run_aim_t);
+        if (ruby_run_aim_t <= 0) {
+            ruby_run_speed = joy_speed * CUBE_SPEED_MULT * 1.5;
+        }
+        return;
+    }
+    if (ruby_run_speed > 0) {
+        if (jm <= 0.15) {
+            ruby_run_speed = 0;
+            ruby_override_on = 0;
+            return;
+        }
+        double settle = joy_speed * CUBE_SPEED_MULT * 0.85;
+        if (ruby_run_speed > settle) {
+            ruby_run_speed = settle + (ruby_run_speed - settle) / (1 + dt * 3);
+        }
+        double want_a = atan2(joy.dy, joy.dx);
+        double cur_a = atan2(ruby_run_dir_y, ruby_run_dir_x);
+        double diff = want_a - cur_a;
+        while (diff > pi) diff = diff - 2 * pi;
+        while (diff < -pi) diff = diff + 2 * pi;
+        double turn = clamp(diff, -6 * dt, 6 * dt);
+        cur_a = cur_a + turn;
+        ruby_run_dir_x = cos(cur_a);
+        ruby_run_dir_y = sin(cur_a);
+        ruby_override_on = 1;
+        ruby_override_vx = ruby_run_dir_x * ruby_run_speed;
+        ruby_override_vy = ruby_run_dir_y * ruby_run_speed;
+        return;
+    }
+    ruby_override_on = 0;
+    ruby_override_vx = 0;
+    ruby_override_vy = 0;
+}
+
 static void tick_second_super(void) {
     ruby_push_t = tick_down(ruby_push_t);
     double invis_was = ruby_invis_t > 0 ? 1 : 0;
     ruby_invis_t = tick_down(ruby_invis_t);
+    tick_ruby_run();
     if (invis_was == 1 && ruby_invis_t <= 0 && game_state == ST_ONLINE) {
         net_publish_invis(0);
     }
@@ -100,15 +188,8 @@ static void tick_second_super(void) {
         }
         if (player->hp <= 0) { death_resolve_player(); return; }
     }
-    /* now tick the transform timer and revert to normal ruby when it runs out. */
-    if (ruby_form != RUBY_FORM_NORMAL) {
-        ruby_form_t = tick_down(ruby_form_t);
-        if (ruby_form_t <= 0) {
-            ruby_form = RUBY_FORM_NORMAL;
-            ruby_form_t = 0;
-            if (game_state == ST_ONLINE) net_publish_form(RUBY_FORM_NORMAL);
-        }
-    }
+    /* transformed forms are permanent: they last until the player cycles
+     * them with the stone/switch pad, there is no automatic revert. */
     /* ice form: any foe that touches the transformed ruby is frozen briefly. */
     if (ruby_form == RUBY_FORM_ICE && (game_state == ST_SOLO || game_state == ST_BOSS) &&
         enemy->hp > 0 && circle_hits_enemy(player->x, player->y, RUBY_ICE_CONTACT_RADIUS) == 1) {
@@ -380,6 +461,13 @@ static void ruby_cycle_form(void) {
     player_vel_reset();
     if (game_state == ST_ONLINE) net_publish_form(next_form);
     super_cd = ruby_offline_mode() == 1 || admin_cheat_nocd() == 1 ? 0 : (player_level >= 3 ? 10 : 12);
+    ruby_run_aim_t = 0;
+    ruby_run_speed = 0;
+    ruby_bounce_vx = 0;
+    ruby_bounce_vy = 0;
+    ruby_override_on = 0;
+    ruby_override_vx = 0;
+    ruby_override_vy = 0;
 }
 
 /* ruby switch pad: the same transformation cycle - first press stone,
