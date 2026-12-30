@@ -425,6 +425,17 @@ void net_publish_crash(double crash) {
     stub_crash[0] = crash;
 }
 double net_player_crash(double slot) { return stub_crash[(int)slot]; }
+static double stub_poke[4], stub_pkx[4], stub_pky[4], stub_invis[4], stub_pubcls[4];
+void net_publish_poke(double x, double y, double poke) {
+    (void)x; (void)y;
+    stub_poke[0] = poke;
+}
+void net_publish_invis(double on) { stub_invis[0] = on; }
+void net_publish_cls(double cls) { stub_pubcls[0] = cls; }
+double net_player_poke(double slot) { return stub_poke[(int)slot]; }
+double net_player_poke_x(double slot) { return stub_pkx[(int)slot]; }
+double net_player_poke_y(double slot) { return stub_pky[(int)slot]; }
+double net_player_invis(double slot) { return stub_invis[(int)slot]; }
 static double stub_brick[4], stub_bkx[4], stub_bky[4], stub_bkdx[4], stub_bkdy[4];
 void net_publish_brick(double x, double y, double dx, double dy, double shot) {
     (void)x;
@@ -3743,6 +3754,8 @@ static char stub_prep_name[25];
 static char stub_prep_pass[64];
 static int stub_prep_create;
 static int stub_prep_calls;
+static double stub_prep_theme;
+static double stub_prep_seed;
 void net_roomlist_fetch(const char *url) { (void)url; stub_roomlist_status = 2; }
 double net_roomlist_status(void) { return stub_roomlist_status; }
 double net_roomlist_count(void) { return stub_roomlist_count; }
@@ -3750,8 +3763,27 @@ const char *net_roomlist_name(double idx) {
     int i = (int)idx;
     return (i >= 0 && i < stub_roomlist_count) ? stub_room_names[i] : "";
 }
-void net_room_prepare(const char *url, const char *name, const char *pass, double create) {
+static double stub_room_meta_ret;
+static double stub_room_meta_theme;
+static double stub_room_meta_seed;
+double net_room_load_meta(const char *base, const char *name) {
+    (void)base;
+    (void)name;
+    if (stub_room_meta_ret == 1) {
+        room_theme = stub_room_meta_theme;
+        room_seed = stub_room_meta_seed;
+        room_meta_loaded = 1;
+    } else {
+        room_meta_loaded = 0;
+    }
+    return stub_room_meta_ret;
+}
+double net_room_theme(void) { return stub_room_meta_theme; }
+double net_room_seed(void) { return stub_room_meta_seed; }
+void net_room_prepare(const char *url, const char *name, const char *pass, double create, double theme, double seed) {
     (void)url;
+    stub_prep_theme = theme;
+    stub_prep_seed = seed;
     snprintf(stub_prep_name, sizeof(stub_prep_name), "%s", name ? name : "");
     snprintf(stub_prep_pass, sizeof(stub_prep_pass), "%s", pass ? pass : "");
     stub_prep_create = create ? 1 : 0;
@@ -8253,8 +8285,8 @@ int main(void) {
     t_fade = 0;
     t_dir = 0;
     assert(christmas_snow_t >= 2 * dt);
-    assert(christmas_menu_flakes == 38);
-    assert(event_flakes == 48 && event_rain_drops == 10 && event_hail_particles == 8);
+    assert(christmas_menu_flakes == 46);
+    assert(event_flakes == 58 && event_rain_drops == 10 && event_hail_particles == 8);
     assert(christmas_menu_rain_drops == 8 && christmas_menu_hail_particles == 6);
     winter_rain_draws = winter_hail_draws = 0;
     draw_winter_precipitation();

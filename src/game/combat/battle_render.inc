@@ -340,8 +340,8 @@ static void draw_player_hitbox_layer(void) {
     if (aim_a > 0) {
         draw_punch_box(punch->x, punch->y, punch->dx, punch->dy, punch_reach, punch_width, aim_a);
     }
-    if (ruby_push_t > 0 && player_class == CLASS_RUBY) {
-        draw_hit_circle(ruby_push_x, ruby_push_y, RUBY_PUSH_RADIUS, 1);
+    if (ruby_poke_t > 0 && player_class == CLASS_RUBY) {
+        draw_hit_circle(player->x, player->y, RUBY_POKE_RADIUS, 1);
     }
 }
 
@@ -836,6 +836,12 @@ static void draw_controls(void) {
             /* Ruby's crash is always ready: it is an emergency exit, not a
              * cooldown action, so it shows no countdown. */
             draw_super_pad(atk4_x, atk4_y, SUPER_PAD_SECOND_COL, super_label_for(player_class, 3), 0, 0);
+            /* Class switch and invisibility show their active duration as the
+             * countdown and are disabled while the effect is running. */
+            draw_super_pad(atk5_x, atk5_y, SUPER_PAD_FIRST_COL, super_label_for(player_class, 4),
+                           ruby_switch_t, ruby_switch_t > 0 ? 1 : 0);
+            draw_super_pad(atk6_x, atk6_y, SUPER_PAD_FIRST_COL, super_label_for(player_class, 5),
+                           ruby_invis_t, ruby_invis_t > 0 ? 1 : 0);
         }
     }
     draw_christmas_pad();
@@ -936,6 +942,11 @@ static void draw_game(void) {
     draw_impact_particles();
     battle_camera_end();
     draw_snow();
+    if (winter_theme_on() == 1 && death_active() == 0) {
+        const char *greet = tr_new_year_greeting();
+        text_scaled(greet, screen_w * 0.5 - text_ink_width(greet) * 0.5 * 0.5, screen_h * 0.14,
+                    christmas_gold + RGB(0, 0, 0), 0.5);
+    }
         draw_screen_fx();
     double w = screen_w / 4;
     draw_battle_hud_bar(20, 20, w, 28, player->hp, player->max_hp, 0x7ED321, 0);

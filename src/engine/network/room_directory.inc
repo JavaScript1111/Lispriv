@@ -2,6 +2,13 @@
 #define ROOM_NAME_MAX 24
 #define ROOM_LIST_MAX 64
 
+/* Room meta (theme/seed) fetched from the room's meta.json. Stored here
+ * (engine layer) so the network code never writes game-layer globals; the
+ * game reads it back through net_room_theme()/net_room_seed(). */
+static double room_meta_theme;
+static double room_meta_seed;
+static double room_meta_ok;
+
 #define ROOM_LIST_TIMEOUT_MS 28000
 static struct {
     DSMutex lock;
@@ -234,11 +241,42 @@ double net_room_prep_status(void) {
 
 void net_room_prep_reset(void) { room_prep_set(0); }
 
+/* Load a room's theme and obstacle seed from its meta.json. Called once when a
+ * battle starts so every client in the room shares the same theme and the same
+ * permanent obstacle layout. Returns 1 on success, 0 if the meta is missing or
+ * malformed (the caller then falls back to the defaults). */
+double net_room_load_meta(const char *base, const char *name) {
+    char url[URL], resp[1024];
+    const char *b = (base && *base) ? base : net.base;
+    room_meta_ok = 0;
+    if (!b || !*b || !name || !*name) {
+        return 0;
+    }
+    snprintf(url, sizeof(url), "%s/rooms/%s/meta.json", b, name);
+    int code = fb_http("GET", url, NULL, resp, sizeof(resp));
+    if (code != 200 || resp[0] == 0 || strcmp(resp, "null") == 0) {
+        return 0;
+    }
+    double t = num(resp, "t", 0);
+    double s = num(resp, "s", 0);
+    if (t < 0 || t > 2) t = 0;
+    if (s < 0 || s > 999999) s = 0;
+    room_meta_theme = t;
+    room_meta_seed = s;
+    room_meta_ok = 1;
+    return 1;
+}
+
+double net_room_theme(void) { return room_meta_theme; }
+double net_room_seed(void) { return room_meta_seed; }
+
 typedef struct {
     char base[URL];
     char name[ROOM_NAME_MAX + 1];
     char pass[64];
     int create;
+    double theme;
+    double seed;
 } RoomPrepJob;
 
 static void *room_prep_job(void *arg) {
@@ -262,8 +300,7 @@ static void *room_prep_job(void *arg) {
                 snprintf(owner, sizeof(owner), "%s", "player");
             json_escape(owner, eowner, sizeof(eowner));
             snprintf(body, sizeof(body), "{\"owner\":\"%s\",\"ph\":\"%s\",\"w\":\"%s\"}", eowner,
-                     job->pass[0] ? ph : "", net_write_secret());
-            code = fb_http("PUT", url, body, NULL, 0);
+                     job->pass[0] ? ph : "", net_write_secret());            code = fb_http("PUT", url, body, NULL, 0);
             if (code == 200) {
                 room_prep_set(2);
             } else {
@@ -290,7 +327,7 @@ static void *room_prep_job(void *arg) {
     return NULL;
 }
 
-void net_room_prepare(const char *url, const char *name, const char *pass, double create) {
+void net_room_prepare(const char *url, const char *name, const char *pass, double create, double theme, double seed) {
     const char *base = (url && *url) ? url : net.base;
     RoomPrepJob *job;
     DSThread t;
@@ -316,6 +353,8 @@ void net_room_prepare(const char *url, const char *name, const char *pass, doubl
     snprintf(job->name, sizeof(job->name), "%s", name);
     snprintf(job->pass, sizeof(job->pass), "%s", pass ? pass : "");
     job->create = create ? 1 : 0;
+    job->theme = theme;
+    job->seed = seed;
     t = ds_thread_start(room_prep_job, job);
     if (t)
         ds_thread_detach(t);

@@ -1,10 +1,23 @@
 static double winter_theme_on(void) {
+    /* A room battle honours the theme chosen at creation (snow or ice) even
+     * outside the seasonal window, so the selected theme always applies. */
+    if (room_theme_active == 1) {
+        return room_theme == 1 || room_theme == 2 ? 1 : 0;
+    }
     /* Online New Year is available to every account. An explicit theme choice
      * affects the visuals only; offline flags fall back to ordinary. */
     if (active_theme_mode() != 1) {
         return 0;
     }
     return seasonal_content_allowed();
+}
+
+/* True on an ice floor: the solo 50/50 ice round or an online ice room. */
+static double battle_ice_floor_active(void) {
+    if (solo_ice_active() == 1) {
+        return 1;
+    }
+    return room_theme_active == 1 && room_theme == 2 ? 1 : 0;
 }
 
 /* Offline (Solo) winter rounds roll 50/50 between snow and slippery ice. */
@@ -20,7 +33,7 @@ static double solo_ice_active(void) {
 
 static const char *arena_ground_tex(void) {
     if (winter_theme_on() == 1) {
-        if (solo_ice_active() == 1) {
+        if (battle_ice_floor_active() == 1) {
             if (ice_tex_ok == 1) {
                 return ICE_TEX;
             }
@@ -49,7 +62,7 @@ static const char *arena_snow_tex(void) {
 
 static double arena_ground_rgb(void) {
     if (winter_theme_on() == 1) {
-        if (solo_ice_active() == 1) {
+        if (battle_ice_floor_active() == 1) {
             if (ice_tex_ok == 1) {
                 return ice_ground_rgb;
             }

@@ -56,6 +56,10 @@ static void draw_lobby(void) {
         double banner_y = title_y + 34;
         text_scaled(banner, ui_button_draw_x(lobby_label_x(text_ink_width(banner) * 0.6), banner_y), banner_y,
                     christmas_gold + RGB(0,0,0), 0.6);
+        const char *greet = tr_new_year_greeting();
+        double greet_y = banner_y + 40;
+        text_scaled(greet, ui_button_draw_x(lobby_label_x(text_ink_width(greet) * 0.55), greet_y), greet_y,
+                    christmas_gold + RGB(0,0,0), 0.55);
     }
     draw_menu_button(0, tr_play());
     draw_menu_button(1, tr_shop());

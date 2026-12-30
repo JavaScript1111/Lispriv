@@ -4,6 +4,18 @@
 #define RUBY_PUSH_DISTANCE 160
 #define RUBY_PUSH_DAMAGE 0.5
 #define RUBY_PUSH_BOX_TIME 0.28
+/* Ruby poke: a short, quick tap in the facing direction. */
+#define RUBY_POKE_RADIUS 70
+#define RUBY_POKE_DAMAGE 0.7
+#define RUBY_POKE_TIME 0.18
+/* Ruby invisibility duration and class-switch duration. */
+#define RUBY_INVIS_TIME 5.0
+#define RUBY_SWITCH_TIME 8.0
+
+/* Remaining time before a remote Ruby poke can damage again. One poke is
+ * resolved on the rising edge of the published poke flag. Declared here
+ * (in the earliest combat include) so reset_battle() can clear it. */
+static double remote_poke_t[NET_SLOTS];
 
 static FighterSpritePair look_sprite_pair(double look) {
     FighterSpritePair pair = {"", ""};

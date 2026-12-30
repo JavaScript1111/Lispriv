@@ -160,7 +160,7 @@ void game_pc_join_room(const char *name, double create) {
         i = i + 1;
     }
     pc_room_name[(int)i] = 0;
-    net_room_prepare(FIREBASE, pc_room_name, "", create);
+    net_room_prepare(FIREBASE, pc_room_name, "", create, 0, 0);
     pc_room_waiting = 1;
 }
 

@@ -108,6 +108,46 @@ void net_publish_crash(double crash) {
     unlock();
 }
 
+void net_publish_poke(double x, double y, double poke) {
+    lock();
+    if (net.me.poke != poke)
+        net.urgent = 1;
+    net.me.poke_x = x;
+    net.me.poke_y = y;
+    net.me.poke = poke;
+    if (net.slot >= 0) {
+        net.players[net.slot] = net.me;
+        net.players[net.slot].online = 1;
+    }
+    unlock();
+}
+
+void net_publish_invis(double on) {
+    lock();
+    if (net.me.invis != on)
+        net.urgent = 1;
+    net.me.invis = on;
+    if (net.slot >= 0) {
+        net.players[net.slot] = net.me;
+        net.players[net.slot].online = 1;
+    }
+    unlock();
+}
+
+/* Re-publish the battle class after a Ruby class switch so every peer sees the
+ * new class through the normal actor sync. */
+void net_publish_cls(double cls) {
+    lock();
+    if (net.me.cls != cls)
+        net.urgent = 1;
+    net.me.cls = cls;
+    if (net.slot >= 0) {
+        net.players[net.slot] = net.me;
+        net.players[net.slot].online = 1;
+    }
+    unlock();
+}
+
 void net_publish_block(double on) {
     double b = on ? 1 : 0;
     lock();
@@ -433,6 +473,10 @@ READER(net_player_xball_dx, net.players[i].xball_dx)
 READER(net_player_xball_dy, net.players[i].xball_dy)
 READER(net_player_xball, net.players[i].xball)
 READER(net_player_crash, net.players[i].crash)
+READER(net_player_poke, net.players[i].poke)
+READER(net_player_poke_x, net.players[i].poke_x)
+READER(net_player_poke_y, net.players[i].poke_y)
+READER(net_player_invis, net.players[i].invis)
 READER(net_player_class, net.players[i].cls)
 #undef READER
 double net_player_level(double slot) {

@@ -228,6 +228,8 @@ static void draw_online(void) {
             double sxa = rx + cos(ra) * rsh;
             double sya = ry + sin(ra) * rsh;
             double salpha = death_fade_of(FLOOK_REMOTE + i) * death_killer_fade_of(FLOOK_REMOTE + i);
+            /* An invisible remote Ruby hides from foes: fade its shadow too. */
+            if (i != net_slot() && net_player_invis(i) == 1) salpha = salpha * 0.12;
             if (death_killer == DEATH_KILLER_REMOTE && i == death_killer_index) {
                 /* The remote killer walks the last step toward the victim. */
                 death_killer_pose(&rx, &ry, &ra);
@@ -321,6 +323,8 @@ static void draw_online(void) {
             double bxa = rx + cos(ra) * rsh;
             double bya = ry + sin(ra) * rsh;
             double balpha = death_fade_of(FLOOK_REMOTE + i) * death_killer_fade_of(FLOOK_REMOTE + i);
+            /* Invisible remote Rubies fade out for everyone else. */
+            if (i != net_slot() && net_player_invis(i) == 1) balpha = balpha * 0.12;
             death_collapse_pose(FLOOK_REMOTE + i, &bxa, &bya, &ra);
             double bpose = fighter_pose_of(FLOOK_REMOTE + i, death_strike_pose(FLOOK_REMOTE + i, punching));
             if (arr_get(remotes, b + 10) == CLASS_SANTA && remote_dash_get(i, DASH_ACTIVE) == 1)
@@ -346,7 +350,7 @@ static void draw_online(void) {
                                   player_scale);
             }
             const char *rn = net_player_nick(i);
-            if (str_len(rn) > 0) {
+            if (str_len(rn) > 0 && (i == net_slot() || net_player_invis(i) != 1)) {
                 uint32_t rncol = admin_head_color_of(rn, 0xFFFFFF);
                 draw_overhead_nick(rn, rx, ry - hw, rncol);
             }
@@ -562,6 +566,8 @@ static void touch_game(double x, double y, double action, double id) {
         double dsu = class_has_super(player_class) == 1 ? dist(x, y, ui_battle_control_x(atk2_x), atk2_y) : 1e9;
         double dsu2 = class_has_super(player_class) == 1 ? dist(x, y, ui_battle_control_x(atk3_x), atk3_y) : 1e9;
         double dsu3 = player_class == CLASS_RUBY ? dist(x, y, ui_battle_control_x(atk4_x), atk4_y) : 1e9;
+        double dsu4 = player_class == CLASS_RUBY ? dist(x, y, ui_battle_control_x(atk5_x), atk5_y) : 1e9;
+        double dsu5 = player_class == CLASS_RUBY ? dist(x, y, ui_battle_control_x(atk6_x), atk6_y) : 1e9;
         double scale = ui_battle_controls_scale();
         double left = ui_battle_control_x(dodge_pad_x(-1));
         double right = ui_battle_control_x(dodge_pad_x(1));
@@ -606,6 +612,26 @@ static void touch_game(double x, double y, double action, double id) {
                 }
             } else if (game_state == ST_SOLO || game_state == ST_BOSS) {
                 fire_super3();
+            }
+            return;
+        }
+        if (player_class == CLASS_RUBY && action == 0 && dsu4 <= sr) {
+            if (game_state == ST_ONLINE) {
+                if (online_ready == 1) {
+                    fire_super4();
+                }
+            } else if (game_state == ST_SOLO || game_state == ST_BOSS) {
+                fire_super4();
+            }
+            return;
+        }
+        if (player_class == CLASS_RUBY && action == 0 && dsu5 <= sr) {
+            if (game_state == ST_ONLINE) {
+                if (online_ready == 1) {
+                    fire_super5();
+                }
+            } else if (game_state == ST_SOLO || game_state == ST_BOSS) {
+                fire_super5();
             }
             return;
         }

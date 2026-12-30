@@ -26,9 +26,17 @@ static double finite_or(double v, double fb) {
     return v;
 }
 
+/* Remaining time before a remote Ruby poke can damage again. One poke is
+ * resolved on the rising edge of the published poke flag. Declared in
+ * battle_rules.inc so reset_battle() can clear it. */
+
 static void read_remotes(void) {
     if (net_slot() < 0) {
         return;
+    }
+    int i;
+    for (i = 0; i < NET_SLOTS; i++) {
+        remote_poke_t[i] = tick_down(remote_poke_t[i]);
     }
     double s = 0;
     while (s < max_players) {
@@ -90,10 +98,27 @@ static void read_remotes(void) {
             if (net_player_crash(s) == 1) {
                 ds_request_game_exit();
             }
+            /* A remote Ruby poke deals short-range damage once per cast. */
+            if (net_player_poke(s) == 1 && remote_poke_t[(int)s] <= 0 && finished == 0 &&
+                revive_prot <= 0) {
+                double ppx = net_player_poke_x(s) * battle_world_w();
+                double ppy = net_player_poke_y(s) * battle_world_h();
+                if (dist(ppx, ppy, player->x, player->y) <= RUBY_POKE_RADIUS &&
+                    ice_segment_hits(ppx, ppy, player->x, player->y, 0) == 0) {
+                    double stone = player_class == CLASS_RUBY && ruby_stone_t > 0;
+                    double invis = player_class == CLASS_RUBY && ruby_invis_t > 0;
+                    double killed = take_damage_at(RUBY_POKE_DAMAGE, ppx, ppy);
+                    if (!stone && !invis && !killed) {
+                        punch_knockback_player(player->x - ppx, player->y - ppy);
+                    }
+                }
+                remote_poke_t[(int)s] = RUBY_POKE_TIME;
+            }
         } else {
             arr_set(remotes, b, 0);
             arr_set(remotes, b + 5, 0);
             clear_remote_punch(s);
+            remote_poke_t[(int)s] = 0;
         }
         s = s + 1;
     }
@@ -170,8 +195,9 @@ static void update_remote_punches(void) {
                             double parried = astra_parry_active();
                             if (rcls == CLASS_RUBY && arr_get(remote_punches, rb + 6) == 1) {
                                 double stone = player_class == CLASS_RUBY && ruby_stone_t > 0;
+                                double invis = player_class == CLASS_RUBY && ruby_invis_t > 0;
                                 double killed = take_damage_at(RUBY_PUSH_DAMAGE, px, py);
-                                if (!parried && !stone && !killed) {
+                                if (!parried && !stone && !invis && !killed) {
                                     punch_knockback_player(player->x - px, player->y - py);
                                     player_push_distance = RUBY_PUSH_DISTANCE;
                                 }
@@ -179,14 +205,18 @@ static void update_remote_punches(void) {
                                 s = s + 1;
                                 continue;
                             }
-                            death_punch_context = 1;
-                            death_punch_remote_slot = s;
-                            double hit_dead = take_damage_at(rdmg, arr_get(remotes, s * remote_fields + 1),
-                                                             arr_get(remotes, s * remote_fields + 2));
-                            death_punch_context = 0;
-                            death_punch_remote_slot = -1;
-                            if (hit_dead == 0 && parried == 0) {
-                                punch_knockback_player(pdx, pdy);
+                            /* An invisible local Ruby is not hit by remote punches. */
+                            double invis = player_class == CLASS_RUBY && ruby_invis_t > 0 ? 1 : 0;
+                            if (invis == 0) {
+                                death_punch_context = 1;
+                                death_punch_remote_slot = s;
+                                double hit_dead = take_damage_at(rdmg, arr_get(remotes, s * remote_fields + 1),
+                                                                 arr_get(remotes, s * remote_fields + 2));
+                                death_punch_context = 0;
+                                death_punch_remote_slot = -1;
+                                if (hit_dead == 0 && parried == 0) {
+                                    punch_knockback_player(pdx, pdy);
+                                }
                             }
                             if (astra_parry_active() == 0 && rcls == CLASS_SANTA) {
                                 if (player_poison <= 0) {
@@ -407,6 +437,14 @@ static void push_self(void) {
     net_publish_block(player_block);
     net_publish_codecracker_super((codecracker_super_t > 0 || astra_parry_active() == 1 ||
                                    (player_class == CLASS_RUBY && ruby_stone_t > 0)) ? 1 : 0);
+    /* Ruby's poke, invisibility and class switch are synced to every peer. */
+    if (player_class == CLASS_RUBY) {
+        net_publish_poke(player->x / battle_world_w(), player->y / battle_world_h(), ruby_poke_t > 0 ? 1 : 0);
+        net_publish_invis(ruby_invis_t > 0 ? 1 : 0);
+        if (ruby_switch_t > 0) {
+            net_publish_cls(player_class);
+        }
+    }
     net_publish_punch(punch->x / battle_world_w(), punch->y / battle_world_h(), punch->dx, punch->dy, punch->shot);
     if (player_class == CLASS_EBUC || player_class == CLASS_IZUM) {
         /* Borrowed turrets are synced shields. */

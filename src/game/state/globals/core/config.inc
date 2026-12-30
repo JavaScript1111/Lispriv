@@ -135,6 +135,14 @@ double CLASS_RUBY;
 double ruby_stone_t;
 double ruby_drain_t;
 double ruby_push_t, ruby_push_x, ruby_push_y, ruby_push_dx, ruby_push_dy;
+/* Ruby poke: a short-range tap. ruby_poke_t counts down while active. */
+double ruby_poke_t;
+/* Ruby invisibility: remaining seconds while hidden from foes. */
+double ruby_invis_t;
+/* Ruby class switch: target class and remaining seconds before returning. */
+double ruby_switch_cls;
+double ruby_switch_t;
+double ruby_switch_from;
 double player_class;
 double azum_revived;
 double azum_revive_fx_t;
@@ -472,6 +480,14 @@ double station_fields;
 double dash_fields;
 const char *FIREBASE;
 const char *ROOM;
+/* Room theme chosen at creation: 0 = normal, 1 = snow, 2 = ice. */
+double room_theme;
+/* Room obstacle seed: deterministic permanent walls for the whole match. */
+double room_seed;
+/* 1 once the room meta (theme/seed) has been loaded for this room. */
+double room_meta_loaded;
+/* 1 while battling in an online room whose theme was loaded from meta. */
+double room_theme_active;
 const char *FB_KEY;
 double lb_wait;
 double lb_wait_max;

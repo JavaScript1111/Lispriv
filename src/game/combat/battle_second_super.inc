@@ -22,7 +22,14 @@ static const char *izum_borrowed_label(void) {
 }
 
 static const char *super_label_for(double cls, double slot) {
-    if (cls == CLASS_RUBY) return slot == 1 ? "Stone" : slot == 2 ? "Push" : "Crash";
+    if (cls == CLASS_RUBY) {
+        if (slot == 1) return "Stone";
+        if (slot == 2) return "Poke";
+        if (slot == 3) return "Crash";
+        if (slot == 4) return "Switch";
+        if (slot == 5) return "Invis";
+        return "Crash";
+    }
     if (cls == CLASS_IZUM) return slot == 1 ? izum_borrowed_label() : "Reroll";
     if (cls == CLASS_AZUM) {
         return slot == 1 ? "Dash" : "Life";
@@ -48,6 +55,11 @@ static void reset_second_super(void) {
     ruby_stone_t = 0;
     ruby_drain_t = 1;
     ruby_push_t = 0;
+    ruby_poke_t = 0;
+    ruby_invis_t = 0;
+    ruby_switch_cls = 0;
+    ruby_switch_t = 0;
+    ruby_switch_from = 0;
     izum_reroll_cd = 0;
     /* A battle opens with a real borrowed ability, not an empty pad. */
     izum_first_ability = rand() % IZUM_BORROW_COUNT;
@@ -55,6 +67,22 @@ static void reset_second_super(void) {
 
 static void tick_second_super(void) {
     ruby_push_t = tick_down(ruby_push_t);
+    ruby_poke_t = tick_down(ruby_poke_t);
+    double invis_was = ruby_invis_t > 0 ? 1 : 0;
+    ruby_invis_t = tick_down(ruby_invis_t);
+    if (invis_was == 1 && ruby_invis_t <= 0 && game_state == ST_ONLINE) {
+        net_publish_invis(0);
+    }
+    /* A Ruby class switch lasts a fixed time, then returns to Ruby. */
+    if (ruby_switch_t > 0) {
+        ruby_switch_t = tick_down(ruby_switch_t);
+        if (ruby_switch_t <= 0) {
+            player_class = CLASS_RUBY;
+            ruby_switch_cls = 0;
+            ruby_switch_from = 0;
+            if (game_state == ST_ONLINE) net_publish_cls(CLASS_RUBY);
+        }
+    }
     if (player_class == CLASS_RUBY && finished == 0 && player->hp > 0) {
         /* Spread the heal evenly over the four-second stone form. */
         double heal_dt = fmin(fmax(dt, 0), ruby_stone_t);
@@ -235,24 +263,16 @@ static void fire_super2(void) {
         super2_cd = admin_cheat_nocd() == 1 ? 0 : (player_level >= 4 ? 4 : 5);
         player->hp = clamp(player->hp - player->max_hp * (player_level >= 2 ? 0.06 : 0.08), ruby_stone_t > 0 ? 0.01 : 0, player->max_hp);
         if (player->hp <= 0) { death_resolve_player(); return; }
-        ruby_push_x = player->x; ruby_push_y = player->y;
-        ruby_push_dx = cos(player->angle); ruby_push_dy = sin(player->angle);
-        ruby_push_t = RUBY_PUSH_BOX_TIME;
-        if (game_state == ST_SOLO || game_state == ST_BOSS) ruby_deflect_projectiles(ruby_push_x, ruby_push_y);
+        /* Ruby poke: a quick short-range tap in the facing direction. */
+        ruby_poke_t = RUBY_POKE_TIME;
         if (game_state == ST_ONLINE) {
-            /* Fractional sequence marks a Ruby push, not a normal punch. */
-            punch->active = 0; punch_left = 0;
-            punch->x = player->x; punch->y = player->y;
-            punch->dx = cos(player->angle); punch->dy = sin(player->angle);
-            punch->shot = floor(punch->shot) + 1.5;
+            net_publish_poke(player->x / battle_world_w(), player->y / battle_world_h(), 1);
         } else if ((game_state == ST_SOLO || game_state == ST_BOSS) && enemy->hp > 0 &&
-                   circle_hits_enemy(ruby_push_x, ruby_push_y, RUBY_PUSH_RADIUS) == 1 &&
-                   ice_segment_hits(ruby_push_x, ruby_push_y, enemy->x, enemy->y, 0) == 0) {
-            double parried = (class_is_astra(enemy_class) == 1 || enemy_class == CLASS_IZUM) && egrab_parry_t > 0;
-            double killed = enemy_apply_damage_at(RUBY_PUSH_DAMAGE, ruby_push_x, ruby_push_y);
-            if (!parried && !killed && enemy_revive_prot <= 0) {
+                   circle_hits_enemy(player->x, player->y, RUBY_POKE_RADIUS) == 1 &&
+                   ice_segment_hits(player->x, player->y, enemy->x, enemy->y, 0) == 0) {
+            double killed = enemy_apply_damage_at(RUBY_POKE_DAMAGE, player->x, player->y);
+            if (!killed && enemy_revive_prot <= 0) {
                 punch_knockback_enemy(enemy->x - player->x, enemy->y - player->y);
-                enemy_push_distance = RUBY_PUSH_DISTANCE;
             }
         }
         return;
@@ -301,4 +321,41 @@ static void fire_super3(void) {
         net_publish_crash(1);
     }
     ds_request_game_exit();
+}
+
+/* Ruby class switch: temporarily fight as another class, then return to Ruby.
+ * The new class is published to the room so every peer renders the switch. */
+static void fire_super4(void) {
+    if (boss_is_santa_dodge() == 1) {
+        return;
+    }
+    if (player_class != CLASS_RUBY || ruby_allowed() != 1 || finished != 0 ||
+        player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || ruby_switch_t > 0) {
+        return;
+    }
+    static const double switch_classes[7] = {0, 1, 2, 3, 4, 6, 7};
+    double target = switch_classes[rand() % 7];
+    ruby_switch_from = CLASS_RUBY;
+    ruby_switch_cls = target;
+    ruby_switch_t = RUBY_SWITCH_TIME;
+    player_class = target;
+    if (game_state == ST_ONLINE) net_publish_cls(target);
+    ability_snd(current_skin() == SKIN_SPECIAL ? "void_reroll.wav" : REROLL_SOUND);
+    ds_log("ruby switched to class %g", target);
+}
+
+/* Ruby invisibility: vanish from foes for a few seconds. Published to the room
+ * so remote fighters stop targeting and rendering the hidden Ruby. */
+static void fire_super5(void) {
+    if (boss_is_santa_dodge() == 1) {
+        return;
+    }
+    if (player_class != CLASS_RUBY || ruby_allowed() != 1 || finished != 0 ||
+        player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || ruby_invis_t > 0) {
+        return;
+    }
+    ruby_invis_t = RUBY_INVIS_TIME;
+    if (game_state == ST_ONLINE) net_publish_invis(1);
+    ability_snd(PUNCH_SOUND);
+    ds_log("ruby became invisible");
 }

@@ -67,55 +67,36 @@ int main(void) {
     take_damage(2); assert(player->hp < 60);
     screen_w = 1280; screen_h = 720; dt = 0.02;
     player->hp = 50; player->x = 400; player->y = 300; player->angle = 0;
-    enemy->x = 525; enemy->y = 300; enemy->hp = 100; enemy->size = 25;
+    enemy->x = 460; enemy->y = 300; enemy->hp = 100; enemy->size = 25;
     double enemy_start = enemy->x;
     fire_super2(); assert(fabs(player->hp - 42) < 1e-6 && punch_enemy_push_left > 0);
-    assert(ruby_push_t > 0 && show_hitboxes == 1);
+    assert(ruby_poke_t > 0 && show_hitboxes == 1);
     adm_last_circle_r = 0; draw_player_hitbox_layer();
-    assert(fabs(adm_last_circle_r - RUBY_PUSH_RADIUS) < 1e-6 &&
+    assert(fabs(adm_last_circle_r - RUBY_POKE_RADIUS) < 1e-6 &&
            fabs(adm_last_circle_x - player->x) < 1e-6 && fabs(adm_last_circle_y - player->y) < 1e-6);
     for (int i = 0; i < 12; i++) tick_punch_knockback();
-    assert(enemy->x > enemy_start + 145 && fabs(enemy->hp - 99.5) < 1e-8);
-    reset_second_super(); player->hp = 50; enemy->x = 300; enemy->y = 300;
-    fire_super2(); assert(punch_enemy_push_left > 0); /* behind Ruby */
+    assert(enemy->x > enemy_start && fabs(enemy->hp - 99.3) < 1e-8);
+    reset_second_super(); player->hp = 50; enemy->x = 350; enemy->y = 300;
+    fire_super2(); assert(punch_enemy_push_left > 0); /* poke hits behind Ruby */
     for (int i = 0; i < 12; i++) tick_punch_knockback();
-    assert(enemy->x < 200);
+    assert(enemy->x < 350);
     reset_second_super(); player->hp = 50; enemy->x = 400; enemy->y = 500;
-    fire_super2(); assert(punch_enemy_push_left == 0); /* outside the circle */
-    reset_second_super(); player->hp = 50; enemy->x = 525; enemy->y = 300;
-    ice_reset(); ice_blocks[0].on = 1; ice_blocks[0].x = 465;
+    fire_super2(); assert(punch_enemy_push_left == 0); /* outside the poke circle */
+    reset_second_super(); player->hp = 50; player->x = 400; player->y = 300; enemy->x = 460; enemy->y = 300;
+    ice_reset(); ice_blocks[0].on = 1; ice_blocks[0].x = 430;
     ice_blocks[0].y = 300; ice_blocks[0].r = 15;
     fire_super2(); assert(punch_enemy_push_left == 0); /* blocked by ice */
     ice_reset();
-    /* Push redirects nearby projectiles without changing their speed or age. */
+    /* Poke deals short-range damage once and knocks the enemy back. */
     reset_second_super(); player->hp = 50; player->x = 400; player->y = 300;
-    enemy_ball.active = 1; enemy_ball.x = 500; enemy_ball.y = 300;
-    enemy_ball.vx = -620; enemy_ball.vy = 0; enemy_ball.t = 2; enemy_ball.bounces = 3;
-    enemy_xmas_balls[0].active = 1; enemy_xmas_balls[0].x = 400; enemy_xmas_balls[0].y = 400;
-    enemy_xmas_balls[0].vx = 0; enemy_xmas_balls[0].vy = -620;
-    enemy_xmas_balls[1].active = 1; enemy_xmas_balls[1].x = 900; enemy_xmas_balls[1].y = 300;
-    enemy_xmas_balls[1].vx = -620; enemy_xmas_balls[1].vy = 0;
-    enemy_gift->active = 1; enemy_gift->x = 300; enemy_gift->y = 300;
-    enemy_gift->dx = 1; enemy_gift->dy = 0; enemy_gift->t = 0.2; enemy_gift->shot = 2;
+    enemy->x = 460; enemy->y = 300; enemy->hp = 100; enemy->size = 25;
     fire_super2();
-    assert(enemy_ball.vx == 620 && enemy_ball.t == 2 && enemy_ball.bounces == 3);
-    assert(enemy_xmas_balls[0].vy == 620 && enemy_xmas_balls[1].vx == -620);
-    assert(enemy_gift->dx == -1 && enemy_gift->t == 0.2);
-    double snow_x, snow_y;
-    snow_step_pos(enemy_gift->x0, enemy_gift->y0, enemy_gift->dx, enemy_gift->dy,
-                  enemy_gift->t, enemy_gift->shot, &snow_x, &snow_y);
-    assert(fabs(snow_x - enemy_gift->x) < 1e-8 && fabs(snow_y - enemy_gift->y) < 1e-8);
-    enemy_ball.active = 0; enemy_gift->active = 0;
-    enemy_xmas_balls[0].active = enemy_xmas_balls[1].active = 0;
+    assert(punch_enemy_push_left > 0 && fabs(enemy->hp - 99.3) < 1e-8);
     reset_second_super(); game_state = ST_BOSS; player->hp = 50;
-    enemy->x = 525; enemy->y = 300; enemy->hp = 100;
-    boss_proj_life[0] = 3; boss_proj_x[0] = 500; boss_proj_y[0] = 300;
-    boss_proj_vx[0] = -200; boss_proj_vy[0] = 0; boss_proj_ball[0] = 0;
+    player->x = 400; player->y = 300; enemy->x = 460; enemy->y = 300; enemy->hp = 100;
     fire_super2(); assert(punch_enemy_push_left > 0);
-    assert(boss_proj_vx[0] == 200 && boss_proj_life[0] == 3);
-    boss_proj_life[0] = 0;
     for (int i = 0; i < 12; i++) tick_punch_knockback();
-    assert(enemy->x > 670 && fabs(enemy->hp - 99.5) < 1e-8);
+    assert(enemy->x > 460 && fabs(enemy->hp - 99.3) < 1e-8);
     game_state = ST_SOLO;
     reset_second_super(); player->hp = 0.5; dt = 1; tick_second_super();
     assert(player->hp == 0);
@@ -200,8 +181,7 @@ int main(void) {
     fire_super3();
     assert(ds_game_exit_requested() == 0 && net_player_crash(0) == 0); /* no publish, no exit */
     ds_clear_game_exit();
-    state_destroy(); puts("Ruby access, stone, drain, lethal damage, push, crash and online identity OK");
-    return 0;
+    state_destroy(); puts("Ruby access, stone, drain, lethal damage, push, crash and online identity OK");    return 0;
 }
 '''
 with tempfile.TemporaryDirectory(prefix='cb4-ruby-') as tmp:

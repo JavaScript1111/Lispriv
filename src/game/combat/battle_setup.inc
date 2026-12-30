@@ -335,6 +335,13 @@ static void reset_battle(void) {
         arr_push(remote_thuds, 0);
         i = i + 1;
     }
+    {
+        int pk = 0;
+        while (pk < NET_SLOTS) {
+            remote_poke_t[pk] = 0;
+            pk = pk + 1;
+        }
+    }
     battle_camera_reset();
 }
 
@@ -359,6 +366,27 @@ static void init_online(void) {
     /* Reset seen-banner timestamp so active server banner displays on join. */
     banner_seen_ts = 0;
     banner_t = 0;
+    /* Apply the room's theme and obstacle seed before connecting so every
+     * client renders the same battle and builds the same permanent walls. */
+    room_theme_active = 0;
+    room_meta_loaded = 0;
+    room_theme = 0;
+    room_seed = 0;
+    if (net_room_load_meta(FIREBASE, ROOM) == 1) {
+        room_theme = net_room_theme();
+        room_seed = net_room_seed();
+        room_meta_loaded = 1;
+        room_theme_active = 1;
+        if (room_theme == 1 || room_theme == 2) {
+            theme_mode = 1;
+            winter_theme = 1;
+        } else {
+            theme_mode = 0;
+            winter_theme = 0;
+        }
+        apply_theme();
+        apply_winter_theme();
+    }
     progress_push_to_net();
     net_connect(FIREBASE, ROOM);
     battle_intro_start();

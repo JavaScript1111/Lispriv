@@ -101,6 +101,11 @@ typedef struct {
     double xball_x, xball_y, xball_dx, xball_dy, xball;
     /* Ruby crash request: 0 = idle, 1 = this player fired a crash. */
     double crash;
+    /* Ruby poke: 0 = idle, 1 = this player fired a short-range poke. */
+    double poke;
+    double poke_x, poke_y;
+    /* Ruby invisibility: 1 while the player is hidden from foes. */
+    double invis;
     double cls, level, skin;
     int online;
     char nick[24];

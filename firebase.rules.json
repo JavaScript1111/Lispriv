@@ -179,10 +179,11 @@
         "meta": {
           ".read": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password'",
           ".write": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && newData.child('w').val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc' && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game' || (!data.exists() ? newData.child('owner').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', '') : data.child('owner').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', '')))",
-          ".validate": "newData.hasChildren(['owner','ph','w'])",
-          "owner": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+          ".validate": "newData.hasChildren(['owner','ph','w'])",          "owner": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
           "ph": { ".validate": "newData.isString() && newData.val().length <= 8" },
           "w": { ".validate": "newData.isString() && newData.val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc'" },
+          "t": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2" },
+          "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999999" },
           "$other": { ".validate": false }
         },
 
@@ -247,6 +248,10 @@
             "xbdy": { ".validate": "newData.isNumber() && newData.val() >= -1.001 && newData.val() <= 1.001" },
             "xball": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000" },
             "crash": { ".validate": "newData.isNumber() && (newData.val() == 0 || newData.val() == 1)" },
+            "poke": { ".validate": "newData.isNumber() && (newData.val() == 0 || newData.val() == 1)" },
+            "pkx": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
+            "pky": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1" },
+            "invis": { ".validate": "newData.isNumber() && (newData.val() == 0 || newData.val() == 1)" },
             "cls": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7 && newData.val() != 5" },
             "level": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4" },
             "skin": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },

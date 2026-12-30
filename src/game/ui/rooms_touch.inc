@@ -11,6 +11,9 @@ static void rooms_sync_field(void) {
         keyboard_get_text_to(rooms_search_buf, sizeof(rooms_search_buf));
         rooms_search = rooms_search_buf;
         rooms_scroll = clamp(rooms_scroll, 0, rooms_scroll_max());
+    } else if (rooms_field == 4) {
+        keyboard_get_text_to(rooms_seed_buf, sizeof(rooms_seed_buf));
+        rooms_seed = rooms_seed_buf;
     }
 }
 
@@ -18,7 +21,7 @@ static void rooms_focus(double field) {
     rooms_sync_field();
     rooms_field = field;
     keyboard_clear();
-    const char *value = field == 1 ? rooms_name : (field == 2 ? rooms_pass : rooms_search);
+    const char *value = field == 1 ? rooms_name : (field == 2 ? rooms_pass : (field == 4 ? rooms_seed : rooms_search));
     if (str_len(value) > 0) keyboard_type(value);
     keyboard_show();
 }
@@ -32,8 +35,25 @@ static void rooms_begin_join(const char *name) {
     rooms_selected[(int)k] = 0;
     rooms_pass = "";
     keyboard_hide();
-    net_room_prepare(FIREBASE, rooms_selected, "", 0);
+    net_room_prepare(FIREBASE, rooms_selected, "", 0, 0, 0);
     rooms_waiting = 1;
+}
+
+/* Parse the seed field into a non-negative integer; empty or malformed -> 0. */
+static double rooms_seed_value(void) {
+    const char *s = rooms_seed;
+    double v = 0;
+    int i = 0;
+    if (!s || s[0] == 0) return 0;
+    while (s[i] >= '0' && s[i] <= '9') {
+        v = v * 10 + (double)(s[i] - '0');
+        if (v > 999999) {
+            v = 999999;
+            break;
+        }
+        i = i + 1;
+    }
+    return v;
 }
 
 static void rooms_submit_create(void) {
@@ -43,14 +63,14 @@ static void rooms_submit_create(void) {
         rooms_set_msg(tr_rooms_bad_name());
         return;
     }
-    net_room_prepare(FIREBASE, rooms_name, rooms_pass, 1);
+    net_room_prepare(FIREBASE, rooms_name, rooms_pass, 1, rooms_theme, rooms_seed_value());
     rooms_waiting = 2;
 }
 
 static void rooms_submit_join(void) {
     rooms_sync_field();
     keyboard_hide();
-    net_room_prepare(FIREBASE, rooms_selected, rooms_pass, 0);
+    net_room_prepare(FIREBASE, rooms_selected, rooms_pass, 0, 0, 0);
     rooms_waiting = 1;
 }
 
@@ -64,6 +84,7 @@ static void update_rooms(void) {
             rooms_field = 0;
         } else if (rooms_mode == ROOMS_MODE_CREATE) {
             if (rooms_field == 1) rooms_focus(2);
+            else if (rooms_field == 2) rooms_focus(4);
             else rooms_submit_create();
         } else if (rooms_mode == ROOMS_MODE_PASS) {
             rooms_submit_join();
@@ -118,6 +139,7 @@ static double rooms_hit_row_at(double x, double y) {
 #define ROOMS_CTRL_CREATE 3
 #define ROOMS_CTRL_REFRESH 4
 #define ROOMS_CTRL_SUBMIT 5
+#define ROOMS_CTRL_THEME 6
 /* The list rows start high enough to never meet the fixed controls. */
 #define ROOMS_CTRL_ROW0 100
 
@@ -152,6 +174,9 @@ static double rooms_control_at(double x, double y) {
         if (hit_button(x, y, rooms_x(), rooms_btn_y(), rooms_w(), btn_h) == 1) {
             return ROOMS_CTRL_SUBMIT;
         }
+        if (hit_button(x, y, rooms_x(), rooms_form_y(2), rooms_w(), login_fh) == 1) {
+            return ROOMS_CTRL_THEME;
+        }
         return ROOMS_CTRL_NONE;
     }
     if (hit_button(x, y, rooms_x(), rooms_btn_y() - 96, rooms_w(), btn_h) == 1) {
@@ -185,6 +210,9 @@ static void rooms_activate(double kind) {
         rooms_mode = ROOMS_MODE_CREATE;
         rooms_name = "";
         rooms_pass = "";
+        rooms_seed_buf[0] = 0;
+        rooms_seed = "";
+        rooms_theme = 0;
         rooms_set_msg("");
         rooms_focus(1);
         return;
@@ -195,6 +223,11 @@ static void rooms_activate(double kind) {
         rooms_set_msg("");
         net_room_prep_reset();
         net_roomlist_fetch(FIREBASE);
+        return;
+    }
+    if (kind == ROOMS_CTRL_THEME) {
+        rooms_theme = rooms_theme + 1;
+        if (rooms_theme > 2) rooms_theme = 0;
         return;
     }
     if (kind == ROOMS_CTRL_SUBMIT) {
@@ -292,6 +325,7 @@ static void touch_rooms(double x, double y, double action, double id) {
     if (rooms_mode == ROOMS_MODE_CREATE) {
         if (hit_button(x, y, rooms_x(), rooms_form_y(0), rooms_w(), login_fh) == 1) { rooms_focus(1); return; }
         if (hit_button(x, y, rooms_x(), rooms_form_y(1), rooms_w(), login_fh) == 1) { rooms_focus(2); return; }
+        if (hit_button(x, y, rooms_x(), rooms_form_y(3), rooms_w(), login_fh) == 1) { rooms_focus(4); return; }
     } else {
         if (hit_button(x, y, rooms_x(), rooms_form_y(0), rooms_w(), login_fh) == 1) { rooms_focus(2); return; }
     }

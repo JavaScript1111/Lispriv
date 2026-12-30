@@ -100,6 +100,9 @@ void net_publish_turrets(double x1, double y1, double hp1, double x2, double y2,
 
 void net_publish_dash(double x, double y, double dx, double dy, double dash);
 void net_publish_crash(double crash);
+void net_publish_poke(double x, double y, double poke);
+void net_publish_invis(double on);
+void net_publish_cls(double cls);
 
 void net_publish_grab(double x, double y, double dx, double dy, double grab);
 void net_publish_universe(double x, double y, double counter);
@@ -179,6 +182,10 @@ double net_player_xball_dx(double slot);
 double net_player_xball_dy(double slot);
 double net_player_xball(double slot);
 double net_player_crash(double slot);
+double net_player_poke(double slot);
+double net_player_poke_x(double slot);
+double net_player_poke_y(double slot);
+double net_player_invis(double slot);
 double net_player_codecracker_super(double slot);
 double net_player_dash(double slot);
 double net_player_dash_x(double slot);
@@ -270,7 +277,13 @@ const char *net_roomlist_name(double idx);
 /* Prepare a standard four-player room create (create=1) or join (create=0).
  * Status: 0 idle, 1 busy, 2 ok, 3 password needed/wrong, 4 exists, 5 error,
  * 6 invalid name. */
-void net_room_prepare(const char *url, const char *name, const char *pass, double create);
+void net_room_prepare(const char *url, const char *name, const char *pass, double create, double theme, double seed);
+double net_room_load_meta(const char *base, const char *name);
+/* Theme (0 normal, 1 snow, 2 ice) and obstacle seed read back from the
+ * room meta that net_room_load_meta fetched. Engine-owned so the network
+ * layer never writes game-layer globals directly. */
+double net_room_theme(void);
+double net_room_seed(void);
 const char *net_current_room(void);
 double net_room_prep_status(void);
 void net_room_prep_reset(void);
