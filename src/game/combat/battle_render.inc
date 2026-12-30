@@ -330,6 +330,14 @@ static void draw_player_shadow_layer(void) {
     if (santa_back_active && quick_dash_t > 0)
         pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
     pang = fighter_loutka_draw_angle(FLOOK_ME, fighter_look_of(FLOOK_ME), pang);
+    /* a transformed offline ruby is a block, not a fighter: plain disc shadow. */
+    if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL && ruby_offline_mode() == 1 &&
+        death_active() == 0) {
+        double half_px = fighter_sprite_half(player_scale);
+        draw_shadow_blur_circle(px - shadow_off, py + shadow_off, half_px * 1.3,
+                                shadow_alpha * 2.5 * clamp(alpha, 0, 1), half_px * 0.07);
+        return;
+    }
     draw_fighter_shadow(px, py, pang, fighter_look_of(FLOOK_ME),
                         fighter_pose_of(FLOOK_ME, death_strike_pose(FLOOK_ME, player_visual_punching())), alpha);
 }
@@ -377,26 +385,29 @@ static void draw_purple_guard(double x, double y, double on, double scale) {
 /* one arena block centred on x,y, matching the themed arenas: stone copies
  * the grey wall block of the random-size arena, ice copies the translucent
  * block of the winter arena (frosted glass in ultra winter graphics). */
-static void draw_ruby_form_block(double x, double y, double r, double form) {
+static void draw_ruby_form_block(double x, double y, double r, double form, double alpha) {
     if (form == RUBY_FORM_STONE) {
         double w = r * 2, h = r * 2;
         double bx = x - r, by = y - r;
         double radius = fmin(14, fmin(w, h) / 2);
-        roundrect(bx, by, w, h, radius, 0xFF9AA8ADu);
-        tex_region_round(bx, by, SNOW_TEX, 0, 1, 0, 0, w, h, 0, 0, radius);
-        roundrect(bx, by, w, h, radius, 0x66000000u);
-        roundrect_sunlight(bx, by, w, h, radius, 0.85);
+        unsigned base_a = (unsigned)(int)(255.0 * alpha + 0.5);
+        roundrect(bx, by, w, h, radius, (base_a << 24) | 0x9AA8ADu);
+        if (alpha >= 0.99) {
+            tex_region_round(bx, by, SNOW_TEX, 0, 1, 0, 0, w, h, 0, 0, radius);
+        }
+        roundrect(bx, by, w, h, radius, ((unsigned)(int)(0.40 * alpha * 255.0 + 0.5) << 24) | 0x000000u);
+        roundrect_sunlight(bx, by, w, h, radius, 0.85 * alpha);
         return;
     }
-    unsigned a = (unsigned)(int)(0.42 * 255.0 + 0.5);
-    unsigned edge = (unsigned)(int)(0.85 * 255.0 + 0.5);
+    unsigned a = (unsigned)(int)(0.42 * alpha * 255.0 + 0.5);
+    unsigned edge = (unsigned)(int)(0.85 * alpha * 255.0 + 0.5);
     if (ultra_graphics == 1 && winter_theme_on() == 1) {
         double d = r * 2;
         double x0 = x - r, y0 = y - r;
-        unsigned blur_outer = (unsigned)(int)(0.16 * 255.0 + 0.5);
-        unsigned blur_mid = (unsigned)(int)(0.24 * 255.0 + 0.5);
-        unsigned frost = (unsigned)(int)(0.34 * 255.0 + 0.5);
-        unsigned sheen = (unsigned)(int)(0.26 * 255.0 + 0.5);
+        unsigned blur_outer = (unsigned)(int)(0.16 * alpha * 255.0 + 0.5);
+        unsigned blur_mid = (unsigned)(int)(0.24 * alpha * 255.0 + 0.5);
+        unsigned frost = (unsigned)(int)(0.34 * alpha * 255.0 + 0.5);
+        unsigned sheen = (unsigned)(int)(0.26 * alpha * 255.0 + 0.5);
         if (blur_outer > 0) {
             roundrect(x0 - 6, y0 - 6, d + 12, d + 12, 14, (blur_outer << 24) | 0xDDEEFFu);
         }
@@ -408,12 +419,12 @@ static void draw_ruby_form_block(double x, double y, double r, double form) {
         }
         roundrect(x0, y0, d, d, 10, (a << 24) | 0x9BD8F7u);
         roundrect(x0 + 4, y0 + 4, d - 8, d * 0.42, 7, (sheen << 24) | 0xFFFFFFu);
-        roundrect_sunlight(x0, y0, d, d, 10, 0.95);
+        roundrect_sunlight(x0, y0, d, d, 10, 0.95 * alpha);
         roundrect_outline(x0, y0, d, d, 10, 3, (edge << 24) | 0xE8F6FFu);
         return;
     }
     roundrect(x - r, y - r, r * 2, r * 2, 10, (a << 24) | 0x9BD8F7u);
-    roundrect_sunlight(x - r, y - r, r * 2, r * 2, 10, 0.95);
+    roundrect_sunlight(x - r, y - r, r * 2, r * 2, 10, 0.95 * alpha);
     roundrect_outline(x - r, y - r, r * 2, r * 2, 10, 3, (edge << 24) | 0xE8F6FFu);
 }
 
@@ -431,37 +442,44 @@ static void draw_player_body_layer(void) {
     if (santa_back_active && quick_dash_t > 0)
         pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
     double draw_angle = fighter_loutka_draw_angle(FLOOK_ME, look, pang);
-    if (look != LOOK_NONE && alpha >= 1) {
-        draw_motion_ghosts(px, py, mb_dx, mb_dy, fighter_sprite_half(player_scale),
-                           fighter_sprite_scale(player_scale), look_tex(look, punching), sprite_a(draw_angle));
+    /* offline stone/ice transformation replaces the fighter entirely: no
+     * character sprite, tint or dash trail - only the arena-material block,
+     * sized to cover the whole rotated sprite silhouette. */
+    double block_form = player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL &&
+                        ruby_offline_mode() == 1 && death_active() == 0 ? 1 : 0;
+    if (block_form == 0) {
+        if (look != LOOK_NONE && alpha >= 1) {
+            draw_motion_ghosts(px, py, mb_dx, mb_dy, fighter_sprite_half(player_scale),
+                               fighter_sprite_scale(player_scale), look_tex(look, punching), sprite_a(draw_angle));
+        }
+        if (((dash_active > 0 && dash_windup_t <= 0 && death_active() == 0) ||
+             death_local_dash_trail_visible() == 1) && look != LOOK_NONE && alpha >= 1) {
+            draw_dash_cube_trail(px, py, pang, look, punching, player_scale);
+        }
+        draw_fighter_body_stretched(px, py, draw_angle, look, punching, alpha, punch_visual_stretch());
+        double self_tint = player_class == CLASS_RUBY
+            ? (ruby_form == RUBY_FORM_STONE ? 0x70A0A0A0
+               : ruby_form == RUBY_FORM_ICE ? 0x70A0C8FF : 0x70D82040)
+            : codecracker_tint_local();
+        draw_fighter_tint(px, py, draw_angle, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
     }
-    if (((dash_active > 0 && dash_windup_t <= 0 && death_active() == 0) ||
-         death_local_dash_trail_visible() == 1) && look != LOOK_NONE && alpha >= 1) {
-        draw_dash_cube_trail(px, py, pang, look, punching, player_scale);
-    }
-    draw_fighter_body_stretched(px, py, draw_angle, look, punching, alpha, punch_visual_stretch());
-    double self_tint = player_class == CLASS_RUBY
-        ? (ruby_form == RUBY_FORM_STONE ? 0x70A0A0A0
-           : ruby_form == RUBY_FORM_ICE ? 0x70A0C8FF : 0x70D82040)
-        : codecracker_tint_local();
-    draw_fighter_tint(px, py, draw_angle, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
-    /* a hidden ruby shows no guard rings either. */
-    double guard_alpha = ruby_offline_invisible() == 1 ? 0 : alpha;
+    /* a hidden or transformed ruby shows no guard rings. */
+    double guard_alpha = ruby_offline_invisible() == 1 || block_form == 1 ? 0 : alpha;
     draw_guard(player->x, player->y, player->angle, player_block * guard_alpha, player_scale);
     draw_purple_guard(player->x, player->y, player_purple_guard_visible() * guard_alpha, player_scale);
-    if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL && ruby_offline_mode() == 1 &&
-        death_active() == 0) {
-        /* offline transformation wears the arena material itself: stone is a
-         * random-size arena wall block, ice is a winter arena ice block. */
-        draw_ruby_form_block(player->x, player->y, fighter_sprite_half(player_scale) * 1.15, ruby_form);
+    if (block_form == 1) {
+        /* stone wears the random-size arena wall block, ice the winter block. */
+        draw_ruby_form_block(player->x, player->y, fighter_sprite_half(player_scale) * 1.45, ruby_form, alpha);
     }
     if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL) {
         /* transformed into an object: draw a bold, clearly visible outline so
          * the stone/ice form is obvious on the battlefield. */
         double ring_col = ruby_form == RUBY_FORM_STONE ? 0xE0AAAAAA : 0xE0BBDDFF;
         double ring_col2 = ruby_form == RUBY_FORM_STONE ? 0x80606060 : 0x8088AAFF;
-        ring(player->x, player->y, 46 * player_scale, 7, ring_col);
-        ring(player->x, player->y, 34 * player_scale, 4, ring_col2);
+        double ring_r = block_form == 1 ? fighter_sprite_half(player_scale) * 1.45 + 10 : 46 * player_scale;
+        double ring_r2 = block_form == 1 ? fighter_sprite_half(player_scale) * 1.45 + 20 : 34 * player_scale;
+        ring(player->x, player->y, ring_r, 7, ring_col);
+        ring(player->x, player->y, ring_r2, 4, ring_col2);
     }
 }
 
