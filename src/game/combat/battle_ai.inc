@@ -299,6 +299,17 @@ static void update_enemy(void) {
             enemy->poison_damage = 0;
         }
     }
+    /* offline ruby invisibility: the bot loses the player's scent, drops
+     * any committed swing and only coasts on its own ice while it lasts. */
+    if (ruby_offline_invisible() == 1) {
+        if (enemy->state == 2 || enemy->state == 4 || enemy->state == 5) {
+            enemy->state = 0;
+            enemy->state_time = 0;
+            enemy->hit = 0;
+        }
+        enemy_ice_coast();
+        return;
+    }
     /* keep observing the player's attack rhythm during recoil or stun.
      * movement/attacks still remain disabled until those effects expire. */
     double dx = player->x - enemy->x;

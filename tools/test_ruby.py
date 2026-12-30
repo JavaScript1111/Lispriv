@@ -51,22 +51,23 @@ int main(void) {
     select_level(CLASS_RUBY, 2);
     assert(player_level == 2 && stub_ruby_level == 2 && stub_ruby_unlocked == 4);
     /* Stone (super1) transforms Ruby into an object; the first press enters
-     * stone form for RUBY_FORM_TIME seconds with a level-based super cooldown. */
+     * stone form for RUBY_FORM_TIME seconds. offline the transform pad has
+     * no cooldown, so successive presses cycle immediately. */
     player->max_hp = 100; player->hp = 50; ruby_drain_t = 999; dt = 1;
-    fire_super(); assert(ruby_form == RUBY_FORM_STONE && ruby_form_t == RUBY_FORM_TIME && super_cd == 12);
+    fire_super(); assert(ruby_form == RUBY_FORM_STONE && ruby_form_t == RUBY_FORM_TIME && super_cd == 0);
     for (int i = 0; i < 4; i++) tick_second_super();
     assert(ruby_form == RUBY_FORM_STONE && ruby_form_t == RUBY_FORM_TIME - 4);
     assert(fabs(player->hp - (50 + 100 * 0.16 * 4 / RUBY_FORM_TIME)) < 1e-6);
     /* Each press cycles the form: stone -> ice -> normal Ruby. */
     reset_second_super(); super_cd = 0;
     fire_super(); assert(ruby_form == RUBY_FORM_STONE);
-    super_cd = 0; fire_super(); assert(ruby_form == RUBY_FORM_ICE);
-    super_cd = 0; fire_super(); assert(ruby_form == RUBY_FORM_NORMAL && ruby_form_t == 0);
+    fire_super(); assert(ruby_form == RUBY_FORM_ICE);
+    fire_super(); assert(ruby_form == RUBY_FORM_NORMAL && ruby_form_t == 0);
     /* Push (super2) costs a fraction of HP and knocks foes back. */
     reset_second_super(); player->hp = 50; enemy->hp = 0;
     fire_super2(); assert(fabs(player->hp - 44) < 1e-6 && super2_cd == 5);
     select_level(CLASS_RUBY, 4); reset_second_super(); super_cd = 0; player->hp = 50;
-    fire_super(); assert(super_cd == 10);
+    fire_super(); assert(super_cd == 0);
     fire_super2(); assert(super2_cd == 4);
     /* Stone form: slow, damage-immune, no dash, then reverts to normal. */
     set_class_progress(CLASS_RUBY, 0, 0); sync_selected_class(); reset_battle();
@@ -80,6 +81,21 @@ int main(void) {
     assert(ruby_form == RUBY_FORM_NORMAL && ruby_form_t == 0);
     assert(fabs(player->hp - 66) < 1e-6);
     take_damage(2); assert(player->hp < 66);
+    /* Offline invisibility: no damage reaches the hidden ruby and the bot
+     * loses its scent - a committed swing is dropped and it stays put. */
+    reset_battle(); player->max_hp = 100; player->hp = 50; ruby_drain_t = 999;
+    fire_super5(); assert(ruby_invis_t == RUBY_INVIS_TIME && ruby_offline_invisible() == 1);
+    take_damage(20); assert(player->hp == 50);
+    enemy->x = 100; enemy->y = 100; enemy->state = 2; enemy->state_time = 1; enemy->hit = 0;
+    enemy->poison = 0; enemy->freeze = 0; enemy->cooldown = 0; dt = 0.05;
+    update_enemy();
+    assert(enemy->state == 0 && enemy->x == 100 && enemy->y == 100);
+    ruby_invis_t = 0; assert(ruby_offline_invisible() == 0);
+    take_damage(5); assert(player->hp < 50);
+    /* online rooms keep the level-based transform cooldown. */
+    game_state = ST_ONLINE; reset_second_super(); super_cd = 0; player_level = 4;
+    fire_super(); assert(ruby_form == RUBY_FORM_STONE && super_cd == 10);
+    game_state = ST_SOLO;
     /* Push renders a hit circle of RUBY_PUSH_RADIUS at the cast position. */
     screen_w = 1280; screen_h = 720; dt = 0.02;
     player->hp = 50; player->x = 400; player->y = 300; player->angle = 0;

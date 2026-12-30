@@ -18,6 +18,17 @@
 #define RUBY_INVIS_TIME 5.0
 #define RUBY_SWITCH_TIME 8.0
 
+/* plain offline mode (solo vs bots): ruby invisibility and transformation
+ * are fully local there, unlike online rooms where forms and invisibility
+ * are published to every peer. */
+static double ruby_offline_mode(void) {
+    return game_state == ST_SOLO ? 1 : 0;
+}
+
+static double ruby_offline_invisible(void) {
+    return ruby_offline_mode() == 1 && player_class == CLASS_RUBY && ruby_invis_t > 0 ? 1 : 0;
+}
+
 /* remaining time before a remote ruby push can damage again. one push is
  * resolved on the rising edge of the published push flag. declared here
  * (in the earliest combat include) so reset_battle() can clear it. */

@@ -206,7 +206,9 @@ static void fire_super(void) {
         return;
     }
     if (player_class == CLASS_RUBY) {
-        if (ruby_allowed() != 1 || finished != 0 || super_cd > 0 ||
+        /* offline the pad has no cooldown: successive presses cycle stone,
+         * then ice, then ruby again. online rooms keep the level cooldown. */
+        if (ruby_allowed() != 1 || finished != 0 || (ruby_offline_mode() == 0 && super_cd > 0) ||
             player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || quick_dash_t > 0) return;
         /* stone: transform into an object. each press cycles the form:
          * normal ruby -> stone -> ice -> normal ruby. each non-normal form
@@ -220,7 +222,7 @@ static void fire_super(void) {
         punch_lunge_left = 0;
         player_vel_reset();
         if (game_state == ST_ONLINE) net_publish_form(next_form);
-        super_cd = admin_cheat_nocd() == 1 ? 0 : (player_level >= 3 ? 10 : 12);
+        super_cd = ruby_offline_mode() == 1 || admin_cheat_nocd() == 1 ? 0 : (player_level >= 3 ? 10 : 12);
         return;
     }
 

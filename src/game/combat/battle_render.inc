@@ -325,6 +325,7 @@ static void draw_player_shadow_layer(void) {
     double px = player->x + cos(pang) * sh;
     double py = player->y + sin(pang) * sh;
     double alpha = death_fade_of(FLOOK_ME) * death_killer_fade_of(FLOOK_ME);
+    if (ruby_offline_invisible() == 1) alpha = alpha * 0.12;
     death_collapse_pose(FLOOK_ME, &px, &py, &pang);
     if (santa_back_active && quick_dash_t > 0)
         pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
@@ -373,6 +374,49 @@ static void draw_purple_guard(double x, double y, double on, double scale) {
     ring(x, y, r, clamp(r * 0.13, 3, 5), 0xD8B35CFF);
 }
 
+/* one arena block centred on x,y, matching the themed arenas: stone copies
+ * the grey wall block of the random-size arena, ice copies the translucent
+ * block of the winter arena (frosted glass in ultra winter graphics). */
+static void draw_ruby_form_block(double x, double y, double r, double form) {
+    if (form == RUBY_FORM_STONE) {
+        double w = r * 2, h = r * 2;
+        double bx = x - r, by = y - r;
+        double radius = fmin(14, fmin(w, h) / 2);
+        roundrect(bx, by, w, h, radius, 0xFF9AA8ADu);
+        tex_region_round(bx, by, SNOW_TEX, 0, 1, 0, 0, w, h, 0, 0, radius);
+        roundrect(bx, by, w, h, radius, 0x66000000u);
+        roundrect_sunlight(bx, by, w, h, radius, 0.85);
+        return;
+    }
+    unsigned a = (unsigned)(int)(0.42 * 255.0 + 0.5);
+    unsigned edge = (unsigned)(int)(0.85 * 255.0 + 0.5);
+    if (ultra_graphics == 1 && winter_theme_on() == 1) {
+        double d = r * 2;
+        double x0 = x - r, y0 = y - r;
+        unsigned blur_outer = (unsigned)(int)(0.16 * 255.0 + 0.5);
+        unsigned blur_mid = (unsigned)(int)(0.24 * 255.0 + 0.5);
+        unsigned frost = (unsigned)(int)(0.34 * 255.0 + 0.5);
+        unsigned sheen = (unsigned)(int)(0.26 * 255.0 + 0.5);
+        if (blur_outer > 0) {
+            roundrect(x0 - 6, y0 - 6, d + 12, d + 12, 14, (blur_outer << 24) | 0xDDEEFFu);
+        }
+        if (blur_mid > 0) {
+            roundrect(x0 - 3, y0 - 3, d + 6, d + 6, 12, (blur_mid << 24) | 0xC8E4F8u);
+        }
+        if (frost > 0) {
+            roundrect(x0, y0, d, d, 10, (frost << 24) | 0xEAF6FFu);
+        }
+        roundrect(x0, y0, d, d, 10, (a << 24) | 0x9BD8F7u);
+        roundrect(x0 + 4, y0 + 4, d - 8, d * 0.42, 7, (sheen << 24) | 0xFFFFFFu);
+        roundrect_sunlight(x0, y0, d, d, 10, 0.95);
+        roundrect_outline(x0, y0, d, d, 10, 3, (edge << 24) | 0xE8F6FFu);
+        return;
+    }
+    roundrect(x - r, y - r, r * 2, r * 2, 10, (a << 24) | 0x9BD8F7u);
+    roundrect_sunlight(x - r, y - r, r * 2, r * 2, 10, 0.95);
+    roundrect_outline(x - r, y - r, r * 2, r * 2, 10, 3, (edge << 24) | 0xE8F6FFu);
+}
+
 static void draw_player_body_layer(void) {
     double punching = fighter_pose_of(FLOOK_ME, death_strike_pose(FLOOK_ME, player_visual_punching()));
     double look = fighter_look_of(FLOOK_ME);
@@ -381,6 +425,8 @@ static void draw_player_body_layer(void) {
     double px = player->x + cos(pang) * sh;
     double py = player->y + sin(pang) * sh;
     double alpha = death_fade_of(FLOOK_ME) * death_killer_fade_of(FLOOK_ME);
+    /* offline invisibility fades the local ruby, like a remote one online. */
+    if (ruby_offline_invisible() == 1) alpha = alpha * 0.12;
     death_collapse_pose(FLOOK_ME, &px, &py, &pang);
     if (santa_back_active && quick_dash_t > 0)
         pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
@@ -399,8 +445,16 @@ static void draw_player_body_layer(void) {
            : ruby_form == RUBY_FORM_ICE ? 0x70A0C8FF : 0x70D82040)
         : codecracker_tint_local();
     draw_fighter_tint(px, py, draw_angle, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
-    draw_guard(player->x, player->y, player->angle, player_block * alpha, player_scale);
-    draw_purple_guard(player->x, player->y, player_purple_guard_visible() * alpha, player_scale);
+    /* a hidden ruby shows no guard rings either. */
+    double guard_alpha = ruby_offline_invisible() == 1 ? 0 : alpha;
+    draw_guard(player->x, player->y, player->angle, player_block * guard_alpha, player_scale);
+    draw_purple_guard(player->x, player->y, player_purple_guard_visible() * guard_alpha, player_scale);
+    if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL && ruby_offline_mode() == 1 &&
+        death_active() == 0) {
+        /* offline transformation wears the arena material itself: stone is a
+         * random-size arena wall block, ice is a winter arena ice block. */
+        draw_ruby_form_block(player->x, player->y, fighter_sprite_half(player_scale) * 1.15, ruby_form);
+    }
     if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL) {
         /* transformed into an object: draw a bold, clearly visible outline so
          * the stone/ice form is obvious on the battlefield. */
