@@ -17,6 +17,8 @@
 /* ruby invisibility duration and class-switch duration. */
 #define RUBY_INVIS_TIME 5.0
 #define RUBY_SWITCH_TIME 8.0
+/* half size of one arena ice cube, in pixels. */
+#define ICE_HALF 30.0
 
 /* offline modes (solo vs bots and boss levels): ruby invisibility and
  * transformation are fully local there, unlike online rooms where forms

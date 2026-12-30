@@ -134,6 +134,7 @@ CLASS_IZUM = 7;
 CLASS_RUBY = 8;
 ruby_form = 0;
 ruby_form_t = 0;
+ruby_block_rx = 40; ruby_block_ry = 40; ruby_block_r = 0;
 ruby_drain_t = 1;
 ruby_push_t = 0; ruby_push_x = 0; ruby_push_y = 0; ruby_push_dx = 1; ruby_push_dy = 0;
 ruby_invis_t = 0;

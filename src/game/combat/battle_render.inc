@@ -332,9 +332,11 @@ static void draw_player_shadow_layer(void) {
     pang = fighter_loutka_draw_angle(FLOOK_ME, fighter_look_of(FLOOK_ME), pang);
     /* a transformed ruby is a block, not a fighter: plain disc shadow. */
     if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL && death_active() == 0) {
-        double half_px = fighter_sprite_half(player_scale);
-        draw_shadow_blur_circle(px - shadow_off, py + shadow_off, half_px * 1.3,
-                                shadow_alpha * 2.5 * clamp(alpha, 0, 1), half_px * 0.07);
+        double block_r = ruby_form == RUBY_FORM_STONE
+            ? fmax(ruby_block_rx >= 1 ? ruby_block_rx : 40, ruby_block_ry >= 1 ? ruby_block_ry : 40)
+            : (ruby_block_r >= 1 ? ruby_block_r : ICE_HALF);
+        draw_shadow_blur_circle(px - shadow_off, py + shadow_off, block_r,
+                                shadow_alpha * 2.5 * clamp(alpha, 0, 1), block_r * 0.07);
         return;
     }
     draw_fighter_shadow(px, py, pang, fighter_look_of(FLOOK_ME),
@@ -381,13 +383,16 @@ static void draw_purple_guard(double x, double y, double on, double scale) {
     ring(x, y, r, clamp(r * 0.13, 3, 5), 0xD8B35CFF);
 }
 
-/* one arena block centred on x,y, matching the themed arenas: stone copies
- * the grey wall block of the random-size arena, ice copies the translucent
- * block of the winter arena (frosted glass in ultra winter graphics). */
-static void draw_ruby_form_block(double x, double y, double r, double form, double alpha) {
+/* one arena block centred on x,y, exactly like the themed arena obstacles:
+ * stone is a random-size arena wall block (rolled width and height), ice is
+ * an exact copy of a winter arena ice block (frosted glass in ultra winter
+ * graphics). */
+static void draw_ruby_form_block(double x, double y, double form, double alpha) {
     if (form == RUBY_FORM_STONE) {
-        double w = r * 2, h = r * 2;
-        double bx = x - r, by = y - r;
+        double rx = ruby_block_rx >= 1 ? ruby_block_rx : 40;
+        double ry = ruby_block_ry >= 1 ? ruby_block_ry : 40;
+        double w = rx * 2, h = ry * 2;
+        double bx = x - rx, by = y - ry;
         double radius = fmin(14, fmin(w, h) / 2);
         unsigned base_a = (unsigned)(int)(255.0 * alpha + 0.5);
         roundrect(bx, by, w, h, radius, (base_a << 24) | 0x9AA8ADu);
@@ -398,6 +403,7 @@ static void draw_ruby_form_block(double x, double y, double r, double form, doub
         roundrect_sunlight(bx, by, w, h, radius, 0.85 * alpha);
         return;
     }
+    double r = ruby_block_r >= 1 ? ruby_block_r : ICE_HALF;
     unsigned a = (unsigned)(int)(0.42 * alpha * 255.0 + 0.5);
     unsigned edge = (unsigned)(int)(0.85 * alpha * 255.0 + 0.5);
     if (ultra_graphics == 1 && winter_theme_on() == 1) {
@@ -468,15 +474,18 @@ static void draw_player_body_layer(void) {
     draw_purple_guard(player->x, player->y, player_purple_guard_visible() * guard_alpha, player_scale);
     if (block_form == 1) {
         /* stone wears the random-size arena wall block, ice the winter block. */
-        draw_ruby_form_block(player->x, player->y, fighter_sprite_half(player_scale) * 1.45, ruby_form, alpha);
+        draw_ruby_form_block(player->x, player->y, ruby_form, alpha);
     }
     if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL) {
         /* transformed into an object: draw a bold, clearly visible outline so
          * the stone/ice form is obvious on the battlefield. */
         double ring_col = ruby_form == RUBY_FORM_STONE ? 0xE0AAAAAA : 0xE0BBDDFF;
         double ring_col2 = ruby_form == RUBY_FORM_STONE ? 0x80606060 : 0x8088AAFF;
-        double ring_r = block_form == 1 ? fighter_sprite_half(player_scale) * 1.45 + 10 : 46 * player_scale;
-        double ring_r2 = block_form == 1 ? fighter_sprite_half(player_scale) * 1.45 + 20 : 34 * player_scale;
+        double block_r = ruby_form == RUBY_FORM_STONE
+            ? fmax(ruby_block_rx >= 1 ? ruby_block_rx : 40, ruby_block_ry >= 1 ? ruby_block_ry : 40)
+            : (ruby_block_r >= 1 ? ruby_block_r : ICE_HALF);
+        double ring_r = block_form == 1 ? block_r + 10 : 46 * player_scale;
+        double ring_r2 = block_form == 1 ? block_r + 20 : 34 * player_scale;
         ring(player->x, player->y, ring_r, 7, ring_col);
         ring(player->x, player->y, ring_r2, 4, ring_col2);
     }

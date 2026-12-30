@@ -133,6 +133,9 @@ double CLASS_RUBY;
  * to normal ruby. the old ruby_stone_t boolean is replaced by this. */
 double ruby_form;
 double ruby_form_t;
+/* half-extents of the current stone wall block and radius of the current
+ * ice block, rolled on each transformation like the arena obstacles. */
+double ruby_block_rx, ruby_block_ry, ruby_block_r;
 double ruby_drain_t;
 double ruby_push_t, ruby_push_x, ruby_push_y, ruby_push_dx, ruby_push_dy;
 /* ruby invisibility: remaining seconds while hidden from foes. */

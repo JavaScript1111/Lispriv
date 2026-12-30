@@ -3,7 +3,6 @@
  * around them and bounce ebuc's projectiles and the snowballs. */
 
 #define ICE_MAX 4
-#define ICE_HALF 30.0        /* half size of one ice cube, in pixels */
 #define ICE_LIFE_MIN 7.0
 #define ICE_LIFE_MAX 12.0
 #define ICE_SPAWN_MIN 3.0

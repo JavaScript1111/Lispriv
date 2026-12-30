@@ -68,6 +68,12 @@ int main(void) {
     fire_super4(); assert(ruby_form == RUBY_FORM_STONE && player_class == CLASS_RUBY);
     fire_super4(); assert(ruby_form == RUBY_FORM_ICE && player_class == CLASS_RUBY);
     fire_super4(); assert(ruby_form == RUBY_FORM_NORMAL && ruby_form_t == 0 && player_class == CLASS_RUBY);
+    /* Stone rolls wall half-extents like the arena walls (25..80 each);
+     * ice is an exact arena ice block copy (radius ICE_HALF). */
+    fire_super4(); assert(ruby_form == RUBY_FORM_STONE && ruby_block_rx >= 25 && ruby_block_rx <= 80 &&
+                         ruby_block_ry >= 25 && ruby_block_ry <= 80);
+    fire_super4(); assert(ruby_form == RUBY_FORM_ICE && ruby_block_r == ICE_HALF);
+    fire_super4(); assert(ruby_form == RUBY_FORM_NORMAL);
     /* Push (super2) costs a fraction of HP and knocks foes back. */
     reset_second_super(); player->hp = 50; enemy->hp = 0;
     fire_super2(); assert(fabs(player->hp - 44) < 1e-6 && super2_cd == 5);

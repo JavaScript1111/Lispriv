@@ -54,6 +54,9 @@ static void reset_second_super(void) {
     santa_back_active = 0; santa_back_hit = 0;
     ruby_form = RUBY_FORM_NORMAL;
     ruby_form_t = 0;
+    ruby_block_rx = 40;
+    ruby_block_ry = 40;
+    ruby_block_r = ICE_HALF;
     ruby_drain_t = 1;
     ruby_push_t = 0;
     ruby_invis_t = 0;
@@ -365,6 +368,14 @@ static void ruby_cycle_form(void) {
     else next_form = RUBY_FORM_NORMAL;
     ruby_form = next_form;
     ruby_form_t = (next_form == RUBY_FORM_NORMAL) ? 0 : RUBY_FORM_TIME;
+    if (next_form == RUBY_FORM_STONE) {
+        /* like every arena wall block: random width and height each time. */
+        ruby_block_rx = 25 + rand() % 56;
+        ruby_block_ry = 25 + rand() % 56;
+    } else if (next_form == RUBY_FORM_ICE) {
+        /* an exact copy of an arena ice block. */
+        ruby_block_r = ICE_HALF;
+    }
     punch_lunge_left = 0;
     player_vel_reset();
     if (game_state == ST_ONLINE) net_publish_form(next_form);
