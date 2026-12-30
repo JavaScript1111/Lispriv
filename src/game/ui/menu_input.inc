@@ -113,7 +113,6 @@ static void draw_login_loading(void) {
 static const char *tr_login_pin2(void) { return language == 1 ? "Доп. пароль" : "Extra password"; }
 static const char *tr_login_pin2_ph(void) { return language == 1 ? "Введите доп. пароль" : "Enter extra password"; }
 static const char *tr_login_pin2_error(void) { return language == 1 ? "Неверный доп. пароль" : "Wrong extra password"; }
-static const char *tr_login_continue(void) { return language == 1 ? "Продолжить" : "Continue"; }
 static const char *tr_local_account(void) { return language == 1 ? "Локальный аккаунт" : "Local Account"; }
 static const char *tr_online_account(void) { return language == 1 ? "Онлайн аккаунт" : "Online Account"; }
 static const char *tr_local_create(void) { return language == 1 ? "Создать локальный аккаунт" : "Create Local Account"; }
@@ -176,26 +175,12 @@ static const char *login_masked(const char *value) {
 
 static void draw_login(void) {
     screen_fill();
-    if (login_stage == 2) {
-        /* Second stage: the account has an extra password, so it is asked for
-         * here, on its own screen. Accounts without one never reach this. */
-        draw_login_field(tr_login_pin2(), login_masked(login_pin2), tr_login_pin2_ph(), login_pass_y(), login_field == 3);
-        login_button_scaled(tr_login_continue(), login_btn_x(), login_btn_y(), login_btn_w, btn_h, 0.65);
-        const char *err = login_error_text();
-        if (str_len(err) > 0) {
-            login_ctext_scaled(err, login_msg_y(), text_color, 1);
-        } else {
-            const char *hint1 = language == 1 ? "Аккаунт защищён дополнительным паролем." : "This account has an extra password.";
-            const char *hint2 = language == 1 ? "Введите его, чтобы завершить вход." : "Enter it to finish signing in.";
-            login_ctext_scaled(hint1, login_msg_y() - 6, text_color, fit_text_scale(hint1, fit_w(screen_w) - 24, 0.46));
-            login_ctext_scaled(hint2, login_msg_y() + 16, text_color, fit_text_scale(hint2, fit_w(screen_w) - 24, 0.46));
-        }
-        login_button_scaled(tr_back(), (screen_w - btn_w) / 2, back_y, btn_w, btn_h, 1);
-        return;
-    }
     draw_login_field(tr_nick(), login_nick, tr_nick_ph(), login_nick_y(), login_field == 1);
     if (login_local_mode == 0) {
         draw_login_field(tr_pass(), login_pass, tr_pass_ph(), login_pass_y(), login_field == 2);
+        /* Keep the extra-password field visible but blank until the user types;
+         * a newly installed app learns whether the account uses it after sign-in. */
+        draw_login_field(tr_login_pin2(), login_masked(login_pin2), tr_login_pin2_ph(), login_pin2_y(), login_field == 3);
     }
     login_button_scaled(login_local_mode == 1 ? tr_local_create() : tr_login_btn(), login_btn_x(), login_btn_y(),
                         login_btn_w, btn_h, 0.65);
@@ -261,7 +246,6 @@ static void login_focus_pin2(void) {
 
 static void login_open(void) {
     login_field = 1;
-    login_stage = 1;
     login_status = 0;
     login_local_mode = 0;
     login_nick = "";
@@ -273,8 +257,19 @@ static void login_open(void) {
     keyboard_hide();
 }
 
-static void login_enter(void) {
-    login_stage = 1;
+static void login_finish(double res) {
+    if (res != 2) {
+        login_status = res;
+        return;
+    }
+    /* A fresh install has no local PIN cache. The authenticated account syncs
+     * its private PIN hash during net_auth, so verify it before entering. */
+    if (net_load_pin2() > 0 && pin2_hash(login_pin2) != net_load_pin2()) {
+        net_logout();
+        login_status = 10;
+        keyboard_hide();
+        return;
+    }
     login_status = 0;
     keyboard_hide();
     keyboard_clear();
@@ -284,41 +279,8 @@ static void login_enter(void) {
     start_transition(login_after);
 }
 
-static void login_finish(double res) {
-    if (res != 2) {
-        login_status = res;
-        return;
-    }
-    /* A fresh install has no local PIN cache. The authenticated account syncs
-     * its private PIN hash during net_auth. When the account has an extra
-     * password, it is asked for on the separate second stage before entering;
-     * the session stays alive between the stages, and Back logs out. Without
-     * an extra password, signing in finishes right at stage 1. */
-    if (login_stage == 1 && net_load_pin2() > 0) {
-        login_stage = 2;
-        login_status = 0;
-        login_pin2 = "";
-        login_focus_pin2();
-        return;
-    }
-    login_enter();
-}
-
 static void login_do(void) {
     login_sync_field();
-    if (login_stage == 2) {
-        /* The password already matched at stage 1; only the account's extra
-         * password is still missing. A wrong try stays on this stage. */
-        if (net_load_pin2() == 0 || pin2_hash(login_pin2) == net_load_pin2()) {
-            login_enter();
-            return;
-        }
-        login_status = 10;
-        login_pin2 = "";
-        keyboard_clear();
-        keyboard_hide();
-        return;
-    }
     if (str_len(login_nick) == 0) {
         login_status = 5;
         keyboard_hide();
@@ -370,8 +332,10 @@ static void update_login(void) {
         login_sync_field();
     }
     if (keyboard_enter_pressed() == 1) {
-        if (login_field == 1 && login_local_mode == 0 && login_stage == 1) {
+        if (login_field == 1 && login_local_mode == 0) {
             login_focus_pass();
+        } else if (login_field == 2 && login_local_mode == 0) {
+            login_focus_pin2();
         } else {
             login_do();
         }
@@ -687,6 +651,11 @@ static void settings_activate(double kind) {
         recording_open_picker();
         return;
     }
+    if (row == 6) {
+        ultra_graphics = 1 - ultra_graphics;
+        net_save_ultra_graphics(ultra_graphics);
+        return;
+    }
 }
 
 static void touch_settings(double x, double y, double action, double id) {
@@ -881,7 +850,7 @@ static double login_control_at(double x, double y) {
     if (hit_login_btn(x, y) == 1) {
         return LOGIN_CTRL_BTN;
     }
-    if (login_stage == 1 && hit_login_mode(x, y) == 1) {
+    if (hit_login_mode(x, y) == 1) {
         return LOGIN_CTRL_MODE;
     }
     if (login_local_mode == 0 && hit_login_more(x, y) == 1) {
@@ -902,7 +871,6 @@ static void login_activate(double kind) {
     if (kind == LOGIN_CTRL_MODE) {
         login_sync_field();
         login_local_mode = 1 - login_local_mode;
-        login_stage = 1;
         login_status = 0;
         login_field = 1;
         login_pass = "";
@@ -914,18 +882,6 @@ static void login_activate(double kind) {
     if (kind == LOGIN_CTRL_MORE) {
         login_sync_field();
         docs_transition(LEGAL_PAGE_CONSENT - 2, 0);
-        return;
-    }
-    if (kind == LOGIN_CTRL_BACK && login_stage == 2) {
-        /* Leaving the extra-password stage cancels the sign-in: the session
-         * from stage 1 must not unlock the game on its own. */
-        net_logout();
-        login_stage = 1;
-        login_status = 0;
-        login_pin2 = "";
-        login_field = 2;
-        keyboard_hide();
-        keyboard_clear();
         return;
     }
     if (kind == LOGIN_CTRL_BACK) {
@@ -965,16 +921,15 @@ static void touch_login(double x, double y, double action, double id) {
     }
     /* The text fields keep their own behaviour: they open the keyboard on the
      * touch itself, not on a release. */
-    if (login_stage == 1 && hit_login_field(x, y, login_nick_y()) == 1) {
+    if (hit_login_field(x, y, login_nick_y()) == 1) {
         login_focus_nick();
         return;
     }
-    if (login_stage == 1 && login_local_mode == 0 && hit_login_field(x, y, login_pass_y()) == 1) {
+    if (login_local_mode == 0 && hit_login_field(x, y, login_pass_y()) == 1) {
         login_focus_pass();
         return;
     }
-    /* On stage 2 the extra-password field is drawn at the password row. */
-    if (login_stage == 2 && hit_login_field(x, y, login_pass_y()) == 1) {
+    if (login_local_mode == 0 && hit_login_field(x, y, login_pin2_y()) == 1) {
         login_focus_pin2();
         return;
     }
@@ -987,7 +942,7 @@ static void touch_login(double x, double y, double action, double id) {
         return;
     }
     /* The consent box is a toggle, not a command: it flips on the touch. */
-    if (login_local_mode == 0 && login_stage == 1 && hit_login_consent(x, y) == 1) {
+    if (login_local_mode == 0 && hit_login_consent(x, y) == 1) {
         login_consent = 1 - login_consent;
         if (login_status == 8) {
             login_status = 0;

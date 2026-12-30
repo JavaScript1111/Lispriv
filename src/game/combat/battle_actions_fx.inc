@@ -15,7 +15,7 @@ static void start_punch_now(void) {
     punch->hit = 0;
     punch_left = punch_time;
     punch_cd = player_class == CLASS_ORDINARY ? punch_cooldown * 0.80 : punch_cooldown;
-    punch_lunge_total = player_class == CLASS_RUBY && ruby_stone_t > 0 ? 0 : punch_lunge_distance;
+    punch_lunge_total = player_class == CLASS_RUBY && ruby_form == RUBY_FORM_STONE ? 0 : punch_lunge_distance;
     punch_lunge_left = punch_lunge_total;
     punch_lunge_t = 0;
     queued_punch = 0;
@@ -23,14 +23,33 @@ static void start_punch_now(void) {
 }
 
 static double punch_visual_stretch_for(double level, double progress) {
-    /* Holding or playing any ordinary punch frame never stretches the cube. */
+    /* A punch briefly and very slightly pulls the texture along the strike,
+     * then snaps back. The hump is zero at the start and the end of the punch
+     * and peaks in the middle, so the stretch is smooth and quick in/out. */
     (void)level;
-    (void)progress;
-    return 0;
+    if (punch_stretch_max <= 0) {
+        return 0;
+    }
+    double p = progress;
+    if (p < 0) {
+        p = 0;
+    }
+    if (p > 1) {
+        p = 1;
+    }
+    if (p == 0 || p == 1) {
+        return 0;
+    }
+    return punch_stretch_max * sin(p * 3.14159265358979323846);
 }
 
 static double punch_visual_stretch(void) {
-    return 0;
+    if (punch_stretch_max <= 0 || punch_left <= 0 || punch_time <= 0.001) {
+        return 0;
+    }
+    /* Remaining punch time runs down to zero: progress 0 at the press, 1 at
+     * the end of the punch window. */
+    return punch_visual_stretch_for(0, 1.0 - punch_left / punch_time);
 }
 
 static double station_boom_visual_busy(void) {
@@ -65,6 +84,9 @@ static double ultimate_visual_busy(void) {
 }
 
 static void fire_punch(void) {
+    if (boss_is_santa_dodge() == 1) {
+        return;
+    }
     if (dash_active > 0 || quick_dash_t > 0 || player_stun > 0 || player_block == 1) {
         return;
     }
@@ -83,6 +105,18 @@ static void fire_punch(void) {
     start_punch_now();
 }
 
+#define AZUM_DASH_CRASH_DAMAGE 1.5
+static double dash_crashed;
+
+static void azum_dash_crash(void) {
+    dash_t = 0;
+    if (dash_crashed == 0 && player_class == CLASS_AZUM) {
+        dash_crashed = 1;
+        ds_gfx_shake(3, 0.12);
+        take_damage(AZUM_DASH_CRASH_DAMAGE);
+    }
+}
+
 static void start_dash_now(void) {
     punch_lunge_left = 0;
     punch_lunge_total = 0;
@@ -92,6 +126,7 @@ static void start_dash_now(void) {
     dash_dx = cos(player->angle);
     dash_dy = sin(player->angle);
     dash_hit = 0;
+    dash_crashed = 0;
     dash_x0 = player->x;
     dash_y0 = player->y;
     dash_travel = 0;
@@ -107,7 +142,8 @@ static void start_dash_now(void) {
 
 static void fire_quick_dash(void) {
     double jm;
-    if (player_class == CLASS_RUBY && ruby_stone_t > 0) return;
+    if (boss_is_santa_dodge() == 1) return;
+    if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_STONE) return;
     if (finished != 0 || quick_dash_t > 0 || quick_dash_cd > 0 || player_stun > 0 || player_freeze > 0 ||
         player_grabbed() == 1 || plates_lock_me == 1 || astra_locked() == 1 || player_block == 1) {
         return;
@@ -138,12 +174,13 @@ static void fire_quick_dash(void) {
 
 /* Sideways relative to the fighter's facing, independent of class dashes. */
 static void fire_dodge(int side) {
+    if (boss_is_santa_dodge() == 1) return;
     if ((side != -1 && side != 1) || finished != 0 || player->hp <= 0 ||
         (game_state == ST_ONLINE && online_ready != 1) || (side < 0 ? dodge_left_cd : dodge_right_cd) > 0 ||
         quick_dash_t > 0 || dash_active > 0 || player_stun > 0 || player_freeze > 0 ||
         player_grabbed() == 1 || plates_lock_me == 1 || astra_locked() == 1 ||
         astra_parry_active() == 1 || player_block == 1 || pthrow_t > 0 ||
-        punch_player_push_left > 0 || (player_class == CLASS_RUBY && ruby_stone_t > 0)) return;
+        punch_player_push_left > 0 || (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_STONE)) return;
     quick_dash_dx = -side * sin(player->angle);
     quick_dash_dy = side * cos(player->angle);
     quick_dash_t = DODGE_TIME;
@@ -164,12 +201,25 @@ static void fire_dodge(int side) {
 static void start_super_effect_now(void);
 
 static void fire_super(void) {
+    if (boss_is_santa_dodge() == 1) {
+        queued_super = 0;
+        return;
+    }
     if (player_class == CLASS_RUBY) {
-        if (ruby_allowed() != 1 || finished != 0 || super_cd > 0 || ruby_stone_t > 0 ||
+        if (ruby_allowed() != 1 || finished != 0 || super_cd > 0 ||
             player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || quick_dash_t > 0) return;
-        ruby_stone_t = 4;
+        /* Stone: transform into an object. Each press cycles the form:
+         * normal Ruby -> stone -> ice -> normal Ruby. Each non-normal form
+         * lasts RUBY_FORM_TIME seconds, then reverts automatically. */
+        double next_form = RUBY_FORM_NORMAL;
+        if (ruby_form == RUBY_FORM_NORMAL) next_form = RUBY_FORM_STONE;
+        else if (ruby_form == RUBY_FORM_STONE) next_form = RUBY_FORM_ICE;
+        else next_form = RUBY_FORM_NORMAL;
+        ruby_form = next_form;
+        ruby_form_t = (next_form == RUBY_FORM_NORMAL) ? 0 : RUBY_FORM_TIME;
         punch_lunge_left = 0;
         player_vel_reset();
+        if (game_state == ST_ONLINE) net_publish_form(next_form);
         super_cd = admin_cheat_nocd() == 1 ? 0 : (player_level >= 3 ? 10 : 12);
         return;
     }
@@ -233,6 +283,8 @@ static void fire_super(void) {
         }
         queued_super = 0;
         codecracker_super_t = codecracker_super_time;
+        codecracker_touch_cd_left = 0;
+        codecracker_reset_local_hits();
         ability_snd(current_skin() == SKIN_PUPPET ? "puppet_strings.wav" : OVERCLOCK_SOUND);
                 return;
     }

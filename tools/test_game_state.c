@@ -277,6 +277,10 @@ double ds_mod(double value, double divisor) {
 /* Real frame length, the number the FPS counter reads from the engine. */
 static double stub_frame_seconds;
 double ds_frame_seconds(void) { return stub_frame_seconds; }
+static int stub_game_exit_requested = 0;
+void ds_request_game_exit(void) { stub_game_exit_requested = 1; }
+int ds_game_exit_requested(void) { return stub_game_exit_requested; }
+void ds_clear_game_exit(void) { stub_game_exit_requested = 0; }
 int str_eq(const char *a, const char *b) {
     return a && b && strcmp(a, b) == 0 ? 1 : 0;
 }
@@ -416,6 +420,19 @@ void net_publish_grab(double x, double y, double dx, double dy, double grab) {
     (void)dy;
     (void)grab;
 }
+static double stub_crash[4];
+void net_publish_crash(double crash) {
+    stub_crash[0] = crash;
+}
+double net_player_crash(double slot) { return stub_crash[(int)slot]; }
+static double stub_form[4], stub_invis[4], stub_pubcls[4];
+void net_publish_form(double form) {
+    stub_form[0] = form;
+}
+void net_publish_invis(double on) { stub_invis[0] = on; }
+void net_publish_cls(double cls) { stub_pubcls[0] = cls; }
+double net_player_form(double slot) { return stub_form[(int)slot]; }
+double net_player_invis(double slot) { return stub_invis[(int)slot]; }
 static double stub_brick[4], stub_bkx[4], stub_bky[4], stub_bkdx[4], stub_bkdy[4];
 void net_publish_brick(double x, double y, double dx, double dy, double shot) {
     (void)x;
@@ -790,6 +807,15 @@ void roundrect(float x, float y, float w, float h, float rad, uint32_t color) {
     }
     adm_rr_n++;
 }
+static int stub_round_sunlight_n;
+void roundrect_sunlight(float x, float y, float w, float h, float rad, float strength) {
+    (void)x;
+    (void)y;
+    (void)w;
+    (void)h;
+    (void)rad;
+    if (strength > 0) stub_round_sunlight_n++;
+}
 
 static float stub_text_x;
 static float stub_text_y;
@@ -943,6 +969,7 @@ void tex_alpha(float x, float y, const char *name, float angle, float scale, dou
 }
 
 static int gift_tex_draws;
+static int turret_tex_draws;
 static const char *last_gift_tex;
 static double last_tex_scale;
 static double last_tex_x, last_tex_y;
@@ -958,6 +985,9 @@ void tex(float x, float y, const char *name, float angle, float scale) {
     if (name && strncmp(name, "gift_", 5) == 0) {
         gift_tex_draws++;
         last_gift_tex = name;
+    }
+    if (name && (strcmp(name, DESPENSER_TEX) == 0 || strcmp(name, EBUC_ELF_DESPENSER_TEX) == 0)) {
+        turret_tex_draws++;
     }
     if (name && SNOWFLAKE_TEX && strcmp(name, SNOWFLAKE_TEX) == 0) {
         snowflake_draws++;
@@ -1123,6 +1153,9 @@ void net_promo_2027_mark_used(void) { stub_promo2027_used = 1; }
 void net_leaderboard_fetch(const char *url) { (void)url; }
 double net_load_language(void) { return 0; }
 double net_load_hitboxes(void) { return 0; }
+static double stub_saved_ultra = 0;
+double net_load_ultra_graphics(void) { return stub_saved_ultra; }
+void net_save_ultra_graphics(double enabled) { stub_saved_ultra = enabled ? 1 : 0; }
 void net_save_settings(double language, double hitboxes) {
     (void)language;
     (void)hitboxes;
@@ -2199,26 +2232,13 @@ static void test_legal(void) {
     assert(login_consent == 1 && login_status == 0);
     stub_pin2 = (int)pin2_hash("lock42");
     login_pin2 = "";
-    /* Two-stage sign-in: stage 1 asks only nick + password. A matching
-     * password moves to the extra-password stage instead of entering. */
-    assert(login_stage == 1);
-    double stage1_btn_y = login_btn_y();
     login_do();
-    assert(login_status == 0 && login_stage == 2);
-    /* Stage 2 has a single field, so its button sits higher. */
-    assert(login_btn_y() < stage1_btn_y);
-    /* A wrong or empty extra password stays on stage 2 with error 10. */
-    login_do();
-    assert(login_status == 10 && login_stage == 2 && str_eq(login_error_text(), tr_login_pin2_error()) == 1);
-    /* The correct extra password finishes the sign-in. */
+    assert(login_status == 10 && str_eq(login_error_text(), tr_login_pin2_error()) == 1);
     login_pin2 = "lock42";
     int uploads = stub_pd_uploads;
     login_do();
-    assert(login_status == 0 && login_stage == 1 && stub_pd_ver == LEGAL_DOCS_VERSION && stub_pd_uploads == uploads + 1);
-    /* Without an extra password, sign-in finishes at stage 1 directly. */
+    assert(login_status == 0 && stub_pd_ver == LEGAL_DOCS_VERSION && stub_pd_uploads == uploads + 1);
     stub_pin2 = 0;
-    login_do();
-    assert(login_status == 0 && login_stage == 1);
     t_dir = 0;
     t_target = 0;
         /* The link under the box opens the documents and the nick is kept. */
@@ -3731,6 +3751,8 @@ static char stub_prep_name[25];
 static char stub_prep_pass[64];
 static int stub_prep_create;
 static int stub_prep_calls;
+static double stub_prep_theme;
+static double stub_prep_seed;
 void net_roomlist_fetch(const char *url) { (void)url; stub_roomlist_status = 2; }
 double net_roomlist_status(void) { return stub_roomlist_status; }
 double net_roomlist_count(void) { return stub_roomlist_count; }
@@ -3738,8 +3760,27 @@ const char *net_roomlist_name(double idx) {
     int i = (int)idx;
     return (i >= 0 && i < stub_roomlist_count) ? stub_room_names[i] : "";
 }
-void net_room_prepare(const char *url, const char *name, const char *pass, double create) {
+static double stub_room_meta_ret;
+static double stub_room_meta_theme;
+static double stub_room_meta_seed;
+double net_room_load_meta(const char *base, const char *name) {
+    (void)base;
+    (void)name;
+    if (stub_room_meta_ret == 1) {
+        room_theme = stub_room_meta_theme;
+        room_seed = stub_room_meta_seed;
+        room_meta_loaded = 1;
+    } else {
+        room_meta_loaded = 0;
+    }
+    return stub_room_meta_ret;
+}
+double net_room_theme(void) { return stub_room_meta_theme; }
+double net_room_seed(void) { return stub_room_meta_seed; }
+void net_room_prepare(const char *url, const char *name, const char *pass, double create, double theme, double seed) {
     (void)url;
+    stub_prep_theme = theme;
+    stub_prep_seed = seed;
     snprintf(stub_prep_name, sizeof(stub_prep_name), "%s", name ? name : "");
     snprintf(stub_prep_pass, sizeof(stub_prep_pass), "%s", pass ? pass : "");
     stub_prep_create = create ? 1 : 0;
@@ -4782,8 +4823,13 @@ static void test_instant_punch(void) {
     assert(fabs(punch_lunge_distance - 20.0) < 1e-9);
     assert(fabs(punch_knockback_distance - 18.0) < 1e-9);
     assert(fabs(punch_damage_multiplier() - 1.0) < 1e-9);
-    assert(punch_stretch_max == 0 && punch_visual_stretch() == 0);
-    assert(punch_visual_stretch_for(99, 0.5) == 0);
+    assert(punch_stretch_max > 0 && punch_stretch_max <= 0.2);
+    /* The stretch is a smooth hump: zero at the start and end of the punch
+     * and a small peak in the middle, so the texture pulls in and snaps back. */
+    assert(punch_visual_stretch_for(99, 0.0) == 0);
+    assert(punch_visual_stretch_for(99, 1.0) == 0);
+    assert(punch_visual_stretch_for(99, 0.5) > 0 &&
+           punch_visual_stretch_for(99, 0.5) <= punch_stretch_max);
 
     /* The press itself starts the hit. Release and holding time cannot charge
      * it, alter its sequence, or create a second punch. */
@@ -7431,7 +7477,7 @@ static void test_two_super_kits(void) {
     reset_battle();
     assert(class_has_super(CLASS_IZUM) == 1 && strcmp(super_label_for(CLASS_IZUM, 2), "Reroll") == 0);
     assert(IZUM_BORROW_COUNT == 9 && fabs(izum_ability_cd_time - super_cd_time) < 1e-9 &&
-           fabs(izum_reroll_cd_time - 5) < 1e-9);
+           fabs(izum_reroll_cd_time - 2.5) < 1e-9);
     assert(strcmp(tr_class_izum_desc(), "IDK") == 0);
 
     izum_first_ability = IZUM_BORROW_DASH;
@@ -7502,7 +7548,7 @@ static void test_two_super_kits(void) {
     izum_reroll_cd = 0;
     double before_reroll = izum_first_ability;
     fire_super2();
-    assert(fabs(izum_reroll_cd - 5) < 1e-9 && izum_first_ability >= 0 && izum_first_ability < IZUM_BORROW_COUNT &&
+    assert(fabs(izum_reroll_cd - 2.5) < 1e-9 && izum_first_ability >= 0 && izum_first_ability < IZUM_BORROW_COUNT &&
            izum_first_ability != before_reroll && strcmp(stub_last_snd, "reroll.wav") == 0);
 
     player_class = CLASS_AZUM;
@@ -8236,8 +8282,8 @@ int main(void) {
     t_fade = 0;
     t_dir = 0;
     assert(christmas_snow_t >= 2 * dt);
-    assert(christmas_menu_flakes == 38);
-    assert(event_flakes == 48 && event_rain_drops == 10 && event_hail_particles == 8);
+    assert(christmas_menu_flakes == 46);
+    assert(event_flakes == 58 && event_rain_drops == 10 && event_hail_particles == 8);
     assert(christmas_menu_rain_drops == 8 && christmas_menu_hail_particles == 6);
     winter_rain_draws = winter_hail_draws = 0;
     draw_winter_precipitation();
@@ -8858,12 +8904,12 @@ int main(void) {
     codecracker_refresh();
     assert(class_visible(CLASS_CODECRACKER) == 1 && astra_ability_allowed() == 1);
     assert(player_max_hp_for(CLASS_CODECRACKER) == 16 * round_hp_mult() && codecracker_hp == 16);
-    assert(codecracker_speed_mult == 3.5 && codecracker_touch_damage == 2.4 && codecracker_touch_heal == 0.8);
+    assert(codecracker_speed_mult == 3.5 && fabs(codecracker_touch_damage - 2.16) < 1e-9 && codecracker_touch_heal == 0.8);
     assert(codecracker_super_time == 8 && codecracker_super_absorb == 0.65 && codecracker_touch_cd == 0.25);
     assert(codecracker_super_cd == 4);
     assert(enemy_codecracker_hp == 11 && enemy_codecracker_speed_mult == 2.85 &&
            enemy_codecracker_super_time == 6.5 && enemy_codecracker_super_cd == 4.25 &&
-           enemy_codecracker_touch_damage == 1.45 && enemy_codecracker_touch_heal == 0.50 &&
+           fabs(enemy_codecracker_touch_damage - 1.305) < 1e-9 && enemy_codecracker_touch_heal == 0.50 &&
            enemy_codecracker_touch_interval == 0.37);
     assert(class_has_super(CLASS_CODECRACKER) == 1 && codecracker_super_active() == 0);
     player_class = CLASS_CODECRACKER;
@@ -8915,6 +8961,11 @@ int main(void) {
         assert(fabs(codecracker_bite_damage(0) - codecracker_touch_damage * PLAYER_DAMAGE_BONUS) < 1e-9);
         assert(fabs(codecracker_bite_damage(1) - codecracker_touch_damage * 1.10 * PLAYER_DAMAGE_BONUS) < 1e-9);
         assert(fabs(codecracker_bite_damage(3) - codecracker_bite_damage(1)) < 1e-9);
+        /* Each Overclock hit decays damage down to the 40% minimum floor. */
+        assert(codecracker_bite_damage_hit(1, 0) > codecracker_bite_damage_hit(1, 1));
+        assert(codecracker_bite_damage_hit(1, 1) > codecracker_bite_damage_hit(1, 2));
+        assert(fabs(codecracker_bite_damage_hit(1, 4) - codecracker_bite_damage(1) * 0.40) < 1e-9);
+        assert(fabs(codecracker_bite_damage_hit(1, 10) - codecracker_bite_damage(1) * 0.40) < 1e-9);
         assert(codecracker_super_cd_for(0) == codecracker_super_cd);
         assert(codecracker_super_cd_for(1) == codecracker_super_cd);
         assert(codecracker_super_cd_for(2) == 3 && codecracker_super_cd_for(3) == 3);
@@ -10323,7 +10374,7 @@ int main(void) {
         adm_reset_log();
         draw_controls();
         assert(adm_circle_n == 0); /* joystick/action circles stay out of the app-owned stream */
-        assert(stub_recording_controls_count == 40);
+        assert(stub_recording_controls_count == 45);
         assert(stub_recording_controls[9] > 0 && stub_recording_controls[10] == (float)0xE94560u);
         assert(strstr(stub_recording_control_labels, tr_punch()) != NULL);
         assert(recording_back() == 1 && stub_recording_stop_calls == 1);
@@ -12130,15 +12181,80 @@ int main(void) {
         assert(t_dir == 1 && t_target == ST_BOSS && boss_level == 1);
         finish_transition();
         assert(game_state == ST_BOSS && boss_is_active() == 1);
-        assert(boss_hp >= 100 && fabs(enemy->hp - boss_hp) < 1e-9);
-        assert(fabs(boss_shot_interval - 2.2) < 1e-9 && fabs(boss_aim_delay - 2.0) < 1e-9 && boss_max_lasers == 8);
-        /* Grounds 1 is the plain brute: shared kit only, aimed single shots,
-         * plain chase; his enraged phase opens the first spread volley. */
+        assert(boss_hp == 70 && fabs(enemy->hp - boss_hp) < 1e-9);
+        assert(fabs(boss_shot_interval - 2.6) < 1e-9 && fabs(boss_aim_delay - 2.0) < 1e-9 && boss_max_lasers == 8);
+        /* Grounds 1 is the plain brute: shared kit only, aimed single shots
+         * even when enraged, plain chase, and reduced damage. */
         assert(boss_ability_kind == BOSS_ABILITY_NONE && enemy_class == CLASS_ORDINARY);
         assert(strcmp(boss_idle_tex, BOSS_TEX) == 0 && strcmp(boss_punch_tex, BOSS_PUNCH_TEX) == 0);
-        assert(boss_fire_mode == BOSS_FIRE_SINGLE && boss_fire_mode_enraged == BOSS_FIRE_SPREAD);
-        assert(boss_move_mode == BOSS_MOVE_CHASE && boss_volley_n_enraged == 3);
+        assert(boss_fire_mode == BOSS_FIRE_SINGLE && boss_fire_mode_enraged == BOSS_FIRE_SINGLE);
+        assert(boss_move_mode == BOSS_MOVE_CHASE && boss_volley_n_enraged == 1);
+        assert(boss_laser_damage == 1 && fabs(boss_enrage_damage_mult - 1.0) < 1e-9);
         assert(strcmp(boss_name_of(1), "Громила") == 0 && strcmp(boss_display_name, "Громила") == 0);
+        /* CodeCracker Overclock must reach across separate_fighters()'s 24 px gap. */
+        assert(codecracker_touch_reach(enemy_half()) > player_half() + enemy_half() + 24);
+        /* No camera in bosses: arena border matches the visible screen. */
+        assert(fabs(battle_world_w() - screen_w) < 1e-9 && fabs(battle_world_h() - screen_h) < 1e-9);
+        /* Losing to Brute does not deduct cups. */
+        {
+            double saved_cups = cups;
+            double saved_awarded = cups_awarded;
+            cups = 50;
+            cups_awarded = 0;
+            award_battle_result(0);
+            assert(fabs(cups - 50) < 1e-9);
+            cups = saved_cups;
+            cups_awarded = saved_awarded;
+        }
+        /* Boss body must use a sprite/square shadow, never a giant circle. */
+        {
+            double saved_shield = boss_shield_t;
+            double saved_parry = egrab_parry_t;
+            boss_shield_t = 0;
+            egrab_parry_t = 0;
+            fx_big_circle_count = 0;
+            boss_draw_body();
+            assert(fx_big_circle_count == 0);
+            boss_shield_t = saved_shield;
+            egrab_parry_t = saved_parry;
+        }
+        /* Boss stage must render ebuC turrets and hit bosses with ball preview. */
+        {
+            double saved_cls = player_class;
+            double saved_ex = enemy->x, saved_ey = enemy->y;
+            double saved_px = player->x, saved_py = player->y;
+            player_class = CLASS_EBUC;
+            player->x = 300;
+            player->y = 300;
+            place_turret();
+            assert(turret_count_alive() == 1);
+            turret_tex_draws = 0;
+            draw_boss_stage();
+            assert(turret_tex_draws >= 1);
+            enemy->x = 400;
+            enemy->y = 400;
+            assert(ball_seg_hits_target(350, 400, 450, 400, BALL_RADIUS, 1) == 1);
+            destroy_turret(last_turret_slot);
+            player_class = saved_cls;
+            enemy->x = saved_ex;
+            enemy->y = saved_ey;
+            player->x = saved_px;
+            player->y = saved_py;
+        }
+        /* Azum (10 HP) must not get a red low-HP screen at full or 60% HP. */
+        {
+            double saved_max = player->max_hp;
+            double saved_hp = player->hp;
+            player->max_hp = azum_hp;
+            player->hp = azum_hp;
+            assert(fabs(player_low_hp_amount()) < 1e-9);
+            player->hp = azum_hp * 0.6;
+            assert(fabs(player_low_hp_amount()) < 1e-9);
+            player->hp = azum_hp * 0.3;
+            assert(fabs(player_low_hp_amount() - 1.0) < 1e-9);
+            player->max_hp = saved_max;
+            player->hp = saved_hp;
+        }
 
         /* The battle back button returns to the levels screen and restores
          * the ordinary enemy scale for the next solo battle. */
@@ -12151,23 +12267,71 @@ int main(void) {
         assert(game_state == ST_BOSS_LEVELS && boss_is_active() == 0 && fabs(enemy_scale - es0) < 1e-9);
 
         /* Beating the first boss unlocks the next node. Enter Grounds 2:
-         * Ded Moroz with the snow bomb ability. */
+         * Ded Moroz / Santa dodge-only battle. */
         ground_won = 1;
         logic_touch(boss_level_node_x(1), boss_level_node_y(1), 0, 84);
         press_points_clear();
         logic_touch(boss_level_node_x(1), boss_level_node_y(1), 1, 84);
         finish_transition();
         assert(game_state == ST_BOSS && boss_is_active() == 1 && boss_level == 2);
-        assert(enemy_class == CLASS_SANTA && boss_ability_kind == BOSS_ABILITY_SNOW);
+        assert(enemy_class == CLASS_SANTA && boss_ability_kind == BOSS_ABILITY_NONE);
         assert(strcmp(boss_idle_tex, SANTA_TEX) == 0 && strcmp(boss_punch_tex, SANTA_PUNCH_TEX) == 0);
-        assert(fabs(boss_hp_now() - boss_hp) < 1e-9 && boss_hp == 105);
-        /* Santa is the fragile sniper: fresh 0.9s aim, keeps his distance. */
-        assert(fabs(boss_aim_delay - 0.9) < 1e-9 && boss_move_mode == BOSS_MOVE_KITE && boss_pref_dist == 300);
-        assert(boss_fire_mode == BOSS_FIRE_SINGLE && boss_projectile_damage == 2);
-        /* This detailed mechanics fixture starts after the visible 3-2-1. */
+        language = 1;
+        assert(strcmp(boss_name_of(2), "Дед Мороз") == 0);
+        language = 0;
+        assert(strcmp(boss_name_of(2), "Santa") == 0);
+        language = saved_lang2;
+        assert(boss_speed == 0 && boss_max_lasers == 0 && boss_ability_cd == 0);
+        assert(fabs(enemy->x - (enemy_half() + 24)) < 1e-9 && fabs(enemy->angle) < 1e-9);
+        assert(fabs(player->x - screen_w * 0.78) < 1e-9 && fabs(player->angle - pi) < 1e-9);
+        /* Only the joystick works: punch, super, dodge and quick-dash are blocked. */
+        battle_intro_reset();
+        punch->active = 0;
+        punch_left = 0;
+        punch_cd = 0;
+        quick_dash_t = 0;
+        fire_punch();
+        assert(punch->active == 0);
+        fire_dodge(1);
+        fire_quick_dash();
+        assert(quick_dash_t == 0);
+        /* Santa throws fast full-size snowflakes straight right with no lasers. */
+        boss_shot_t = 0.01;
+        boss_tick();
+        assert(boss_proj_life[0] > 0 && boss_proj_vx[0] > 350 && boss_laser_n == 0);
+        /* Full-size SNOWFLAKE_TEX drawn for Santa's projectile. */
+        {
+            double prev_sc = last_tex_scale;
+            const char *prev_name = last_ground;
+            last_tex_scale = 0;
+            boss_draw_projectiles();
+            assert(last_ground != NULL && strcmp(last_ground, SNOWFLAKE_TEX) == 0);
+            assert(fabs(last_tex_scale - 1.0) < 1e-9);
+            last_tex_scale = prev_sc;
+            last_ground = prev_name;
+        }
+        /* Surviving the timer wins the level (no attacks needed). */
+        boss_time = BOSS_SANTA_SURVIVE_TIME;
+        boss_tick();
+        assert(finished == 1);
+        boss_cleanup();
+        assert(ground_won >= 2);
+        finished = 0;
+
+        /* Switch to Grounds 3 (ebuC) for the shared boss mechanics checks:
+         * aimed shots, wall-bounce lasers, enrage scaling and punch win. */
+        boss_level = 3;
+        boss_init();
+        boss_scale = 2.7;
+        boss_aim_delay = 0.9;
+        boss_laser_life = 2.6;
+        boss_enrage_laser_life = 3.5;
+        boss_enrage_damage_mult = 1.5;
+        boss_enrage_interval = 1.7;
+        boss_max_lasers = 10;
         battle_intro_reset();
 
-        /* The shot aims at the place where the player stood 2 seconds ago. */
+        /* The shot aims at the place where the player stood previously. */
         boss_clear();
         player->x = 200;
         player->y = 300;
@@ -12181,10 +12345,12 @@ int main(void) {
         player->y = 1500;
         enemy->x = 540;
         enemy->y = 400;
+        boss_fire_mode = BOSS_FIRE_SINGLE;
         boss_fire();
         assert(boss_proj_life[0] > 0);
         /* Toward the old spot (200,300): up-left, not down-right. */
         assert(boss_proj_vx[0] < 0 && boss_proj_vy[0] < 0);
+        boss_fire_mode = BOSS_FIRE_RADIAL;
 
         /* A wall bounce leaves a laser behind the flying shot. */
         boss_proj_x[0] = 12;
@@ -12225,7 +12391,7 @@ int main(void) {
         }
         assert(boss_laser_n == 0);
 
-        /* Never more than ten lasers at once. */
+        /* Never more than max lasers at once. */
         k = 0;
         while (k < 13) {
             boss_spawn_laser(100 + k, 100, 200 + k, 100);
@@ -12234,16 +12400,18 @@ int main(void) {
         assert(boss_laser_n == boss_max_lasers);
         boss_clear();
 
-        /* Ded Moroz throws a snow bomb (his class ability) at the player. */
+        /* ebuC boss alternates between ball+short shield and unshielded fan. */
         boss_ability_t = 0;
         player->x = 300;
         player->y = 300;
         enemy->x = 540;
         enemy->y = 400;
         boss_tick_ability();
-        assert(enemy_gift->active == 1);
-        enemy_gift->active = 0;
-        enemy_boom_t = 0;
+        assert(boss_shield_t > 0 && boss_ebuc_phase == 1);
+        boss_shield_t = 0;
+        boss_ability_t = 0;
+        boss_tick_ability();
+        assert(boss_shield_t == 0 && boss_ebuc_phase == 2);
 
         /* The boss has two stages: past half of its HP it enrages and its
          * damage doubles, shots come faster and lasers live longer. */
@@ -12317,9 +12485,10 @@ int main(void) {
         assert(t_dir == 1 && t_target == ST_BOSS_LEVELS);
         finish_transition();
         assert(game_state == ST_BOSS_LEVELS && boss_is_active() == 0 && fabs(enemy_scale - es0) < 1e-9);
-        assert(ground_won == 2 && stub_ground_won_saved == 2);
+        assert(ground_won == 3 && stub_ground_won_saved == 3);
 
-        /* Grounds 4 stays locked (ground_won is 2): the tap is ignored. */
+        /* Grounds 4 stays locked while ground_won is 2: the tap is ignored. */
+        ground_won = 2;
         t_dir = 0;
         t_target = 0;
         logic_touch(boss_level_node_x(3), boss_level_node_y(3), 0, 86);
@@ -12334,6 +12503,11 @@ int main(void) {
         finish_transition();
         assert(game_state == ST_BOSS && boss_level == 3);
         assert(enemy_class == CLASS_EBUC && boss_ability_kind == BOSS_ABILITY_BALL);
+        language = 1;
+        assert(strcmp(boss_name_of(3), "буК") == 0);
+        language = 0;
+        assert(strcmp(boss_name_of(3), "ebuC") == 0);
+        language = saved_lang2;
         assert(strcmp(boss_idle_tex, EBUC_TEX) == 0 && strcmp(boss_punch_tex, EBUC_PUNCH_TEX) == 0);
         boss_ability_t = 0;
         boss_tick_ability();
@@ -12489,7 +12663,7 @@ int main(void) {
         assert(fabs(dist(player->x, player->y, enemy->x, enemy->y) - boss_blink_dist) < 2);
         boss_cleanup();
 
-        /* Fire patterns: Astra fans three shots, EbuC rolls out a radial
+        /* Fire patterns: Astra fans three shots, ebuC rolls out a radial
          * ring, Azum queues a burst whose rounds re-aim one by one. */
         boss_level = 5;
         boss_init();
@@ -12528,7 +12702,67 @@ int main(void) {
                 }
                 j = j + 1;
             }
-            assert(active == 6);
+            assert(active == 4);
+        }
+        /* Azum dash crash into an arena wall deals self-damage once. */
+        {
+            double saved_cls = player_class, saved_hp = player->hp, saved_max = player->max_hp;
+            double saved_prot = revive_prot, saved_px = player->x, saved_py = player->y;
+            double saved_dash = dash_active, saved_windup = dash_windup_t, saved_t = dash_t;
+            double saved_dx = dash_dx, saved_dy = dash_dy;
+            double saved_crashed = dash_crashed, saved_state = game_state;
+            player_class = CLASS_AZUM;
+            game_state = ST_SOLO;
+            player->max_hp = 20;
+            player->hp = 20;
+            revive_prot = 0;
+            dash_active = 1;
+            dash_windup_t = 0;
+            dash_t = 0.5;
+            dash_dx = -1;
+            dash_dy = 0;
+            dash_crashed = 0;
+            player->x = player->size + 2;
+            player->y = 400;
+            move_player();
+            assert(dash_crashed == 1 && player->hp < 20 && dash_t == 0);
+            double hp_after_first = player->hp;
+            move_player();
+            assert(fabs(player->hp - hp_after_first) < 1e-9);
+            player_class = saved_cls;
+            player->hp = saved_hp;
+            player->max_hp = saved_max;
+            revive_prot = saved_prot;
+            player->x = saved_px;
+            player->y = saved_py;
+            dash_active = saved_dash;
+            dash_windup_t = saved_windup;
+            dash_t = saved_t;
+            dash_dx = saved_dx;
+            dash_dy = saved_dy;
+            dash_crashed = saved_crashed;
+            game_state = saved_state;
+        }
+        /* Ice blocks and normal walls both use directional roundrect_sunlight. */
+        {
+            stub_round_sunlight_n = 0;
+            ice_blocks[0].on = 1;
+            ice_blocks[0].wall = 0;
+            ice_blocks[0].x = 200;
+            ice_blocks[0].y = 200;
+            ice_blocks[0].r = 40;
+            ice_blocks[0].a = 1;
+            ice_blocks[1].on = 1;
+            ice_blocks[1].wall = 1;
+            ice_blocks[1].x = 400;
+            ice_blocks[1].y = 400;
+            ice_blocks[1].rx = 60;
+            ice_blocks[1].ry = 30;
+            ice_blocks[1].a = 1;
+            draw_ice();
+            assert(stub_round_sunlight_n == 2);
+            ice_blocks[0].on = 0;
+            ice_blocks[1].on = 0;
         }
         boss_cleanup();
         boss_level = 4;
@@ -12567,8 +12801,7 @@ int main(void) {
         }
         boss_cleanup();
 
-        /* Enrage swaps the pattern: the Brute's single shots become a
-         * three-shot spread once he drops under half HP. */
+        /* Brute stays single-shot even after dropping under half HP. */
         boss_level = 1;
         boss_init();
         boss_clear();
@@ -12590,31 +12823,12 @@ int main(void) {
                 }
                 j = j + 1;
             }
-            assert(active == 3);
+            assert(active == 1);
         }
         boss_cleanup();
 
-        /* Movement styles: Santa backs away instead of rushing in, Astra
-         * keeps orbiting at fighting distance instead of closing to contact. */
-        boss_level = 2;
-        boss_init();
-        boss_clear();
-        boss_shot_t = 999;
-        boss_ability_t = 999;
-        player->x = 560;
-        player->y = 560;
-        enemy->x = 500;
-        enemy->y = 500;
-        {
-            double d0 = dist(player->x, player->y, enemy->x, enemy->y);
-            int steps = 0;
-            while (steps < 30) {
-                boss_tick();
-                steps = steps + 1;
-            }
-            assert(dist(player->x, player->y, enemy->x, enemy->y) > d0 + 20);
-        }
-        boss_cleanup();
+        /* Movement styles: Astra keeps orbiting at fighting distance instead
+         * of closing to contact. */
         boss_level = 5;
         boss_init();
         boss_clear();
@@ -12659,7 +12873,8 @@ int main(void) {
         double saved_dt = dt, saved_xmas = stub_christmas, saved_fin = finished;
         assert(strcmp(STUDIO_NAME, "CUBIC TEAM") == 0);
         assert(fabs(CUBE_SPEED_MULT - 1.32) < 1e-9);
-        assert(fabs(azum_dash_delay - 0.10) < 1e-9);
+        assert(fabs(azum_dash_delay - 0.04) < 1e-9);
+        assert(azum_dash_speed > 850 && azum_dash_time > 0.45);
 
         /* 1st super pad is purple (SUPER_PAD_FIRST_COL), 2nd is green (SUPER_PAD_SECOND_COL) across classes. */
         game_state = ST_SOLO;
@@ -12690,13 +12905,13 @@ int main(void) {
         joy.dy = 0;
         start_dash_now();
         assert(dash_active == 1 && fabs(dash_windup_t - azum_dash_delay) < 1e-9);
-        dt = 0.05;
+        dt = 0.02;
         move_player();
         tick_dash_solo_hit();
         tick_dash();
         assert(fabs(player->x - 200.0) < 1e-6 && dash_hit == 0 && fabs(enemy->hp - 20.0) < 1e-6);
         assert(dash_windup_t > 0);
-        dt = 0.06;
+        dt = 0.03;
         tick_dash(); /* finishes the shorter remaining windup */
         assert(dash_windup_t == 0 && dash_active == 1);
         dt = 0.10;
@@ -12717,10 +12932,10 @@ int main(void) {
         revive_prot = 0;
         enemy_start_dash();
         assert(enemy_dash_active == 1 && fabs(enemy_dash_windup_t - azum_dash_delay) < 1e-9);
-        dt = 0.05;
+        dt = 0.02;
         tick_enemy_dash();
         assert(fabs(enemy->x - 400.0) < 1e-6 && fabs(player->hp - 20.0) < 1e-6 && enemy_dash_windup_t > 0);
-        dt = 0.06;
+        dt = 0.03;
         tick_enemy_dash();
         assert(enemy_dash_windup_t == 0 && enemy_dash_active == 1);
         dt = 0.20;
@@ -12838,6 +13053,19 @@ int main(void) {
             game_state = ST_ONLINE;
             assert(solo_ice_active() == 0);
             assert(strcmp(arena_ground_tex(), SNOW_TEX) == 0);
+
+            /* Ultra graphics upgrades the snow floor to the high-resolution snow
+             * tile; with it off the ordinary snow tile stays in use. */
+            {
+                double s_ultra = ultra_graphics, s_snow_ultra = snow_ultra_tex_ok;
+                ultra_graphics = 1;
+                snow_ultra_tex_ok = 1;
+                assert(strcmp(arena_ground_tex(), SNOW_ULTRA) == 0);
+                ultra_graphics = 0;
+                assert(strcmp(arena_ground_tex(), SNOW_TEX) == 0);
+                ultra_graphics = s_ultra;
+                snow_ultra_tex_ok = s_snow_ultra;
+            }
 
             /* Measure player stopping distance on snow vs ice. */
             dt = 1.0 / 60.0;

@@ -1,5 +1,7 @@
 static void load_textures(void) {
     grass_tex_ok = png_load(GRASS);
+    grass_ultra_tex_ok = png_load(GRASS_ULTRA);
+    snow_ultra_tex_ok = png_load(SNOW_ULTRA);
     png_load("void_idle.png"); png_load("void_punch.png");
     ordinary_tex_ok = png_load(ORDINARY_TEX);
     ordinary_punch_tex_ok = png_load(PUNCH_TEX);
@@ -155,6 +157,12 @@ static void reload_textures(void) {
     if (grass_tex_ok == 0) {
         grass_tex_ok = png_load(GRASS);
     }
+    if (grass_ultra_tex_ok == 0) {
+        grass_ultra_tex_ok = png_load(GRASS_ULTRA);
+    }
+    if (snow_ultra_tex_ok == 0) {
+        snow_ultra_tex_ok = png_load(SNOW_ULTRA);
+    }
     if (ordinary_gold_tex_ok == 0) {
         ordinary_gold_tex_ok = png_load(ORDINARY_GOLD_TEX);
     }
@@ -270,8 +278,10 @@ static void apply_winter_theme(void) {
     if (winter_theme_on() == 1) {
         snow_tex_ok = png_load(SNOW_TEX);
         ice_tex_ok = png_load(ICE_TEX);
+        snow_ultra_tex_ok = png_load(SNOW_ULTRA);
         return;
     }
     snow_tex_ok = 0;
     ice_tex_ok = 0;
+    snow_ultra_tex_ok = 0;
 }

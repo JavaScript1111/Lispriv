@@ -52,6 +52,11 @@ static void draw_lobby(void) {
     text("Cubic Battle 4", ui_button_draw_x(lobby_label_x(text_ink_width("Cubic Battle 4")), title_y), title_y,
          text_color);
     if (christmas_active() == 1) {
+        /* New Year inscription at the very top of the lobby, above the title. */
+        const char *greet = tr_new_year_greeting();
+        double greet_y = 50;
+        text_scaled(greet, ui_button_draw_x(lobby_label_x(text_ink_width(greet) * 0.7), greet_y), greet_y,
+                    christmas_gold + RGB(0,0,0), 0.7);
         const char *banner = tr_christmas_banner();
         double banner_y = title_y + 34;
         text_scaled(banner, ui_button_draw_x(lobby_label_x(text_ink_width(banner) * 0.6), banner_y), banner_y,
@@ -123,6 +128,9 @@ static void draw_settings(void) {
     const char *record = recording_settings_label();
     button_scaled(record, menu_x(), settings_row_y(5), menu_btn_w(), settings_btn_h(),
                   fit_text_scale(record, menu_btn_w() - 24, 0.76));
+    const char *ultra = tr_ultra_graphics_toggle();
+    button_scaled(ultra, menu_x(), settings_row_y(6), menu_btn_w(), settings_btn_h(),
+                  fit_text_scale(ultra, menu_btn_w() - 24, 0.76));
 }
 
 static void draw_card_look(double look, double x, double y, double scale) {

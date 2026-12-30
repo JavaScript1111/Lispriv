@@ -16,7 +16,7 @@ typedef struct {
 typedef struct {
     DSMutex lock;
     int loaded, has_file;
-    int language, hitboxes, musicvol, winter, theme, mode, chosen, graphics;
+    int language, hitboxes, musicvol, winter, theme, mode, chosen, graphics, ultra;
     int legal;
     int pin2;       /* Active account extra-password hash. */
     char pin2_nick[LOGIN_NICK_MAX + 1];
@@ -129,30 +129,39 @@ static void pin2_vault_upsert_locked(const char *nick, int hash, int cleared, co
 static void pin2_vault_write_file_locked(char *out_buf, size_t out_cap, int *has_entries) {
     size_t off = 0;
     int ver = st.pin2_file_version > PIN2_FORMAT_VERSION ? st.pin2_file_version : PIN2_FORMAT_VERSION;
-    int i, count = 0;
+    int i, count = 0, w;
     if (!out_buf || out_cap == 0)
         return;
     out_buf[0] = 0;
-    off += (size_t)snprintf(out_buf + off, out_cap - off, "version %d\n", ver);
+    w = snprintf(out_buf + off, out_cap - off, "version %d\n", ver);
+    if (w < 0 || (size_t)w >= out_cap - off)
+        return;
+    off += (size_t)w;
     for (i = 0; i < st.pin2_vault_n && off + 80 < out_cap; i++) {
         const Pin2VaultEntry *e = &st.pin2_vault[i];
         if (!e->nick_lower[0])
             continue;
         count++;
         if (e->extra[0]) {
-            off += (size_t)snprintf(out_buf + off, out_cap - off, "account %s %s %d %d %s\n",
-                                    e->nick_lower, e->nick_exact[0] ? e->nick_exact : e->nick_lower,
-                                    e->hash, e->cleared, e->extra);
+            w = snprintf(out_buf + off, out_cap - off, "account %s %s %d %d %s\n",
+                         e->nick_lower, e->nick_exact[0] ? e->nick_exact : e->nick_lower,
+                         e->hash, e->cleared, e->extra);
         } else {
-            off += (size_t)snprintf(out_buf + off, out_cap - off, "account %s %s %d %d\n",
-                                    e->nick_lower, e->nick_exact[0] ? e->nick_exact : e->nick_lower,
-                                    e->hash, e->cleared);
+            w = snprintf(out_buf + off, out_cap - off, "account %s %s %d %d\n",
+                         e->nick_lower, e->nick_exact[0] ? e->nick_exact : e->nick_lower,
+                         e->hash, e->cleared);
         }
+        if (w < 0 || (size_t)w >= out_cap - off)
+            break;
+        off += (size_t)w;
     }
     for (i = 0; i < st.pin2_future_line_n && off + 132 < out_cap; i++) {
         if (st.pin2_future_lines[i][0]) {
             count++;
-            off += (size_t)snprintf(out_buf + off, out_cap - off, "%s\n", st.pin2_future_lines[i]);
+            w = snprintf(out_buf + off, out_cap - off, "%s\n", st.pin2_future_lines[i]);
+            if (w < 0 || (size_t)w >= out_cap - off)
+                break;
+            off += (size_t)w;
         }
     }
     if (has_entries)
@@ -177,7 +186,7 @@ static void settings_read(void) {
     FILE *f;
     /* -1: no language in the file, use the phone language. */
     int language = -1, hitboxes = 1, musicvol = 70, has_file = 0;
-    int winter = 0, legal = 0, theme = 1, mode = 0, graphics = 1, pdc = 0, pdv = 0;
+    int winter = 0, legal = 0, theme = 1, mode = 0, graphics = 1, ultra = 0, pdc = 0, pdv = 0;
     int pin2 = 0;
     char pin2_nick[LOGIN_NICK_MAX + 1] = "";
     int ground = 0;
@@ -213,6 +222,10 @@ static void settings_read(void) {
             }
             if (sscanf(line, "hitboxes %d", &value) == 1) {
                 hitboxes = value;
+                continue;
+            }
+            if (sscanf(line, "ultra %d", &value) == 1) {
+                ultra = value;
                 continue;
             }
             if (sscanf(line, "musicvol %d", &value) == 1) {
@@ -318,6 +331,24 @@ static void settings_read(void) {
 
     if (language < 0)
         language = system_language_default();
+    char recover_nick[LOGIN_NICK_MAX + 1] = "";
+    if (!pin2_nick[0]) {
+        lg_lock();
+        if (lg.status == NET_LOGIN_OK && lg.local_profile == 0 && lg.session_nick[0])
+            snprintf(recover_nick, sizeof(recover_nick), "%s", lg.session_nick);
+        lg_unlock();
+        if (!recover_nick[0]) {
+            char spath[320];
+            FILE *sf;
+            data_file_path(spath, sizeof(spath), SESSION_FILE);
+            sf = fopen(spath, "r");
+            if (sf) {
+                if (fscanf(sf, "%16s", recover_nick) != 1)
+                    recover_nick[0] = 0;
+                fclose(sf);
+            }
+        }
+    }
     st_lock();
     /* Another thread may have initialized or modified settings while this
      * thread was reading disk; never replace that newer in-memory state. */
@@ -331,6 +362,7 @@ static void settings_read(void) {
     st.chosen = chosen > 0 ? 1 : 0;
     /* MSAA is the default and the removed upscale mode is migrated to it. */
     st.graphics = graphics >= 0 && graphics <= 2 ? graphics : 1;
+    st.ultra = ultra ? 1 : 0;
     st.legal = legal;
     st.pin2 = pin2 > 0 ? pin2 : 0;
     snprintf(st.pin2_nick, sizeof(st.pin2_nick), "%s", pin2_nick);
@@ -345,13 +377,21 @@ static void settings_read(void) {
     st.pin2_future_line_n = future_n;
     memcpy(st.pin2_future_lines, future_lines, sizeof(st.pin2_future_lines));
     /* Migrate legacy settings.dat pin2 + pin2_nick into the multi-account vault,
-     * and recover active account's pin2 if settings.dat had 0 while vault has it. */
+     * and recover active account's pin2 if settings.dat had 0 or lost pin2_nick
+     * while the vault still holds an active extra password. */
     if (st.pin2_nick[0]) {
         int idx = pin2_vault_find_locked(st.pin2_nick);
         if (idx < 0 && st.pin2 > 0) {
             pin2_vault_upsert_locked(st.pin2_nick, st.pin2, 0, NULL);
         } else if (idx >= 0 && st.pin2 == 0 && st.pin2_vault[idx].hash > 0 && !st.pin2_vault[idx].cleared) {
             st.pin2 = st.pin2_vault[idx].hash;
+        }
+    } else if (st.pin2 == 0 && recover_nick[0]) {
+        int idx = pin2_vault_find_locked(recover_nick);
+        if (idx >= 0 && st.pin2_vault[idx].hash > 0 && !st.pin2_vault[idx].cleared) {
+            st.pin2 = st.pin2_vault[idx].hash;
+            snprintf(st.pin2_nick, sizeof(st.pin2_nick), "%s",
+                     st.pin2_vault[idx].nick_exact[0] ? st.pin2_vault[idx].nick_exact : recover_nick);
         }
     }
     st.has_file = has_file;
@@ -368,9 +408,9 @@ static void settings_write(void) {
     data_file_path(vpath, sizeof(vpath), PIN2_ACCOUNTS_FILE);
     st_lock();
     off = (size_t)snprintf(text, sizeof(text),
-                           "lang %d\nhitboxes %d\nmusicvol %d\nwinter %d\ntheme %d\nstyle %d\nchosen %d\ngraphics %d\nlegal %d\n"
+                           "lang %d\nhitboxes %d\nmusicvol %d\nwinter %d\ntheme %d\nstyle %d\nchosen %d\ngraphics %d\nultra %d\nlegal %d\n"
                            "pin2 %d\npin2_nick %s\npdc %d\npdv %d\nground %d\n",
-                           st.language, st.hitboxes, st.musicvol, st.winter, st.theme, st.mode, st.chosen, st.graphics, st.legal,
+                           st.language, st.hitboxes, st.musicvol, st.winter, st.theme, st.mode, st.chosen, st.graphics, st.ultra, st.legal,
                            st.pin2, st.pin2_nick, st.pdc, st.pdv, st.ground);
     for (i = 0; i < st.extra_line_n && off + 132 < sizeof(text); i++) {
         if (st.extra_lines[i][0]) {
@@ -544,6 +584,24 @@ void net_save_graphics_mode(double mode) {
     settings_read();
     st_lock();
     st.graphics = mode >= 0 && mode <= 2 ? (int)mode : 1;
+    st.loaded = 1;
+    st_unlock();
+    settings_write();
+}
+
+double net_load_ultra_graphics(void) {
+    double v;
+    settings_read();
+    st_lock();
+    v = (double)st.ultra;
+    st_unlock();
+    return v;
+}
+
+void net_save_ultra_graphics(double enabled) {
+    settings_read();
+    st_lock();
+    st.ultra = enabled ? 1 : 0;
     st.loaded = 1;
     st_unlock();
     settings_write();
@@ -943,6 +1001,24 @@ static void settings_pin2_forget_account(const char *nick) {
     settings_write();
 }
 
+/* Restore active extra password from the vault for a remembered account
+ * before deciding whether autologin is permitted. Returns the active hash. */
+static int settings_pin2_restore_for_nick(const char *nick) {
+    int local_hash = 0, local_cleared = 0;
+    if (!nick || !*nick)
+        return 0;
+    settings_read();
+    st_lock();
+    settings_pin2_local_lookup_locked(nick, nick, &local_hash, &local_cleared);
+    if (local_hash > 0 && !local_cleared) {
+        st.pin2 = local_hash;
+        snprintf(st.pin2_nick, sizeof(st.pin2_nick), "%s", nick);
+        st.loaded = 1;
+    }
+    st_unlock();
+    return (local_hash > 0 && !local_cleared) ? local_hash : 0;
+}
+
 double net_load_pin2(void) {
     double v;
     settings_read();
@@ -954,16 +1030,19 @@ double net_load_pin2(void) {
 
 int net_save_pin2(int hash) {
     char nick[LOGIN_NICK_MAX + 1] = "";
+    int is_local = 0;
     int clean_hash = hash > 0 ? hash : 0;
     settings_read();
     lg_lock();
     if (lg.status == NET_LOGIN_OK && lg.local_profile == 0) {
         snprintf(nick, sizeof(nick), "%s", lg.session_nick);
+    } else if (lg.status == NET_LOGIN_OK && lg.local_profile == 1) {
+        is_local = 1;
     }
     lg_unlock();
     /* Do not replace a working local password unless the account write has
      * succeeded. A failed update is retryable and leaves the previous PIN. */
-    if (!settings_pin2_push_value(nick, clean_hash)) return 0;
+    if (!is_local && !settings_pin2_push_value(nick, clean_hash)) return 0;
     st_lock();
     st.pin2 = clean_hash;
     if (nick[0]) {

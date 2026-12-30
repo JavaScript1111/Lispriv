@@ -137,7 +137,7 @@ static void draw_hit_dash_path(double sx, double sy, double dx, double dy, doubl
 static void draw_hit_dash(void) {
     if (dash_box_a > 0) {
         double dpr = dash_hit_radius_remote();
-        if (game_state == ST_SOLO) {
+        if (game_state == ST_SOLO || game_state == ST_BOSS) {
             dpr = dash_hit_radius_solo();
         }
         draw_hit_dash_path(dash_x0, dash_y0, dash_dx, dash_dy, dash_x0 + dash_dx * dash_travel,

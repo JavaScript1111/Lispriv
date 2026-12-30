@@ -31,6 +31,14 @@ static void boss_draw_projectiles(void) {
                 r = boss_ball_radius;
                 circle(boss_proj_x[(int)i], boss_proj_y[(int)i], r + 4, 0x55FFD020);
                 circle(boss_proj_x[(int)i], boss_proj_y[(int)i], r, 0xFFE0A020);
+            } else if (boss_is_santa_dodge() == 1) {
+                if (tex_ready(SNOWFLAKE_TEX) == 1) {
+                    tex(boss_proj_x[(int)i] - 32, boss_proj_y[(int)i] - 32, SNOWFLAKE_TEX,
+                        boss_time * 4 + i * 0.7, 1.0);
+                } else {
+                    circle(boss_proj_x[(int)i], boss_proj_y[(int)i], BOSS_SANTA_FLAKE_RADIUS, 0x5580D8FFu);
+                    circle(boss_proj_x[(int)i], boss_proj_y[(int)i], BOSS_SANTA_FLAKE_RADIUS * 0.85, 0xFFFFFFFFu);
+                }
             } else {
                 double pr = boss_proj_radius;
                 if (pr <= 0) {
@@ -55,7 +63,6 @@ static void boss_draw_body(void) {
         return;
     }
     death_collapse_pose(FLOOK_BOT, &bx, &by, &bang);
-    circle(bx - shadow_off, by + shadow_off, half_px, ui_alpha_color(0x00000000u, (0x30 / 255.0) * alpha));
     const char *name = boss_idle_tex;
     if (boss_shoot_t > 0 || death_strike_pose(FLOOK_BOT, 0) == 1) {
         name = boss_punch_tex;
@@ -65,6 +72,8 @@ static void boss_draw_body(void) {
         name = ASTRA_XASTRA_BLOCK_PUNCH_TEX;
     }
     if (tex_ready(name) == 1) {
+        draw_shadow_blur_tex(bx - shadow_off, by + shadow_off, half_px, sc, name, sprite_a(bang),
+                             shadow_alpha * 2.5 * clamp(alpha, 0, 1), half_px * 0.07);
         if (alpha >= 1) {
             tex(bx - half_px, by - half_px, name, sprite_a(bang), sc);
             tex_tint(bx - half_px, by - half_px, name, sprite_a(bang), sc, (uint32_t)(int)enemy_pale_tint());
@@ -76,6 +85,8 @@ static void boss_draw_body(void) {
             tex_alpha(bx - half_px, by - half_px, name, sprite_a(bang), sc, alpha);
         }
     } else {
+        rect(bx - half_px - shadow_off, by - half_px + shadow_off, half_px * 2, half_px * 2,
+             ui_alpha_color(0x00000000u, (0x30 / 255.0) * alpha));
         rect(bx - half_px, by - half_px, half_px * 2, half_px * 2, ui_alpha_color(fighter_fallback_rgb, alpha));
         draw_solid_cube_sunlight(bx, by, half_px);
     }

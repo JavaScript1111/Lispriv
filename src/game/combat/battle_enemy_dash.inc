@@ -98,7 +98,8 @@ static void tick_enemy_dash(void) {
     }
     if (enemy_dash_hit == 0 && finished == 0 && revive_prot <= 0) {
         if (strip_hits_player(enemy_dash_x0, enemy_dash_y0, enemy_dash_dx, enemy_dash_dy, 0, enemy_dash_travel,
-                              dash_hit_radius_solo()) == 1) {
+                              dash_hit_radius_solo()) == 1 ||
+            dist(enemy->x, enemy->y, player->x, player->y) <= enemy_half() + player_half() + 14) {
             enemy_dash_hit = 1;
             take_damage_at(enemy_azum_dash_damage_for(), enemy->x, enemy->y);
             stun_player(azum_dash_stun);
@@ -138,7 +139,8 @@ static void tick_dash_solo_hit(void) {
     if (enemy_revive_prot > 0) {
         return;
     }
-    if (strip_hits_enemy(dash_x0, dash_y0, dash_dx, dash_dy, 0, dash_travel, dash_hit_radius_solo()) == 1) {
+    if (strip_hits_enemy(dash_x0, dash_y0, dash_dx, dash_dy, 0, dash_travel, dash_hit_radius_solo()) == 1 ||
+        dist(player->x, player->y, enemy->x, enemy->y) <= player_half() + enemy_half() + 14) {
         dash_hit = 1;
         stun_enemy(azum_dash_stun);
         ds_log("dash hit enemy, hp %g", enemy->hp);

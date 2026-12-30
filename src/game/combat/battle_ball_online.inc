@@ -22,7 +22,7 @@ static double ball_seg_hits_target(double x, double y, double nx, double ny, dou
         }
         return ball_hits_fighter_r(nx, ny, end_r, player->x, player->y, player->angle, player_scale);
     }
-    if (game_state == ST_SOLO) {
+    if (game_state == ST_SOLO || game_state == ST_BOSS) {
         if (enemy->hp <= 0) {
             return 0;
         }

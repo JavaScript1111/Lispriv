@@ -21,69 +21,54 @@ int main(void) {
     assert(fabs(player_walk_speed()/normal-0.75)<1e-9);
     assert(player_low_hp_amount()==1);
     adm_reset_log(); draw_vignette(); assert((last_ground_fill & 0xffffffu)==0x910000u);
+    /* Leaving a battle at low HP must never keep the lobby red. */
+    game_state=ST_LOBBY;
+    assert(player_low_hp_amount()==0);
+    adm_reset_log(); draw_vignette(); assert((last_ground_fill & 0xffffffu)==0);
+    game_state=ST_SOLO;
     player->hp=6*punch_damage; assert(fabs(player_walk_speed()/normal-1)<1e-9);
     player->hp=4.5*punch_damage; assert(fabs(player_walk_speed()/normal-0.875)<1e-9);
     player->hp=20; player->x=300;player->y=300; enemy->x=400;enemy->y=300;
     dodge_invuln=0; revive_prot=0; player_class=CLASS_ORDINARY; player_block=0;
     impact_reset(); death_punch_context=1; take_damage_at(1,400,300); death_punch_context=0;
-    assert(active()==12); int drops=0; for(int i=0;i<IMPACT_PARTICLES;i++) drops+=impact_particles[i].life>0 && impact_particles[i].blood;
-    assert(drops==5);
+    int drops=0, puddles=0, sparks=0; double max_r=0;
+    for(int i=0;i<IMPACT_PARTICLES;i++) if(impact_particles[i].life>0) {
+        if(impact_particles[i].blood) { drops++; puddles+=impact_particles[i].puddle; if(impact_particles[i].radius>max_r) max_r=impact_particles[i].radius; }
+        else sparks++;
+    }
+    assert(puddles==1 && drops>=5 && drops<=10 && sparks>=3 && sparks<=5 && max_r>=10.5);
     assert(impact_opacity(&impact_particles[0])==0);
-    dt=0.02; impact_tick(); double first=impact_opacity(&impact_particles[0]);
+    dt=0.04; impact_tick(); double first=impact_opacity(&impact_particles[0]);
     impact_tick(); assert(impact_opacity(&impact_particles[0])>first);
-    adm_reset_log(); draw_impact_particles();
-    assert(adm_has_rgb(0xA81927u) && adm_has_rgb(0xFFFFFFu));
+    adm_reset_log(); draw_impact_blood(); draw_impact_particles();
+    assert((adm_has_rgb(0xA81424u) || adm_has_rgb(0xB81828u) || adm_has_rgb(0xCA1F30u)) && adm_has_rgb(0xFFFFFFu));
     impact_reset(); dodge_invuln=1; death_punch_context=1; take_damage_at(1,400,300); death_punch_context=0;
     assert(active()==0); dodge_invuln=0;
+    /* Random scatter produces varied droplet counts/sizes across hits. */
+    int seen_diff=0; double prev_r=-1; int prev_n=-1;
+    for(int h=0; h<12; h++) {
+        impact_reset(); impact_emit(300,300,450,300,0,1,1,-3,-3);
+        int n=active(); double r0=impact_particles[0].radius;
+        if(prev_n>=0 && (n!=prev_n || fabs(r0-prev_r)>0.1)) seen_diff=1;
+        prev_n=n; prev_r=r0;
+    }
+    assert(seen_diff==1);
+    impact_reset();
     enemy->hp=enemy->max_hp=20; enemy_revive_prot=0; egrab_parry_t=0;
     death_punch_context=1; enemy_apply_damage_at(1,300,300); death_punch_context=0;
-    assert(active()==12); dt=0.05; for(int i=0;i<20;i++) impact_tick(); assert(active()==0);
-    /* Rotated sprites: birth is at the front footprint, outside both bodies. */
-    for (int angle=0; angle<360; angle+=15) {
-        impact_reset(); double ang=angle*pi/180;
-        impact_emit(300,300,600,300,ang,1,1,-3,-3);
-        assert(active()==12);
-        for(int j=0;j<12;j++) {
-            ImpactParticle *p=&impact_particles[j]; double lx,ly;
-            double pad=p->radius*1.41421356237+0.75;
-            impact_box_local(&p->target,p->x,p->y,&lx,&ly);
-            assert(fabs(fmax(fabs(lx),fabs(ly))-(p->target.half+pad+0.2))<1e-6);
-            assert(p->x>300 && !impact_box_contains(&p->source,p->x,p->y,pad));
-        }
-        dt=0.01;
-        for(int k=0;k<50;k++) { impact_tick(); for(int j=0;j<12;j++) {
-            ImpactParticle *p=&impact_particles[j]; double pad=p->radius*1.41421356237+0.75;
-            if(p->life>0) { assert(!impact_box_contains(&p->target,p->x,p->y,pad));
-                            assert(!impact_box_contains(&p->source,p->x,p->y,pad)); }
-        } }
-    }
-    /* The default large sprites overlap: choose a visible exposed side,
-     * never clamp the particles into the middle of either fighter. */
-    for(int angle=0;angle<360;angle+=30) {
-        impact_reset(); impact_emit(300,300,350,300,angle*pi/180,1.8,1.8,-3,-3);
-        assert(active()==12);
-        for(int j=0;j<12;j++) { ImpactParticle *p=&impact_particles[j];
-            double pad=p->radius*1.41421356237+0.75, lx,ly;
-            impact_box_local(&p->target,p->x,p->y,&lx,&ly);
-            assert(fabs(fmax(fabs(lx),fabs(ly))-(p->target.half+pad+0.2))<1e-6);
-            assert(!impact_box_contains(&p->source,p->x,p->y,pad));
-        }
-        dt=0.05; for(int k=0;k<12;k++) { impact_tick(); for(int j=0;j<12;j++) {
-            ImpactParticle *p=&impact_particles[j]; double pad=p->radius*1.41421356237+0.75;
-            if(p->life>0) { assert(!impact_box_contains(&p->target,p->x,p->y,pad));
-                            assert(!impact_box_contains(&p->source,p->x,p->y,pad)); }
-        } }
-    }
-    /* Swept collision cannot tunnel; a fighter moving over a particle hides it. */
-    ImpactBox test_box=impact_box(400,300,0,1);
-    assert(impact_box_entry(&test_box,300,300,500,300,3)>0 &&
-           impact_box_entry(&test_box,300,300,500,300,3)<1);
+    int hit_drops=0; for(int i=0;i<IMPACT_PARTICLES;i++) hit_drops+=(impact_particles[i].life>0 && impact_particles[i].blood);
+    assert(hit_drops>=5 && hit_drops<=10);
+    dt=0.1; for(int i=0;i<35;i++) impact_tick();
+    /* Blood puddles linger ~5 seconds on the ground while sparks fade quickly. */
+    int alive_blood=0, alive_sparks=0; for(int i=0;i<IMPACT_PARTICLES;i++) if(impact_particles[i].life>0) { if(impact_particles[i].blood) alive_blood++; else alive_sparks++; }
+    assert(alive_blood==hit_drops && alive_sparks==0);
+    for(int i=0;i<25;i++) impact_tick(); assert(active()==0);
+    /* Overlapping fighters still keep blood visible and fade out smoothly. */
     impact_reset(); player->x=300; player->y=300; player->angle=0;
-    enemy->x=600; enemy->y=300; enemy->angle=pi;
-    impact_emit(300,300,600,300,0,player_scale,enemy_scale,-2,-1);
-    assert(active()==12); double ix=impact_particles[0].x, iy=impact_particles[0].y;
-    enemy->x=ix; enemy->y=iy; dt=0.02; impact_tick();
-    assert(impact_particles[0].life==0);
+    enemy->x=340; enemy->y=300; enemy->angle=pi;
+    impact_emit(300,300,340,300,0,player_scale,enemy_scale,-2,-1);
+    int ov_n=active(); assert(ov_n>=8); dt=0.04; impact_tick();
+    assert(active()==ov_n);
     impact_emit(1,1,0,0,0,1,1,-3,-3); reset_battle(); assert(active()==0);
     player->max_hp=0; assert(player_low_hp_amount()==0);
     puts("impact damage, glints, expiry, blocked hits, low HP speed and vignette OK");

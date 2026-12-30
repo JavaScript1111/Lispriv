@@ -308,7 +308,7 @@ static int pc_run_window(PcArgs *args) {
     if (GetClientRect(pc_hwnd, &rc))
         pc_update_window_size(rc.right - rc.left, rc.bottom - rc.top);
     timeBeginPeriod(1);
-    while (running && !pc_quit) {
+    while (running && !pc_quit && !ds_game_exit_requested()) {
         uint64_t t0 = monotonic_ns();
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
             if (msg.message == WM_QUIT) {
@@ -318,7 +318,7 @@ static int pc_run_window(PcArgs *args) {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
-        if (!running || pc_quit)
+        if (!running || pc_quit || ds_game_exit_requested())
             break;
         pc_apply_held_input();
         (void)pc_step();

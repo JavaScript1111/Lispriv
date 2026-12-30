@@ -34,6 +34,16 @@ static wchar_t *pc_wide(const char *s) {
     return w;
 }
 
+static int pc_win_hdr_clean(const char *s) {
+    if (!s)
+        return 1;
+    for (; *s; s++) {
+        if (*s == '\r' || *s == '\n')
+            return 0;
+    }
+    return 1;
+}
+
 static HINTERNET pc_open_request(const char *method, PcUrl *u, const char *header, const char *value,
                                  const char *override_method, int streaming, HINTERNET *out_conn) {
     HINTERNET session = pc_http_session_get();
@@ -46,6 +56,8 @@ static HINTERNET pc_open_request(const char *method, PcUrl *u, const char *heade
     if (out_conn)
         *out_conn = NULL;
     if (!session)
+        return NULL;
+    if (!pc_win_hdr_clean(header) || !pc_win_hdr_clean(value) || !pc_win_hdr_clean(override_method))
         return NULL;
     whost = pc_wide(u->host);
     wpath = pc_wide(u->path);
@@ -67,18 +79,20 @@ static HINTERNET pc_open_request(const char *method, PcUrl *u, const char *heade
     WinHttpSetTimeouts(req, tmo, tmo, tmo, rtmo);
     {
         char hdrs[1200];
-        hdrs[0] = '\0';
-        strcat(hdrs, "Content-Type: application/json\r\n");
+        size_t off = 0;
+        int w;
+        w = snprintf(hdrs + off, sizeof(hdrs) - off, "Content-Type: application/json\r\n");
+        if (w > 0 && (size_t)w < sizeof(hdrs) - off)
+            off += (size_t)w;
         if (header && value && *header) {
-            strncat(hdrs, header, 200);
-            strncat(hdrs, ": ", 4);
-            strncat(hdrs, value, 800);
-            strncat(hdrs, "\r\n", 4);
+            w = snprintf(hdrs + off, sizeof(hdrs) - off, "%.200s: %.800s\r\n", header, value);
+            if (w > 0 && (size_t)w < sizeof(hdrs) - off)
+                off += (size_t)w;
         }
         if (override_method) {
-            strcat(hdrs, "X-HTTP-Method-Override: ");
-            strncat(hdrs, override_method, 40);
-            strcat(hdrs, "\r\n");
+            w = snprintf(hdrs + off, sizeof(hdrs) - off, "X-HTTP-Method-Override: %.40s\r\n", override_method);
+            if (w > 0 && (size_t)w < sizeof(hdrs) - off)
+                off += (size_t)w;
         }
         {
             wchar_t *wh = pc_wide(hdrs);
@@ -127,7 +141,11 @@ static void pc_query_etag(HINTERNET req, char *etag, size_t etag_cap) {
             free(buf);
             return;
         }
-        buf[len / sizeof(wchar_t) - 1] = L'\0';
+        if (len < sizeof(wchar_t)) {
+            free(buf);
+            return;
+        }
+        buf[len / sizeof(wchar_t)] = L'\0';
         n = WideCharToMultiByte(CP_UTF8, 0, buf, -1, NULL, 0, NULL, NULL);
         utf8 = n > 0 ? (char *)malloc((size_t)n) : NULL;
         if (utf8) {

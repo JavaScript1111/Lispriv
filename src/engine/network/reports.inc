@@ -18,6 +18,19 @@ static NetReportItem rp_items[NET_REPORT_MAX];
 static volatile int rp_count;
 static volatile int rp_status; /* 0 idle, 1 loading, 2 ready, 3 failed */
 static int rp_seq;
+static DSMutex rp_lock = DS_MUTEX_INIT;
+
+static int rp_key_valid(const char *k) {
+    size_t i = 0;
+    if (!k || !k[0])
+        return 0;
+    for (; k[i]; i++) {
+        char c = k[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-'))
+            return 0;
+    }
+    return i <= 47;
+}
 
 typedef struct {
     char url[URL];
@@ -55,8 +68,10 @@ double net_report_send(const char *target, const char *text, const char *room) {
     json_escape(me, ef, sizeof(ef));
     json_escape(room && *room ? room : "-", er, sizeof(er));
     now = (long)time(NULL);
+    ds_mutex_lock(rp_lock);
     rp_seq++;
     snprintf(key, sizeof(key), "%ld_%d", now, rp_seq);
+    ds_mutex_unlock(rp_lock);
     snprintf(j->url, sizeof(j->url), "%s/reports/%s.json", net.base, key);
     snprintf(j->body, sizeof(j->body),
              "{\"from\":\"%s\",\"target\":\"%s\",\"text\":\"%s\",\"room\":\"%s\",\"ts\":%ld}", ef, eu, et, er,
@@ -86,6 +101,7 @@ static int rp_parse(const char *json) {
     const char *p;
     if (!json || !(p = skip_ws(json)) || *p != '{')
         return 0;
+    ds_mutex_lock(rp_lock);
     rp_count = 0;
     for (p = skip_ws(p + 1); p && *p && *p != '}';) {
         const char *kend = skip_str(p);
@@ -115,14 +131,16 @@ static int rp_parse(const char *json) {
             strv(obj, "text", item.text, sizeof(item.text));
             strv(obj, "room", item.room, sizeof(item.room));
             item.ts = (double)num_int(obj, "ts", 0);
-            if (item.key[0] && (item.target[0] || item.text[0]))
+            if (rp_key_valid(item.key) && (item.target[0] || item.text[0]))
                 rp_insert(&item);
         }
         p = skip_ws(p);
         if (p && *p == ',')
             p = skip_ws(p + 1);
     }
-    return rp_count;
+    int count = rp_count;
+    ds_mutex_unlock(rp_lock);
+    return count;
 }
 
 static void *rp_fetch_job(void *arg) {
@@ -163,14 +181,23 @@ void net_reports_fetch(void) {
 }
 
 double net_reports_status(void) { return (double)rp_status; }
-double net_reports_count(void) { return (double)rp_count; }
+double net_reports_count(void) {
+    double c;
+    ds_mutex_lock(rp_lock);
+    c = (double)rp_count;
+    ds_mutex_unlock(rp_lock);
+    return c;
+}
 
 static char s_rp_ret[NET_REPORT_TEXT];
 static const char *rp_field(double idx, int which, size_t cap) {
     int i = (int)idx;
     s_rp_ret[0] = 0;
-    if (i < 0 || i >= rp_count)
+    ds_mutex_lock(rp_lock);
+    if (i < 0 || i >= rp_count) {
+        ds_mutex_unlock(rp_lock);
         return s_rp_ret;
+    }
     if (which == 0)
         snprintf(s_rp_ret, cap, "%s", rp_items[i].from);
     else if (which == 1)
@@ -181,6 +208,7 @@ static const char *rp_field(double idx, int which, size_t cap) {
         snprintf(s_rp_ret, cap, "%s", rp_items[i].room);
     else
         snprintf(s_rp_ret, cap, "%s", rp_items[i].key);
+    ds_mutex_unlock(rp_lock);
     return s_rp_ret;
 }
 
@@ -206,13 +234,17 @@ void net_report_delete(double idx) {
     DSThread t;
     if (net_local_profile_active() == 1)
         return;
-    if (i < 0 || i >= rp_count)
+    ds_mutex_lock(rp_lock);
+    if (i < 0 || i >= rp_count) {
+        ds_mutex_unlock(rp_lock);
         return;
+    }
     snprintf(key, sizeof(key), "%s", rp_items[i].key);
     for (; i + 1 < rp_count; i++)
         rp_items[i] = rp_items[i + 1];
     rp_count--;
-    if (!key[0])
+    ds_mutex_unlock(rp_lock);
+    if (!rp_key_valid(key))
         return;
     url = (char *)malloc(URL);
     if (!url)

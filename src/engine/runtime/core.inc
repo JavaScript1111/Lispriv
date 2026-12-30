@@ -80,6 +80,7 @@ static jmp_buf ds_error_jump;
 static int ds_error_handler_active = 0;
 static int ds_has_error = 0;
 static int ds_restart_requested = 0;
+static int ds_exit_requested = 0;
 int ds_log_quiet = 0;
 int (*ds_pick_open_hook)(char *dst, int cap) = 0;
 int (*ds_pick_save_hook)(const char *name, char *dst, int cap) = 0;
@@ -210,6 +211,15 @@ int ds_game_restart_requested(void) {
 }
 void ds_clear_game_restart(void) {
     ds_restart_requested = 0;
+}
+void ds_request_game_exit(void) {
+    ds_exit_requested = 1;
+}
+int ds_game_exit_requested(void) {
+    return ds_exit_requested;
+}
+void ds_clear_game_exit(void) {
+    ds_exit_requested = 0;
 }
 static char *ds_strdup(const char *s) {
     if (!s)

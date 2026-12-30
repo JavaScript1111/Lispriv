@@ -53,6 +53,14 @@ double atk2_x;
 double atk2_y;
 double atk3_x;
 double atk3_y;
+/* Ruby's third super pad: the crash ability. */
+double atk4_x;
+double atk4_y;
+/* Ruby's fourth and fifth super pads: class switch and invisibility. */
+double atk5_x;
+double atk5_y;
+double atk6_x;
+double atk6_y;
 double joy_id;
 /* Run uses a separate finger from the movement joystick. */
 double dodge_left_cd, dodge_right_cd, dodge_invuln;

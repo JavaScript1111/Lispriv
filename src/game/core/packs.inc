@@ -127,6 +127,26 @@ static void packs_mkdir_parents(const char *rel) {
     }
 }
 
+static int packs_entry_safe(const char *entry) {
+    const char *p = entry;
+    if (!entry || !entry[0] || entry[0] == '/' || entry[0] == '\\')
+        return 0;
+    while (*p) {
+        const char *s = p;
+        while (*p && *p != '/') {
+            unsigned char c = (unsigned char)*p;
+            if (c < 0x20 || c == 0x7F || c == '\\' || c == ':')
+                return 0;
+            p++;
+        }
+        if ((p - s == 2 && s[0] == '.' && s[1] == '.') || (p - s == 1 && s[0] == '.'))
+            return 0;
+        if (*p == '/')
+            p++;
+    }
+    return 1;
+}
+
 /* Unpack <data>/packs/<name>.zip into <data>/packs/<name>/; 1 on success. */
 static int packs_unzip(const char *name) {
     static unsigned char zip[PACK_ZIP_MAX];
@@ -153,7 +173,7 @@ static int packs_unzip(const char *name) {
         i = i + 1;
         if (!entry[0] || entry[k - 1] == '/')
             continue;
-        if (strstr(entry, "..") != NULL || entry[0] == '/')
+        if (!packs_entry_safe(entry))
             continue;
         {
             static unsigned char data[PACK_CHUNK_MAX];

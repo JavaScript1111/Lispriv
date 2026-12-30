@@ -59,10 +59,10 @@
     "reports": {
       ".read": "auth != null && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game')",
       "$key": {
-        ".write": "auth != null && ((auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game') || (auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && !data.exists()))",
+        ".write": "auth != null && ((auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game') || (auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && !data.exists() && newData.child('from').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', '')))",
         ".validate": "newData.hasChildren(['from','target','text','room','ts'])",
-        "from": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
-        "target": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+        "from": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_]{1,16}$/)" },
+        "target": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_]{1,16}$/)" },
         "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120" },
         "room": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },
         "ts": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9000000000000" },
@@ -75,30 +75,30 @@
       "$nick": {
         ".write": "(auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() && newData.exists() && newData.child('w').val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc') || (auth != null && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game')) || (auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() && !newData.exists())",
         ".validate": "$nick.matches(/^[A-Za-z0-9_]{1,16}$/) && newData.hasChildren(['nick','cups','candies','cls','azum','santa','level','levels']) && (!newData.child('w').exists() || newData.child('w').val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc')",
-        "nick": { ".validate": "newData.isString() && newData.val().length <= 16" },
+        "nick": { ".validate": "newData.isString() && newData.val().length <= 16 && newData.val().toLowerCase() == $nick.toLowerCase()" },
         "pass": { ".validate": false },
         "w": { ".validate": "newData.isString() && newData.val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc'" },
-        "cups": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000 && (auth != null && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game') || !data.exists() || newData.val() <= data.val() + 1000)" },
+        "cups": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000 && ((auth != null && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game')) || (!data.exists() ? newData.val() <= 1000 : newData.val() <= data.val() + 1000))" },
         "gifts": {
           "poop": {
             ".write": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && newData.exists()",
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() || ((data.exists() ? newData.val() == data.val() + 1 : newData.val() == 1)))"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game' || (auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() ? (data.exists() ? (newData.val() >= data.val() - 1 && newData.val() <= data.val() + 1) : newData.val() <= 1) : (data.exists() ? newData.val() == data.val() + 1 : newData.val() == 1)))"
           },
           "cake": {
             ".write": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && newData.exists()",
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() || ((data.exists() ? newData.val() == data.val() + 1 : newData.val() == 1)))"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game' || (auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() ? (data.exists() ? (newData.val() >= data.val() - 1 && newData.val() <= data.val() + 1) : newData.val() <= 1) : (data.exists() ? newData.val() == data.val() + 1 : newData.val() == 1)))"
           },
           "bear": {
             ".write": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && newData.exists()",
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() || ((data.exists() ? newData.val() == data.val() + 1 : newData.val() == 1)))"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game' || (auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() ? (data.exists() ? (newData.val() >= data.val() - 1 && newData.val() <= data.val() + 1) : newData.val() <= 1) : (data.exists() ? newData.val() == data.val() + 1 : newData.val() == 1)))"
           },
           "rocket": {
             ".write": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && newData.exists()",
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() || ((data.exists() ? newData.val() == data.val() + 1 : newData.val() == 1)))"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game' || (auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() ? (data.exists() ? (newData.val() >= data.val() - 1 && newData.val() <= data.val() + 1) : newData.val() <= 1) : (data.exists() ? newData.val() == data.val() + 1 : newData.val() == 1)))"
           },
           "emerald": {
             ".write": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && newData.exists()",
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() || ((data.exists() ? newData.val() == data.val() + 1 : newData.val() == 1)))"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game' || (auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() ? (data.exists() ? (newData.val() >= data.val() - 1 && newData.val() <= data.val() + 1) : newData.val() <= 1) : (data.exists() ? newData.val() == data.val() + 1 : newData.val() == 1)))"
           },
      "rose": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (auth.token.email.toLowerCase().replace('@cb4.game', '') == $nick.toLowerCase() || auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game')" },
           "$other": { ".validate": false }
@@ -152,7 +152,11 @@
         "classic": { ".validate": "newData.isNumber() && (newData.val() == 0 || newData.val() == 1)" },
         "pd_consent_ts": { ".validate": "newData.isNumber() && newData.val() >= 1500000000 && newData.val() <= 4102444800" },
         "pd_consent_ver": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000" },
-        "$other": { ".validate": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password'" }
+        "ruby_level": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4" },
+        "ruby_levels": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4" },
+        "void_owned": { ".validate": "newData.isNumber() && (newData.val() == 0 || newData.val() == 1)" },
+        "void_selected": { ".validate": "newData.isNumber() && (newData.val() == 0 || newData.val() == 1)" },
+        "$other": { ".validate": false }
       }
     },
 
@@ -174,11 +178,12 @@
         ".validate": "$room.matches(/^[A-Za-z0-9_-]{1,24}$/)",
         "meta": {
           ".read": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password'",
-          ".write": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && newData.child('w').val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc' && (!data.exists() || data.child('owner').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', ''))",
-          ".validate": "newData.hasChildren(['owner','ph','w'])",
-          "owner": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+          ".write": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && newData.child('w').val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc' && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game' || (!data.exists() ? newData.child('owner').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', '') : data.child('owner').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', '')))",
+          ".validate": "newData.hasChildren(['owner','ph','w'])",          "owner": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
           "ph": { ".validate": "newData.isString() && newData.val().length <= 8" },
           "w": { ".validate": "newData.isString() && newData.val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc'" },
+          "t": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2" },
+          "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999999" },
           "$other": { ".validate": false }
         },
 
@@ -186,7 +191,7 @@
           ".read": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password'",
           ".write": "auth != null && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game')",
           "$slot": {
-            ".write": "(auth != null && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game')) || (auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && $slot.matches(/^[0-3]$/) && (newData.exists() ? (newData.child('w').val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc' && newData.child('nick').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', '')) : (!data.exists() || !data.child('nick').exists() || data.child('nick').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', ''))))",
+            ".write": "(auth != null && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game')) || (auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && $slot.matches(/^[0-3]$/) && (newData.exists() ? (newData.child('w').val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc' && newData.child('nick').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', '') && (!data.exists() || !data.child('nick').exists() || data.child('nick').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', ''))) : (!data.exists() || !data.child('nick').exists() || data.child('nick').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', ''))))",
             ".validate": "$slot.matches(/^[0-3]$/) && newData.hasChildren(['uid','nick','x','y','angle','hp','alive','seq']) && (!newData.child('w').exists() || newData.child('w').val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc')",
             "uid": { ".validate": "newData.isString() && newData.val().length >= 8 && newData.val().length <= 24" },
             "nick": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
@@ -242,11 +247,14 @@
             "xbdx": { ".validate": "newData.isNumber() && newData.val() >= -1.001 && newData.val() <= 1.001" },
             "xbdy": { ".validate": "newData.isNumber() && newData.val() >= -1.001 && newData.val() <= 1.001" },
             "xball": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000000" },
+            "crash": { ".validate": "newData.isNumber() && (newData.val() == 0 || newData.val() == 1)" },
+            "form": { ".validate": "newData.isNumber() && (newData.val() == 0 || newData.val() == 1 || newData.val() == 2)" },
+            "invis": { ".validate": "newData.isNumber() && (newData.val() == 0 || newData.val() == 1)" },
             "cls": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7 && newData.val() != 5" },
             "level": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4" },
             "skin": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
             "w": { ".validate": "newData.isString() && newData.val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc'" },
-            "$other": { ".validate": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password'" }
+            "$other": { ".validate": false }
           }
         },
         "chat": {
@@ -254,13 +262,13 @@
           ".indexOn": ".key",
           ".write": "auth != null && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game')",
           "$msg": {
-            ".write": "(auth != null && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game')) || (auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && (newData.exists() ? (newData.child('w').val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc' && newData.child('nick').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', '')) : true))",
+            ".write": "(auth != null && (auth.token.email.toLowerCase() == 'dimasi4ek229@cb4.game')) || (auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password' && (newData.exists() ? (newData.child('w').val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc' && newData.child('nick').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', '')) : (!data.exists() || data.child('nick').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', '') || root.child('rooms/'+$room+'/meta/owner').val().toLowerCase() == auth.token.email.toLowerCase().replace('@cb4.game', ''))))",
             ".validate": "newData.hasChildren(['uid','nick','text']) && (!newData.child('w').exists() || newData.child('w').val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc')",
             "uid": { ".validate": "newData.isString() && newData.val().length >= 8 && newData.val().length <= 24" },
             "nick": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
             "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 96" },
             "w": { ".validate": "newData.isString() && newData.val() == 'BMAhzk26iwVJAK3KpPxoFCzkt08FL0Hc'" },
-            "$other": { ".validate": "auth != null && auth.token.email.matches(/@cb4[.]game$/) && auth.token.firebase.sign_in_provider == 'password'" }
+            "$other": { ".validate": false }
           }
         },
         "$other": {

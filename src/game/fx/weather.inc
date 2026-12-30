@@ -1,10 +1,23 @@
 static double winter_theme_on(void) {
+    /* A room battle honours the theme chosen at creation (snow or ice) even
+     * outside the seasonal window, so the selected theme always applies. */
+    if (room_theme_active == 1) {
+        return room_theme == 1 || room_theme == 2 ? 1 : 0;
+    }
     /* Online New Year is available to every account. An explicit theme choice
      * affects the visuals only; offline flags fall back to ordinary. */
     if (active_theme_mode() != 1) {
         return 0;
     }
     return seasonal_content_allowed();
+}
+
+/* True on an ice floor: the solo 50/50 ice round or an online ice room. */
+static double battle_ice_floor_active(void) {
+    if (solo_ice_active() == 1) {
+        return 1;
+    }
+    return room_theme_active == 1 && room_theme == 2 ? 1 : 0;
 }
 
 /* Offline (Solo) winter rounds roll 50/50 between snow and slippery ice. */
@@ -20,23 +33,36 @@ static double solo_ice_active(void) {
 
 static const char *arena_ground_tex(void) {
     if (winter_theme_on() == 1) {
-        if (solo_ice_active() == 1) {
+        if (battle_ice_floor_active() == 1) {
             if (ice_tex_ok == 1) {
                 return ICE_TEX;
             }
             if (snow_tex_ok == 1) {
-                return SNOW_TEX;
+                return arena_snow_tex();
             }
         } else if (snow_tex_ok == 1) {
-            return SNOW_TEX;
+            return arena_snow_tex();
         }
+    }
+    if (ultra_graphics == 1 && tex_ready(GRASS_ULTRA) == 1) {
+        return GRASS_ULTRA;
     }
     return GRASS;
 }
 
+/* Ultra graphics upgrades the winter snow floor to a richer, high-resolution
+ * snow texture. Falls back to the ordinary snow tile when the upgrade is off
+ * or the asset is not ready, so a missing texture never leaves a bare ground. */
+static const char *arena_snow_tex(void) {
+    if (ultra_graphics == 1 && tex_ready(SNOW_ULTRA) == 1) {
+        return SNOW_ULTRA;
+    }
+    return SNOW_TEX;
+}
+
 static double arena_ground_rgb(void) {
     if (winter_theme_on() == 1) {
-        if (solo_ice_active() == 1) {
+        if (battle_ice_floor_active() == 1) {
             if (ice_tex_ok == 1) {
                 return ice_ground_rgb;
             }
@@ -61,6 +87,8 @@ static void draw_arena_background(void) {
     if (tex_ready(ground) == 0) {
         return;
     }
+    int is_ice = strcmp(ground, ICE_TEX) == 0;
+    int is_snow = strcmp(ground, SNOW_TEX) == 0 || strcmp(ground, SNOW_ULTRA) == 0;
     double y = first_y;
     while (y < last_y) {
         double x = first_x;
@@ -69,6 +97,19 @@ static void draw_arena_background(void) {
             x = x + arena_tile_size;
         }
         y = y + arena_tile_size;
+    }
+    if (ultra_graphics == 1) {
+        /* Ultra graphics: a single directional sunlight pass across the whole
+         * ground. A per-tile highlight resets at every tile edge, which paints
+         * a visible grid on the continuous ice/snow/grass floor, so one viewport
+         * wide pass reads as one lit surface instead. */
+        float strength = 0.72f;
+        if (is_snow == 1) {
+            strength = 0.55f;
+        } else if (is_ice == 1) {
+            strength = 0.65f;
+        }
+        roundrect_sunlight(battle_camera_x, battle_camera_y, screen_w, screen_h, 0, strength);
     }
 }
 

@@ -49,7 +49,8 @@ static double pin2_hash(const char *s) {
         h ^= (unsigned char)*s++;
         h *= 16777619u;
     }
-    return (double)(h & 0x7FFFFFFFu);
+    h &= 0x7FFFFFFFu;
+    return (double)(h == 0 ? 1u : h);
 }
 static const char *tr_acct_title(void) { return acct_tr("Аккаунт: ", "Account: "); }
 static const char *tr_acct_change(void) { return acct_tr("Сменить пароль", "Change password"); }

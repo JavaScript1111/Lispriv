@@ -4,6 +4,24 @@
 #define RUBY_PUSH_DISTANCE 160
 #define RUBY_PUSH_DAMAGE 0.5
 #define RUBY_PUSH_BOX_TIME 0.28
+/* Ruby stone form: a transformation into an object. ruby_form cycles
+ * normal -> stone -> ice -> normal, each non-normal form lasting
+ * RUBY_FORM_TIME seconds. Stone is immobile and damage-immune; ice is
+ * slow, damage-immune, and freezes foes that touch it. */
+#define RUBY_FORM_NORMAL 0
+#define RUBY_FORM_STONE 1
+#define RUBY_FORM_ICE 2
+#define RUBY_FORM_TIME 6.0
+#define RUBY_ICE_FREEZE_TIME 1.5
+#define RUBY_ICE_CONTACT_RADIUS 60
+/* Ruby invisibility duration and class-switch duration. */
+#define RUBY_INVIS_TIME 5.0
+#define RUBY_SWITCH_TIME 8.0
+
+/* Remaining time before a remote Ruby push can damage again. One push is
+ * resolved on the rising edge of the published push flag. Declared here
+ * (in the earliest combat include) so reset_battle() can clear it. */
+static double remote_push_t[NET_SLOTS];
 
 static FighterSpritePair look_sprite_pair(double look) {
     FighterSpritePair pair = {"", ""};
@@ -255,6 +273,15 @@ static double player_max_hp_for(double cls) {
 static const double codecracker_lv1_damage_bonus = 0.10;
 static const double codecracker_lv2_cd_bonus = 0.25;
 static const double codecracker_lv3_absorb_bonus = 0.10;
+static const double codecracker_hit_decay_step = 0.15;
+static const double codecracker_hit_decay_min = 0.40;
+
+static double codecracker_bite_decay_mult(double hits) {
+    if (hits <= 0) {
+        return 1.0;
+    }
+    return fmax(codecracker_hit_decay_min, 1.0 - codecracker_hit_decay_step * hits);
+}
 
 static double codecracker_bite_damage(double lv) {
     double d = codecracker_touch_damage;
@@ -262,6 +289,10 @@ static double codecracker_bite_damage(double lv) {
         d = d * (1 + codecracker_lv1_damage_bonus);
     }
     return player_damage_bonus(d);
+}
+
+static double codecracker_bite_damage_hit(double lv, double hits) {
+    return codecracker_bite_damage(lv) * codecracker_bite_decay_mult(hits);
 }
 
 static double enemy_codecracker_bite_damage(void) { return enemy_codecracker_touch_damage; }

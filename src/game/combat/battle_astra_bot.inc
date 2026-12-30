@@ -154,7 +154,11 @@ static void tick_enemy_grab(void) {
                 ds_log("enemy Astra strike blocked by ice");
             } else if (revive_prot <= 0) {
                 stun_player(astra_strike_stun_for(enemy_level));
-                if (take_damage_at(enemy_astra_strike_damage_for(enemy_level), enemy->x, enemy->y) == 1) {
+                death_punch_context = 1;
+                int astra_bot_dead =
+                    take_damage_at(enemy_astra_strike_damage_for(enemy_level), enemy->x, enemy->y);
+                death_punch_context = 0;
+                if (astra_bot_dead == 1) {
                     enemy_grab_stop(1);
                     return;
                 }

@@ -58,12 +58,13 @@ def check_firebase_rules() -> None:
         | body_keys("promo.inc")
         | (body_keys("auth_session.inc") - auth_only)
     )
-    # Ruby uses optional profile fields accepted by the existing authenticated
-    # wildcard; no Firebase rules deployment is needed for the private class.
+    # Ruby and Void fields are explicitly validated so undeclared extra keys
+    # can be rejected at the database rules layer.
     optional_ruby = {"ruby_level", "ruby_levels", "void_owned", "void_selected"}
-    wildcard = rules["users"]["$nick"]["$other"][".validate"]
-    assert "auth != null" in wildcard and wildcard != "false"
-    missing = profile - user - optional_ruby
+    assert optional_ruby <= user, f"Profile rules lack Ruby/Void fields: {sorted(optional_ruby - user)}"
+    assert rules["users"]["$nick"]["$other"][".validate"] is False, \
+        "users/$nick must reject undeclared extra fields"
+    missing = profile - user
     assert not missing, f"Profile rules lack fields: {sorted(missing)}"
     private_settings = declared(rules["user_settings"]["$nick"])
     assert "pin2" in private_settings and "pin2" not in user, \

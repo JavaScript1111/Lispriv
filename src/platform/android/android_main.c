@@ -674,6 +674,10 @@ void android_main(struct android_app *app) {
         struct android_poll_source *source = NULL;
         int ident;
 
+        if (ds_game_exit_requested()) {
+            app->destroyRequested = 1;
+        }
+
         int drawing = app->window && init_done;
         int timeout = drawing ? (game_active ? 0 : 10) : (gfx_retry_at_ns ? 50 : 250);
         while ((ident = ALooper_pollOnce(timeout, NULL, NULL, (void **)&source)) >= 0) {

@@ -73,10 +73,10 @@ static double boss_ball_damage_now(void) {
 static const char *boss_name_of(double level) {
     double ru = language == 1;
     if (level == 2) {
-        return ru ? "Дед Мороз" : "Ded Moroz";
+        return ru ? "Дед Мороз" : "Santa";
     }
     if (level == 3) {
-        return ru ? "ЭбуК" : "EbuC";
+        return ru ? "буК" : "ebuC";
     }
     if (level == 4) {
         return ru ? "Азум" : "Azum";
@@ -135,7 +135,7 @@ static void boss_setup_level(void) {
     boss_ability_kind = boss_ability_kind_of(boss_level);
     boss_display_name = boss_name_of(boss_level);
     /* Grounds 1 "Brute": the tutorial boss. Plain aimed shots and a simple
-     * chase; enraged he opens a three-shot spread for the first time. */
+     * chase; stays single-shot even when enraged. */
     boss_hp = 100;
     boss_speed = 55;
     boss_scale = 2.3;
@@ -176,58 +176,78 @@ static void boss_setup_level(void) {
     boss_laser_core = 0xFFFF8080;
     boss_proj_glow = 0x55FF2020;
     boss_proj_core = 0xFFFF6060;
-    if (boss_level == 2) {
-        /* Ded Moroz, the sniper: fragile, keeps his distance and aims at a
-         * fresh position (0.9s of history), so standing where he aimed last
-         * second is no longer safe. Snow bombs stay his signature. */
+    if (boss_level <= 1) {
+        /* Brute is the introductory boss: keep him approachable and single-shot
+         * even when enraged instead of fanning three projectiles. */
+        boss_hp = 70;
+        boss_speed = 42;
+        boss_shot_interval = 2.6;
+        boss_enrage_interval = 2.2;
+        boss_projectile_speed = 250;
+        boss_laser_damage = 1;
+        boss_laser_life = 2.2;
+        boss_enrage_laser_life = 2.6;
+        boss_enrage_damage_mult = 1.0;
+        boss_fire_mode_enraged = BOSS_FIRE_SINGLE;
+        boss_volley_n_enraged = 1;
+    } else if (boss_level == 2) {
+        /* Ded Moroz / Santa: dodge-only battle. Stands on the left facing
+         * right and throws fast full-size snowflakes while the player dodges
+         * from the right side using only the joystick. */
         enemy_class = CLASS_SANTA;
         boss_idle_tex = SANTA_TEX;
         boss_punch_tex = SANTA_PUNCH_TEX;
-        boss_hp = 105;
-        boss_speed = 72;
+        boss_ability_kind = BOSS_ABILITY_NONE;
+        boss_hp = BOSS_SANTA_SURVIVE_TIME;
+        boss_speed = 0;
         boss_scale = 2.1;
-        boss_shot_interval = 2.4;
-        boss_enrage_interval = 1.7;
-        boss_aim_delay = 0.9;
-        boss_projectile_speed = 390;
-        boss_projectile_damage = 2;
-        boss_laser_life = 2.6;
-        boss_enrage_laser_life = 3.5;
-        boss_enrage_damage_mult = 1.5;
-        boss_max_lasers = 10;
-        boss_ability_cd = 5.0;
+        boss_shot_interval = 0.55;
+        boss_enrage_interval = 0.40;
+        boss_aim_delay = 0;
+        boss_projectile_speed = BOSS_SANTA_FLAKE_SPEED;
+        boss_projectile_damage = 1.5;
+        boss_enrage_damage_mult = 1.0;
+        boss_laser_life = 0;
+        boss_enrage_laser_life = 0;
+        boss_max_lasers = 0;
+        boss_ability_cd = 0;
+        boss_proj_radius = BOSS_SANTA_FLAKE_RADIUS;
+        boss_fire_mode = BOSS_FIRE_SINGLE;
         boss_fire_mode_enraged = BOSS_FIRE_SINGLE;
-        boss_move_mode = BOSS_MOVE_KITE;
-        boss_pref_dist = 300;
+        boss_move_mode = BOSS_MOVE_CHASE;
+        boss_pref_dist = 0;
         boss_laser_glow = 0x5540C8FF;
         boss_laser_core = 0xFFBFEFFF;
         boss_proj_glow = 0x5540C8FF;
         boss_proj_core = 0xFFBFEFFF;
     } else if (boss_level == 3) {
-        /* EbuC, the tank: biggest body, slowest walk, long-lived lasers and
-         * a rotating radial volley instead of aimed shots. Rolls his ball
-         * behind a shield like the class itself. */
+        /* ebuC, the tactician: readable rotating volleys instead of instant
+         * burst damage, alternating between a bouncing energy ball + short
+         * shield and an unshielded 3-way volley punish window. */
         enemy_class = CLASS_EBUC;
         boss_idle_tex = EBUC_TEX;
         boss_punch_tex = EBUC_PUNCH_TEX;
-        boss_hp = 155;
-        boss_speed = 36;
+        boss_hp = 125;
+        boss_speed = 46;
         boss_scale = 2.7;
-        boss_shot_interval = 3.2;
-        boss_enrage_interval = 2.4;
-        boss_aim_delay = 2.4;
-        boss_projectile_speed = 320;
+        boss_shot_interval = 3.0;
+        boss_enrage_interval = 2.3;
+        boss_aim_delay = 1.6;
+        boss_projectile_speed = 260;
         boss_projectile_damage = 1;
-        boss_laser_life = 4.0;
-        boss_enrage_laser_life = 5.0;
-        boss_max_lasers = 12;
-        boss_ability_cd = 5.0;
+        boss_laser_damage = 1;
+        boss_enrage_damage_mult = 1.0;
+        boss_laser_life = 2.2;
+        boss_enrage_laser_life = 2.8;
+        boss_max_lasers = 6;
+        boss_ability_cd = 6.5;
         boss_fire_mode = BOSS_FIRE_RADIAL;
         boss_fire_mode_enraged = BOSS_FIRE_RADIAL;
-        boss_volley_n = 6;
-        boss_volley_n_enraged = 8;
-        boss_shield_time = 3.5;
-        boss_ball_damage = 4;
+        boss_volley_n = 4;
+        boss_volley_n_enraged = 5;
+        boss_radial_speed_mult = 0.72;
+        boss_shield_time = 1.8;
+        boss_ball_damage = 2;
         boss_laser_glow = 0x55FFB020;
         boss_laser_core = 0xFFFFE080;
         boss_proj_glow = 0x55FFB020;
@@ -456,8 +476,22 @@ static void boss_ability_trigger(void) {
     if (boss_ability_kind == BOSS_ABILITY_SNOW) {
         enemy_start_snow();
     } else if (boss_ability_kind == BOSS_ABILITY_BALL) {
-        boss_fire_ball();
-        boss_shield_t = boss_shield_time;
+        if (((int)boss_ebuc_phase) % 2 == 0) {
+            boss_fire_ball();
+            boss_shield_t = boss_shield_time;
+        } else {
+            /* Unshielded punish window: fires a readable 3-shot aimed fan. */
+            double base = boss_aim_angle();
+            double k = -1;
+            while (k <= 1) {
+                double a = base + k * 0.24;
+                boss_spawn_proj(cos(a), sin(a), boss_projectile_speed * 0.92);
+                k = k + 1;
+            }
+            boss_shoot_t = 0.28;
+            ds_gfx_shake(2, 0.08);
+        }
+        boss_ebuc_phase = boss_ebuc_phase + 1;
     } else if (boss_ability_kind == BOSS_ABILITY_DASH) {
         boss_dash_t = boss_dash_time;
         boss_dash_hit = 0;

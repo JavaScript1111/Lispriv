@@ -1,6 +1,7 @@
 static void codecracker_refresh(void);
 static double codecracker_on(void);
 static double codecracker_of_slot(double slot);
+static double codecracker_touch_reach(double other_half);
 static double codecracker_touching(double x, double y);
 static void codecracker_heal(void);
 static double codecracker_super_active(void);
@@ -18,3 +19,5 @@ static void draw_codecracker_fx_enemy(void);
 static double codecracker_match_look(void);
 static double codecracker_enemy_match_look(void);
 static void codecracker_look_reset(void);
+static void codecracker_reset_hits(void);
+static void codecracker_reset_local_hits(void);

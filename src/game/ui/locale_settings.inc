@@ -27,6 +27,14 @@ static const char *tr_christmas_banner(void) {
     return "Merry Christmas!";
 }
 
+/* Standalone New Year greeting shown on the lobby and over the battle. */
+static const char *tr_new_year_greeting(void) {
+    if (language == 1) {
+        return "С Новым годом!";
+    }
+    return "Happy New Year!";
+}
+
 /* Two themes in one button on the Play screen: ordinary and New Year (grey
  * while unavailable). The label always says which one is active. */
 static const char *tr_theme_label(void) {
@@ -43,6 +51,13 @@ static const char *tr_theme_label(void) {
     return "Theme: Ordinary";
 }
 
+
+static const char *tr_ultra_graphics_toggle(void) {
+    if (language == 1) {
+        return ultra_graphics == 1 ? "Ультра графика: ВКЛ" : "Ультра графика: ВЫКЛ";
+    }
+    return ultra_graphics == 1 ? "Ultra Graphics: ON" : "Ultra Graphics: OFF";
+}
 
 static const char *tr_graphics_mode_name(double mode) {
     if (mode == 1) {

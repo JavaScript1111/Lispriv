@@ -43,30 +43,44 @@ static void zip_put(ZipOut *o, unsigned char c) {
     o->out[o->len++] = c;
 }
 
-/* Canonical Huffman table: count per length + sorted symbols (puff style). */
-static void zip_table(unsigned short *count, unsigned short *symbol, const unsigned char *lengths, int n) {
-    int i;
+/* Canonical Huffman table: count per length + sorted symbols (puff style).
+ * Returns -1 on an oversubscribed table (RFC 1951). */
+static int zip_table(unsigned short *count, unsigned short *symbol, const unsigned char *lengths, int n) {
+    int i, left = 1;
     unsigned short offs[16];
     for (i = 0; i < 16; i++)
         count[i] = 0;
-    for (i = 0; i < n; i++)
+    for (i = 0; i < n; i++) {
+        if (lengths[i] > 15)
+            return -1;
         count[lengths[i]]++;
-    count[0] = 0;
+    }
+    if (count[0] == n)
+        return 0;
+    for (i = 1; i < 16; i++) {
+        left <<= 1;
+        left -= count[i];
+        if (left < 0)
+            return -1;
+    }
     offs[0] = 0;
+    count[0] = 0;
     for (i = 1; i < 16; i++)
         offs[i] = (unsigned short)(offs[i - 1] + count[i - 1]);
     for (i = 0; i < n; i++)
         if (lengths[i])
             symbol[offs[lengths[i]]++] = (unsigned short)i;
+    return left;
 }
 
 static int zip_decode(ZipBits *b, const unsigned short *count, const unsigned short *symbol) {
-    int len, code = 0, first = 0, index = 0;
+    unsigned int code = 0, first = 0, index = 0;
+    int len;
     for (len = 1; len < 16; len++) {
-        code |= zip_bits(b, 1);
+        code |= (unsigned int)zip_bits(b, 1);
         if (b->err)
             return -1;
-        if (code - first < count[len])
+        if (code - first < (unsigned int)count[len])
             return symbol[index + (code - first)];
         index += count[len];
         first = (first + count[len]) << 1;
@@ -130,6 +144,8 @@ static int zip_inflate(const unsigned char *in, int in_len, unsigned char *out, 
     ZipOut o;
     int last = 0;
     unsigned short lcount[16], lsym[288], dcount[16], dsym[32];
+    if (!in || !out || in_len < 0 || cap < 0)
+        return -1;
     memset(&b, 0, sizeof(b));
     memset(&o, 0, sizeof(o));
     b.in = in;
@@ -221,8 +237,10 @@ static int zip_inflate(const unsigned char *in, int in_len, unsigned char *out, 
             }
             if (b.err)
                 break;
-            zip_table(lcount, lsym, lens, hlit);
-            zip_table(dcount, dsym, lens + hlit, hdist);
+            if (zip_table(lcount, lsym, lens, hlit) < 0 || zip_table(dcount, dsym, lens + hlit, hdist) < 0) {
+                b.err = 1;
+                break;
+            }
             zip_codes(&b, &o, lcount, lsym, dcount, dsym);
         } else {
             b.err = 1;

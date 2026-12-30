@@ -131,6 +131,7 @@ static void finish_game(double result) {
     enemy_codecracker_t = 0;
     codecracker_touch_cd_left = 0;
     enemy_codecracker_touch_cd = 0;
+    codecracker_reset_hits();
     azum_revive_fx_t = 0;
     revive_prot = 0;
     enemy_revive_prot = 0;
@@ -271,6 +272,10 @@ static void award_battle_result(double result) {
         ds_log("lose: no cups taken away, a cheat was used in this battle");
         return;
     }
+    if (game_state == ST_BOSS && boss_level == 1) {
+        ds_log("lose: Brute boss battle, cups unchanged");
+        return;
+    }
     if (online == 1) {
         ds_log("lose: online battle, cups unchanged");
         return;
@@ -389,12 +394,21 @@ static void draw_player_body_layer(void) {
         draw_dash_cube_trail(px, py, pang, look, punching, player_scale);
     }
     draw_fighter_body_stretched(px, py, draw_angle, look, punching, alpha, punch_visual_stretch());
-    double self_tint = player_class == CLASS_RUBY ? (ruby_stone_t > 0 ? 0x70A0A0A0 : 0x70D82040) : codecracker_tint_local();
+    double self_tint = player_class == CLASS_RUBY
+        ? (ruby_form == RUBY_FORM_STONE ? 0x70A0A0A0
+           : ruby_form == RUBY_FORM_ICE ? 0x70A0C8FF : 0x70D82040)
+        : codecracker_tint_local();
     draw_fighter_tint(px, py, draw_angle, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
     draw_guard(player->x, player->y, player->angle, player_block * alpha, player_scale);
     draw_purple_guard(player->x, player->y, player_purple_guard_visible() * alpha, player_scale);
-    if (player_class == CLASS_RUBY && ruby_stone_t > 0)
-        ring(player->x, player->y, 38 * player_scale, 5, 0xCCAAAAAA);
+    if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL) {
+        /* Transformed into an object: draw a bold, clearly visible outline so
+         * the stone/ice form is obvious on the battlefield. */
+        double ring_col = ruby_form == RUBY_FORM_STONE ? 0xE0AAAAAA : 0xE0BBDDFF;
+        double ring_col2 = ruby_form == RUBY_FORM_STONE ? 0x80606060 : 0x8088AAFF;
+        ring(player->x, player->y, 46 * player_scale, 7, ring_col);
+        ring(player->x, player->y, 34 * player_scale, 4, ring_col2);
+    }
 }
 
 static double enemy_pale_tint(void) {
@@ -616,18 +630,20 @@ static void draw_super_pad(double cx, double cy, uint32_t col, const char *label
  * the same positions, colours, opacity, font, scales, cooldown labels and
  * class availability as this path, so the live presentation stays stable. */
 static void recording_show_native_controls(void) {
-    float state[40] = {0};
-    const char *labels[6] = {"", "", "", "", "", ""};
-    char packed[320];
+    float state[45] = {0};
+    const char *labels[7] = {"", "", "", "", "", "", ""};
+    char packed[360];
+    double santa_dodge = boss_is_santa_dodge();
     double visible = ui_battle_controls_scale();
-    double punch_on = 1;
-    double super_on = class_has_super(player_class) == 1 &&
+    double punch_on = santa_dodge == 1 ? 0 : 1;
+    double super_on = santa_dodge == 0 && class_has_super(player_class) == 1 &&
                       (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS);
     const char *punch_label = punch_cd > 0 ? ds_num_to_string(floor(punch_cd + 0.999)) : tr_punch();
     const char *left_dash_label = dodge_left_cd > 0 ? ds_num_to_string(ceil(dodge_left_cd)) : "<";
     const char *right_dash_label = dodge_right_cd > 0 ? ds_num_to_string(ceil(dodge_right_cd)) : ">";
     const char *first_label = "";
     const char *second_label = "";
+    const char *crash_label = "";
     double first_left = super_cd;
     double second_left = super2_cd;
     double first_disabled = 0;
@@ -636,6 +652,7 @@ static void recording_show_native_controls(void) {
     double dash_scale = 0.75;
     double first_scale = 0;
     double second_scale = 0;
+    double crash_scale = 0;
     double christmas_scale = christmas_cooldown_left() > 0 ? 0.95 :
         fit_text_scale(tr_snowball(), christmas_pad_r() * 1.65, 0.55);
 
@@ -668,6 +685,10 @@ static void recording_show_native_controls(void) {
                           ? 0.95 : fit_text_scale(first_label, battle_super_pad_r() * visible * 1.62, 0.42);
         second_scale = (second_left > 0 || second_disabled == 1)
                            ? 0.95 : fit_text_scale(second_label, battle_super_pad_r() * visible * 1.62, 0.42);
+        if (player_class == CLASS_RUBY) {
+            crash_label = super_label_for(player_class, 3);
+            crash_scale = fit_text_scale(crash_label, battle_super_pad_r() * visible * 1.62, 0.42);
+        }
     }
 
     state[0] = (float)screen_w;
@@ -684,12 +705,15 @@ static void recording_show_native_controls(void) {
         state[10] = (float)0xE94560u;
         labels[0] = punch_label;
     }
-    state[11] = (float)ui_battle_control_x(dodge_pad_x(-1));
-    state[12] = (float)dodge_pad_y();
-    state[13] = (float)(dodge_pad_r() * visible);
-    state[14] = (float)dodge_slider_offset;
-    labels[1] = left_dash_label;
+    if (santa_dodge == 0) {
+        state[11] = (float)ui_battle_control_x(dodge_pad_x(-1));
+        state[12] = (float)dodge_pad_y();
+        state[13] = (float)(dodge_pad_r() * visible);
+        state[14] = (float)dodge_slider_offset;
+        labels[1] = left_dash_label;
+    }
     if (super_on == 1) {
+        battle_sync_super_layout();
         state[15] = (float)ui_battle_control_x(atk2_x);
         state[16] = (float)atk2_y;
         state[17] = (float)(battle_super_pad_r() * visible);
@@ -700,6 +724,13 @@ static void recording_show_native_controls(void) {
         state[22] = (float)SUPER_PAD_SECOND_COL;
         labels[2] = first_label;
         labels[3] = second_label;
+        if (player_class == CLASS_RUBY) {
+            state[40] = (float)ui_battle_control_x(atk4_x);
+            state[41] = (float)atk4_y;
+            state[42] = (float)(battle_super_pad_r() * visible);
+            state[43] = (float)SUPER_PAD_SECOND_COL;
+            labels[6] = crash_label;
+        }
     }
     if (christmas_snowballs_on() == 1 && (game_state == ST_SOLO || game_state == ST_ONLINE)) {
         state[23] = (float)ui_battle_control_x(christmas_pad_x());
@@ -717,14 +748,19 @@ static void recording_show_native_controls(void) {
     state[32] = (float)(second_scale * visible);
     state[33] = (float)(christmas_scale * visible);
     state[34] = (float)visible;
+    state[44] = (float)(crash_scale * visible);
     state[35] = (float)ui_battle_control_x(dodge_pad_x(1));
     state[36] = (float)dodge_pad_y();
     state[37] = (float)(dodge_pad_r() * visible);
     state[38] = 0;
     state[39] = (float)(dash_scale * visible);
     labels[5] = right_dash_label;
-    snprintf(packed, sizeof(packed), "%s\n%s\n%s\n%s\n%s\n%s", labels[0], labels[1], labels[2], labels[3], labels[4], labels[5]);
-    ds_recording_controls(state, 40, packed);
+    if (labels[6][0] != '\0') {
+        snprintf(packed, sizeof(packed), "%s\n%s\n%s\n%s\n%s\n%s\n%s", labels[0], labels[1], labels[2], labels[3], labels[4], labels[5], labels[6]);
+    } else {
+        snprintf(packed, sizeof(packed), "%s\n%s\n%s\n%s\n%s\n%s", labels[0], labels[1], labels[2], labels[3], labels[4], labels[5]);
+    }
+    ds_recording_controls(state, 45, packed);
     recording_native_controls_visible = 1;
 }
 
@@ -744,6 +780,9 @@ static void draw_controls(void) {
         circle(joy_x, joy.y, joy.r * visible, ui_alpha_color(0x000000u, alpha * 0.20));
         ring(joy_x, joy.y, joy.r * visible, 4 * visible, ui_alpha_color(0x000000u, alpha));
         circle(joy_x + joy.ox * visible, joy.y + joy.oy * visible, 34 * visible, ui_alpha_color(0x000000u, alpha));
+    }
+    if (boss_is_santa_dodge() == 1) {
+        return;
     }
     const char *punch_label = tr_punch();
     double punch_label_scale = 0.55;
@@ -772,6 +811,7 @@ static void draw_controls(void) {
     }
     if (class_has_super(player_class) == 1 &&
         (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS)) {
+        battle_sync_super_layout();
         const char *first = super_label_for(player_class, 1);
         const char *second = super_label_for(player_class, 2);
         uint32_t first_col = SUPER_PAD_FIRST_COL;
@@ -801,6 +841,17 @@ static void draw_controls(void) {
         }
         draw_super_pad(atk2_x, atk2_y, first_col, first, first_left, first_disabled);
         draw_super_pad(atk3_x, atk3_y, second_col, second, second_left, second_disabled);
+        if (player_class == CLASS_RUBY) {
+            /* Ruby's crash is always ready: it is an emergency exit, not a
+             * cooldown action, so it shows no countdown. */
+            draw_super_pad(atk4_x, atk4_y, SUPER_PAD_SECOND_COL, super_label_for(player_class, 3), 0, 0);
+            /* Class switch and invisibility show their active duration as the
+             * countdown and are disabled while the effect is running. */
+            draw_super_pad(atk5_x, atk5_y, SUPER_PAD_FIRST_COL, super_label_for(player_class, 4),
+                           ruby_switch_t, ruby_switch_t > 0 ? 1 : 0);
+            draw_super_pad(atk6_x, atk6_y, SUPER_PAD_FIRST_COL, super_label_for(player_class, 5),
+                           ruby_invis_t, ruby_invis_t > 0 ? 1 : 0);
+        }
     }
     draw_christmas_pad();
 }
@@ -839,6 +890,8 @@ static void draw_result(const char *title) {
         }
     } else if (admin_cups_allowed() == 0) {
         ctext_scaled(finished == 2 ? tr_cups_admin() : tr_cups_cheated(), y + 126, 0xFFFFFF, 0.9);
+    } else if (game_state == ST_BOSS && boss_level == 1 && finished == 2) {
+        ctext_scaled(language == 1 ? "Босс: кубки не снимаются" : "Boss: no Cups lost", y + 126, 0xFFFFFF, 0.9);
     } else if (finished == 2) {
         ctext_scaled(tr_cups_lose(reward), y + 126, 0xFFFFFF, 0.9);
     } else {
@@ -857,6 +910,7 @@ static void draw_game(void) {
     draw_disco();
     draw_field();
     battle_camera_begin();
+    draw_impact_blood();
     draw_dust();
     draw_player_shadow_layer();
     draw_enemy_shadow();
@@ -882,6 +936,7 @@ static void draw_game(void) {
     draw_ball();
     draw_enemy_ball();
     draw_codecracker_fx_local();
+    draw_azum_revive_fx();
     tick_fighter_blends();
     draw_player_body_layer();
     draw_status_aura(player->x, player->y, player->size, freeze_rgb, freeze_rim, pfreeze_a * death_killer_fade_of(FLOOK_ME));
@@ -893,10 +948,14 @@ static void draw_game(void) {
     draw_status_aura(enemy->x, enemy->y, enemy->size, freeze_rgb, freeze_rim, freeze_a * enemy_death_alpha);
     draw_status_aura(enemy->x, enemy->y, enemy->size, poison_rgb, poison_rim, poison_a * enemy_death_alpha);
     draw_status_aura(enemy->x, enemy->y, enemy->size, stun_rgb, stun_rim, stun_a * enemy_death_alpha);
-    draw_azum_revive_fx();
     draw_impact_particles();
     battle_camera_end();
     draw_snow();
+    if (winter_theme_on() == 1 && death_active() == 0) {
+        const char *greet = tr_new_year_greeting();
+        text_scaled(greet, screen_w * 0.5 - text_ink_width(greet) * 0.5 * 0.5, screen_h * 0.14,
+                    christmas_gold + RGB(0, 0, 0), 0.5);
+    }
         draw_screen_fx();
     double w = screen_w / 4;
     draw_battle_hud_bar(20, 20, w, 28, player->hp, player->max_hp, 0x7ED321, 0);

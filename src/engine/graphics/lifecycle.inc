@@ -261,6 +261,21 @@ void roundrect(float x, float y, float w, float h, float r, uint32_t c) {
     p->v.rr.r = r;
     p->v.rr.c = pack_c(c);
 }
+void roundrect_sunlight(float x, float y, float w, float h, float r, float strength) {
+    if (!isfinite(strength) || strength <= 0)
+        return;
+    if (strength > 1)
+        strength = 1;
+    DSCmd *p = push(DS_CMD_ROUND_SUNLIGHT);
+    if (!p)
+        return;
+    p->v.rs.x = x + gfx_world_dx;
+    p->v.rs.y = y + gfx_world_dy;
+    p->v.rs.w = w;
+    p->v.rs.h = h;
+    p->v.rs.r = r;
+    p->v.rs.strength = strength;
+}
 
 void rect_rot(float x, float y, float w, float h, float ang, uint32_t c) {
     DSCmd *p = push(DS_CMD_RECT_ROT);

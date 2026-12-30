@@ -95,6 +95,60 @@ void net_publish_universe(double x, double y, double counter) {
     unlock();
 }
 
+/* Ruby crash: publish a 1 so every peer learns the crash before it exits. */
+void net_publish_crash(double crash) {
+    lock();
+    if (net.me.crash != crash)
+        net.urgent = 1;
+    net.me.crash = crash;
+    if (net.slot >= 0) {
+        net.players[net.slot] = net.me;
+        net.players[net.slot].online = 1;
+    }
+    unlock();
+}
+
+/* Ruby stone form: publish the transformed object (0 normal, 1 stone, 2 ice)
+ * so every peer renders and applies the correct form. The Ruby push is synced
+ * through the punch fractional-shot path, so it needs no separate field. */
+void net_publish_form(double form) {
+    lock();
+    if (net.me.form != form)
+        net.urgent = 1;
+    net.me.form = form;
+    if (net.slot >= 0) {
+        net.players[net.slot] = net.me;
+        net.players[net.slot].online = 1;
+    }
+    unlock();
+}
+
+void net_publish_invis(double on) {
+    lock();
+    if (net.me.invis != on)
+        net.urgent = 1;
+    net.me.invis = on;
+    if (net.slot >= 0) {
+        net.players[net.slot] = net.me;
+        net.players[net.slot].online = 1;
+    }
+    unlock();
+}
+
+/* Re-publish the battle class after a Ruby class switch so every peer sees the
+ * new class through the normal actor sync. */
+void net_publish_cls(double cls) {
+    lock();
+    if (net.me.cls != cls)
+        net.urgent = 1;
+    net.me.cls = cls;
+    if (net.slot >= 0) {
+        net.players[net.slot] = net.me;
+        net.players[net.slot].online = 1;
+    }
+    unlock();
+}
+
 void net_publish_block(double on) {
     double b = on ? 1 : 0;
     lock();
@@ -419,6 +473,9 @@ READER(net_player_xball_y, net.players[i].xball_y)
 READER(net_player_xball_dx, net.players[i].xball_dx)
 READER(net_player_xball_dy, net.players[i].xball_dy)
 READER(net_player_xball, net.players[i].xball)
+READER(net_player_crash, net.players[i].crash)
+READER(net_player_form, net.players[i].form)
+READER(net_player_invis, net.players[i].invis)
 READER(net_player_class, net.players[i].cls)
 #undef READER
 double net_player_level(double slot) {

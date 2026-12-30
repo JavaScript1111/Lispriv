@@ -4,14 +4,17 @@
 #define ROOMS_MODE_PASS 2
 
 static double rooms_mode;
-static double rooms_field; /* 1 = name, 2 = password, 3 = search */
+static double rooms_field; /* 1 = name, 2 = password, 3 = search, 4 = seed */
 static double rooms_waiting;
+static double rooms_theme; /* 0 = normal, 1 = snow, 2 = ice */
 static char rooms_name_buf[25];
 static const char *rooms_name;
 static char rooms_pass_buf[64];
 static const char *rooms_pass;
 static char rooms_search_buf[25];
 static const char *rooms_search;
+static char rooms_seed_buf[16];
+static const char *rooms_seed;
 static char rooms_selected[25];
 static char rooms_current[25];
 static char rooms_msg_buf[128];
@@ -35,8 +38,8 @@ static double rooms_view_h(void) { return fmax(rooms_row_h(), rooms_list_bottom(
 static double rooms_row_y(double i) { return rooms_list_y() + i * (rooms_row_h() + 10) - rooms_scroll; }
 static double rooms_w(void) { return fit_w(560); }
 static double rooms_x(void) { return center_x(rooms_w()); }
-static double rooms_form_y(double row) { return content_top() + 96 + row * 96; }
-static double rooms_btn_y(void) { return rooms_form_y(2) - 24; }
+static double rooms_form_y(double row) { return content_top() + 92 + row * 82; }
+static double rooms_btn_y(void) { return rooms_form_y(4) - 22; }
 
 static void rooms_set_msg(const char *text) {
     double i = 0;
@@ -66,6 +69,25 @@ static const char *tr_rooms_bad_pass(void) { return language == 1 ? "Невер�
 static const char *tr_rooms_exists(void) { return language == 1 ? "Такая комната уже есть" : "That room already exists"; }
 static const char *tr_rooms_bad_name(void) {
     return language == 1 ? "Название: 1-24 символа, латиница, цифры, _ и -" : "Name: 1-24 chars, letters, digits, _ and -";
+}
+static const char *tr_rooms_theme(void) {
+    return language == 1 ? "Тема комнаты" : "Room theme";
+}
+static const char *tr_rooms_theme_val(void) {
+    if (language != 1) {
+        if (rooms_theme == 1) return "Snow";
+        if (rooms_theme == 2) return "Ice";
+        return "Normal";
+    }
+    if (rooms_theme == 1) return "Снег";
+    if (rooms_theme == 2) return "Лёд";
+    return "Обычная";
+}
+static const char *tr_rooms_seed(void) {
+    return language == 1 ? "Сид (необязательно)" : "Seed (optional)";
+}
+static const char *tr_rooms_seed_ph(void) {
+    return language == 1 ? "Целое число, например 12345" : "A whole number, e.g. 12345";
 }
 
 /* Case-insensitive substring match against active search query. */
@@ -176,9 +198,12 @@ static void rooms_open(void) {
     rooms_name_buf[0] = 0;
     rooms_pass_buf[0] = 0;
     rooms_search_buf[0] = 0;
+    rooms_seed_buf[0] = 0;
     rooms_name = "";
     rooms_pass = "";
     rooms_search = "";
+    rooms_seed = "";
+    rooms_theme = 0;
     rooms_selected[0] = 0;
     rooms_scroll = 0;
     rooms_scroll_reset();
@@ -254,6 +279,10 @@ static void draw_rooms(void) {
     } else if (rooms_mode == ROOMS_MODE_CREATE) {
         rooms_field_draw(tr_rooms_name(), rooms_name, tr_rooms_name_ph(), rooms_form_y(0), rooms_field == 1);
         rooms_field_draw(tr_rooms_pass(), rooms_pass, "", rooms_form_y(1), rooms_field == 2);
+        text(tr_rooms_theme(), rooms_x() + login_lab_ox, rooms_form_y(2) - login_lab, text_color);
+        roundrect(rooms_x(), rooms_form_y(2), rooms_w(), login_fh, field_radius, card_bg);
+        text_in_field(tr_rooms_theme_val(), rooms_x() + field_text_pad, rooms_form_y(2), login_fh, text_color, 0.7);
+        rooms_field_draw(tr_rooms_seed(), rooms_seed, tr_rooms_seed_ph(), rooms_form_y(3), rooms_field == 4);
         button_scaled(tr_rooms_create(), rooms_x(), rooms_btn_y(), rooms_w(), btn_h, 0.65);
     } else {
         /* Keep the password prompt neutral: do not repeat “Rooms: <name>”

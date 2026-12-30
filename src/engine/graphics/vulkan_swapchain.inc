@@ -322,6 +322,7 @@ static void ds_vk_destroy_frame_resources(void) {
             vkDestroySemaphore(vk_device, f->image_available, NULL);
         ds_vk_destroy_buffer(&f->vbuf, &f->vmem);
         ds_vk_destroy_buffer(&f->ibuf, &f->imem);
+        f->pool = VK_NULL_HANDLE;
         f->cmd = VK_NULL_HANDLE;
         f->fence = VK_NULL_HANDLE;
         f->image_available = VK_NULL_HANDLE;

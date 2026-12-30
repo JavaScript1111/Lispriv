@@ -128,19 +128,34 @@ static void ice_spawn_one(void) {
     }
 }
 
+/* Deterministic obstacle RNG so every client in a room builds the same walls
+ * from the same seed. xorshift64* gives a cheap, well-spread sequence. */
+static unsigned long long room_rng_state;
+static double room_rand(void) {
+    unsigned long long x = room_rng_state;
+    x ^= x >> 12;
+    x ^= x << 25;
+    x ^= x >> 27;
+    room_rng_state = x;
+    return (double)(x % 1000000ull) / 1000000.0;
+}
+static double room_rand_range(double lo, double hi) { return lo + room_rand() * (hi - lo); }
+
 /* Normal-theme walls last for the whole solo match. Generate only after both
  * fighters have been placed; leave wide passages around all obstacles. */
-static void walls_spawn_solo(void) {
+static void walls_spawn_seeded(double seed) {
+    room_rng_state = (unsigned long long)(seed < 0 ? 0 : seed) * 0x9E3779B97F4A7C15ull + 0xDEADBEEFCAFEull;
+    if (room_rng_state == 0) room_rng_state = 0x123456789ABCDEFull;
     int slot;
     for (slot = 0; slot < 3; ++slot) {
         int tries;
         for (tries = 0; tries < 80; ++tries) {
-            double rx = 25 + rand() % 56, ry = 25 + rand() % 56;
+            double rx = 25 + (double)(unsigned)(room_rand_range(0, 55.999)), ry = 25 + (double)(unsigned)(room_rand_range(0, 55.999));
             double margin_x = rx + 100, margin_y = ry + 100;
             double ww = battle_world_w(), wh = battle_world_h();
             if (ww <= 2 * margin_x || wh <= 2 * margin_y) continue;
-            double x = margin_x + (rand() % 1000) / 1000.0 * (ww - 2 * margin_x);
-            double y = margin_y + (rand() % 1000) / 1000.0 * (wh - 2 * margin_y);
+            double x = margin_x + room_rand_range(0, 1) * (ww - 2 * margin_x);
+            double y = margin_y + room_rand_range(0, 1) * (wh - 2 * margin_y);
             double bound = sqrt(rx * rx + ry * ry);
             if (ice_near_fighter(x, y, bound + 100) == 1 ||
                 ice_near_block(x, y, bound + 200) == 1) continue;
@@ -153,15 +168,26 @@ static void walls_spawn_solo(void) {
     }
 }
 
+static void walls_spawn_solo(void) { walls_spawn_seeded((double)rand()); }
+
 /* Spawn, age and fade the blocks. Called once per battle frame. */
 static void ice_tick(void) {
     int i;
-    int wanted = ice_active() == 1 ? 1 :
-        (game_state == ST_SOLO && winter_theme_on() != 1 && finished == 0 ? 2 : 0);
+    /* A room battle always spawns the permanent seeded walls once, for every
+     * theme (normal, snow and ice alike), so the obstacle layout is fixed at
+     * creation and shared by everyone. Solo keeps its winter-ice / ordinary-wall
+     * split. */
+    int wanted;
+    if (room_theme_active == 1 && game_state == ST_ONLINE) {
+        wanted = 2;
+    } else {
+        wanted = ice_active() == 1 ? 1 :
+            (game_state == ST_SOLO && winter_theme_on() != 1 && finished == 0 ? 2 : 0);
+    }
     if (wanted != obstacle_mode) {
         ice_reset();
         obstacle_mode = wanted;
-        if (wanted == 2) walls_spawn_solo();
+        if (wanted == 2) walls_spawn_seeded(room_theme_active == 1 ? room_seed : (double)rand());
     }
     if (wanted != 1) return;
     ice_spawn_cd = ice_spawn_cd - dt;
@@ -486,26 +512,45 @@ static void draw_ice(void) {
             roundrect(x, y, w, h, radius, 0xFF9AA8ADu);
             tex_region_round(x, y, SNOW_TEX, 0, 1, 0, 0, w, h, 0, 0, radius);
             roundrect(x, y, w, h, radius, 0x66000000u);
-            /* Thin, inset highlights keep the rounded silhouette intact. */
-            roundrect(x + radius, y + 3, fmax(1, w - 2 * radius), 3, 1.5, 0x45FFFFFFu);
-            roundrect(x + w - 6, y + radius, 3, fmax(1, h - 2 * radius), 1.5, 0x35FFFFFFu);
+            /* Real directional sunlight matching fighter cubes (top-right). */
+            roundrect_sunlight(x, y, w, h, radius, 0.85 * b->a);
             continue;
         }
         a = (unsigned)(int)(0.42 * b->a * 255.0 + 0.5);
         edge = (unsigned)(int)(0.85 * b->a * 255.0 + 0.5);
-        core = (unsigned)(int)(0.26 * b->a * 255.0 + 0.5);
         if (a < 1) {
             continue;
         }
-        roundrect(b->x - b->r, b->y - b->r, b->r * 2, b->r * 2, 10, (a << 24) | 0x9BD8F7u);
-        roundrect_outline(b->x - b->r, b->y - b->r, b->r * 2, b->r * 2, 10, 3, (edge << 24) | 0xE8F6FFu);
-        unsigned shine = (unsigned)(0.40 * b->a * 255.0 + 0.5);
-        if (shine) {
-            roundrect(b->x - b->r + 10, b->y - b->r + 3, fmax(1, b->r * 2 - 20), 3, 1.5, (shine << 24) | 0xFFFFFFu);
-            roundrect(b->x + b->r - 6, b->y - b->r + 10, 3, fmax(1, b->r * 2 - 20), 1.5, (shine << 24) | 0xFFFFFFu);
+        (void)core;
+        (void)inset;
+        if (ultra_graphics == 1 && winter_theme_on() == 1) {
+            /* Frosted-glass blur behind ice blocks in snowy Ultra Graphics mode. */
+            double r = b->r;
+            double x0 = b->x - r, y0 = b->y - r, d = r * 2;
+            unsigned blur_outer = (unsigned)(int)(0.16 * b->a * 255.0 + 0.5);
+            unsigned blur_mid = (unsigned)(int)(0.24 * b->a * 255.0 + 0.5);
+            unsigned frost = (unsigned)(int)(0.34 * b->a * 255.0 + 0.5);
+            unsigned sheen = (unsigned)(int)(0.26 * b->a * 255.0 + 0.5);
+            if (blur_outer > 0) {
+                roundrect(x0 - 6, y0 - 6, d + 12, d + 12, 14, (blur_outer << 24) | 0xDDEEFFu);
+            }
+            if (blur_mid > 0) {
+                roundrect(x0 - 3, y0 - 3, d + 6, d + 6, 12, (blur_mid << 24) | 0xC8E4F8u);
+            }
+            if (frost > 0) {
+                roundrect(x0, y0, d, d, 10, (frost << 24) | 0xEAF6FFu);
+            }
+            roundrect(x0, y0, d, d, 10, (a << 24) | 0x9BD8F7u);
+            /* Soft blurred internal snow/ice band for translucent depth. */
+            if (sheen > 0) {
+                roundrect(x0 + 4, y0 + 4, d - 8, d * 0.42, 7, (sheen << 24) | 0xFFFFFFu);
+            }
+            roundrect_sunlight(x0, y0, d, d, 10, 0.95 * b->a);
+            roundrect_outline(x0, y0, d, d, 10, 3, (edge << 24) | 0xE8F6FFu);
+            continue;
         }
-        inset = b->r * 0.45;
-        rect(b->x - inset, b->y - inset, inset, inset, (core << 24) | 0xFFFFFFu);
-        rect(b->x + inset * 0.2, b->y + inset * 0.2, inset * 0.7, inset * 0.7, (core << 24) | 0xFFFFFFu);
+        roundrect(b->x - b->r, b->y - b->r, b->r * 2, b->r * 2, 10, (a << 24) | 0x9BD8F7u);
+        roundrect_sunlight(b->x - b->r, b->y - b->r, b->r * 2, b->r * 2, 10, 0.95 * b->a);
+        roundrect_outline(b->x - b->r, b->y - b->r, b->r * 2, b->r * 2, 10, 3, (edge << 24) | 0xE8F6FFu);
     }
 }

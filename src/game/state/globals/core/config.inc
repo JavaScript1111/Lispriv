@@ -132,9 +132,19 @@ double CLASS_ASTRA;
 double CLASS_CODECRACKER;
 double CLASS_IZUM;
 double CLASS_RUBY;
-double ruby_stone_t;
+/* Ruby stone form: ruby_form selects the transformed object (0 normal,
+ * 1 stone, 2 ice); ruby_form_t is the remaining duration before reverting
+ * to normal Ruby. The old ruby_stone_t boolean is replaced by this. */
+double ruby_form;
+double ruby_form_t;
 double ruby_drain_t;
 double ruby_push_t, ruby_push_x, ruby_push_y, ruby_push_dx, ruby_push_dy;
+/* Ruby invisibility: remaining seconds while hidden from foes. */
+double ruby_invis_t;
+/* Ruby class switch: target class and remaining seconds before returning. */
+double ruby_switch_cls;
+double ruby_switch_t;
+double ruby_switch_from;
 double player_class;
 double azum_revived;
 double azum_revive_fx_t;
@@ -225,6 +235,9 @@ double santa_skin;
 double ebuc_skin;
 double astra_skin;
 double arena_tile_size;
+double ultra_graphics;
+double grass_ultra_tex_ok;
+double snow_ultra_tex_ok;
 double grass_tex_ok;
 double snow_tex_ok;
 double ice_tex_ok;
@@ -469,6 +482,14 @@ double station_fields;
 double dash_fields;
 const char *FIREBASE;
 const char *ROOM;
+/* Room theme chosen at creation: 0 = normal, 1 = snow, 2 = ice. */
+double room_theme;
+/* Room obstacle seed: deterministic permanent walls for the whole match. */
+double room_seed;
+/* 1 once the room meta (theme/seed) has been loaded for this room. */
+double room_meta_loaded;
+/* 1 while battling in an online room whose theme was loaded from meta. */
+double room_theme_active;
 const char *FB_KEY;
 double lb_wait;
 double lb_wait_max;
@@ -481,9 +502,6 @@ double block_guard;
 double block_speed_k;
 double block_front_angle;
 double login_field;
-/* Login stage: 1 = nick + password, 2 = optional extra password (only when
- * the account has one set). Local accounts never leave stage 1. */
-double login_stage;
 double login_status;
 double login_after;
 /* 0 = online register/sign-in, 1 = device-only name-only local account. */

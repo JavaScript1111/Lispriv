@@ -24,6 +24,7 @@ void game_pc_joy(float *x, float *y, float *r) {
 }
 
 void game_pc_pads(float *ax, float *ay, float *a2x, float *a2y, float *dash_x, float *dash_y, float *radius) {
+    battle_sync_super_layout();
     if (ax)
         *ax = (float)atk_x;
     if (ay)
@@ -48,6 +49,7 @@ void game_pc_dodge_left(float *x, float *y) {
 
 /* Second class-super pad position for the PC keyboard bridge. */
 void game_pc_super2_pad(float *x, float *y, float *r) {
+    battle_sync_super_layout();
     if (x)
         *x = (float)atk3_x;
     if (y)
@@ -158,7 +160,7 @@ void game_pc_join_room(const char *name, double create) {
         i = i + 1;
     }
     pc_room_name[(int)i] = 0;
-    net_room_prepare(FIREBASE, pc_room_name, "", create);
+    net_room_prepare(FIREBASE, pc_room_name, "", create, 0, 0);
     pc_room_waiting = 1;
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Focused access, stone, self-damage and push regression tests."""
+"""Focused access, stone-form transform, push, self-damage and crash tests."""
 import json
 import os
 import subprocess
@@ -11,7 +11,15 @@ rules = json.loads((ROOT / 'firebase.rules.json').read_text())['rules']
 r = rules['rooms']['$room']['players']['$slot']['cls']['.validate']
 assert 'newData.val() <= 7' in r
 assert 'newData.val() <= 3' in rules['rooms']['$room']['players']['$slot']['skin']['.validate']
-assert '\\"punch\\":%.1f' in (ROOT / 'src/engine/network/room_sync.inc').read_text()
+sync = (ROOT / 'src/engine/network/room_sync.inc').read_text()
+assert '\\\"punch\\\":%.1f' in sync
+assert '\\\"crash\\\":%.0f' in sync
+assert '\\\"form\\\":%.0f' in sync
+assert 'net_player_crash' in (ROOT / 'src/engine/network.h').read_text()
+assert 'net_player_form' in (ROOT / 'src/engine/network.h').read_text()
+rules = json.loads((ROOT / 'firebase.rules.json').read_text())['rules']
+assert 'newData.val() == 0 || newData.val() == 1' in rules['rooms']['$room']['players']['$slot']['crash']['.validate']
+assert 'newData.val() == 2' in rules['rooms']['$room']['players']['$slot']['form']['.validate']
 harness = r'''
 #define main unused_full_game_test
 #include "tools/test_game_state.c"
@@ -42,76 +50,73 @@ int main(void) {
     assert(player_level == 4 && stub_ruby_level == 4 && stub_ruby_unlocked == 4);
     select_level(CLASS_RUBY, 2);
     assert(player_level == 2 && stub_ruby_level == 2 && stub_ruby_unlocked == 4);
+    /* Stone (super1) transforms Ruby into an object; the first press enters
+     * stone form for RUBY_FORM_TIME seconds with a level-based super cooldown. */
     player->max_hp = 100; player->hp = 50; ruby_drain_t = 999; dt = 1;
-    fire_super(); assert(ruby_stone_t == 4 && super_cd == 12);
+    fire_super(); assert(ruby_form == RUBY_FORM_STONE && ruby_form_t == RUBY_FORM_TIME && super_cd == 12);
     for (int i = 0; i < 4; i++) tick_second_super();
-    assert(fabs(player->hp - 66) < 1e-6);
+    assert(ruby_form == RUBY_FORM_STONE && ruby_form_t == RUBY_FORM_TIME - 4);
+    assert(fabs(player->hp - (50 + 100 * 0.16 * 4 / RUBY_FORM_TIME)) < 1e-6);
+    /* Each press cycles the form: stone -> ice -> normal Ruby. */
+    reset_second_super(); super_cd = 0;
+    fire_super(); assert(ruby_form == RUBY_FORM_STONE);
+    super_cd = 0; fire_super(); assert(ruby_form == RUBY_FORM_ICE);
+    super_cd = 0; fire_super(); assert(ruby_form == RUBY_FORM_NORMAL && ruby_form_t == 0);
+    /* Push (super2) costs a fraction of HP and knocks foes back. */
     reset_second_super(); player->hp = 50; enemy->hp = 0;
     fire_super2(); assert(fabs(player->hp - 44) < 1e-6 && super2_cd == 5);
     select_level(CLASS_RUBY, 4); reset_second_super(); super_cd = 0; player->hp = 50;
     fire_super(); assert(super_cd == 10);
     fire_super2(); assert(super2_cd == 4);
+    /* Stone form: slow, damage-immune, no dash, then reverts to normal. */
     set_class_progress(CLASS_RUBY, 0, 0); sync_selected_class(); reset_battle();
-    player->max_hp = 100; player->hp = 50;
-    fire_super(); assert(ruby_stone_t == 4 && player->hp == 50);
+    player->max_hp = 100; player->hp = 50; ruby_drain_t = 999; player_level = 2;
+    fire_super(); assert(ruby_form == RUBY_FORM_STONE && ruby_form_t == RUBY_FORM_TIME && player->hp == 50);
     assert(player_walk_speed() < joy_speed * CUBE_SPEED_MULT * 0.2);
     take_damage(20); assert(player->hp == 50);
     fire_quick_dash(); assert(quick_dash_t == 0);
-    dt = 1; tick_second_super(); assert(fabs(player->hp - 52.5) < 1e-6 && ruby_stone_t == 3);
-    tick_second_super(); tick_second_super(); tick_second_super();
-    assert(ruby_stone_t == 0 && fabs(player->hp - 60) < 1e-6);
-    take_damage(2); assert(player->hp < 60);
+    dt = 1;
+    for (int i = 0; i < 6; i++) tick_second_super();
+    assert(ruby_form == RUBY_FORM_NORMAL && ruby_form_t == 0);
+    assert(fabs(player->hp - 66) < 1e-6);
+    take_damage(2); assert(player->hp < 66);
+    /* Push renders a hit circle of RUBY_PUSH_RADIUS at the cast position. */
     screen_w = 1280; screen_h = 720; dt = 0.02;
     player->hp = 50; player->x = 400; player->y = 300; player->angle = 0;
-    enemy->x = 525; enemy->y = 300; enemy->hp = 100; enemy->size = 25;
+    enemy->x = 460; enemy->y = 300; enemy->hp = 100; enemy->size = 25;
     double enemy_start = enemy->x;
-    fire_super2(); assert(fabs(player->hp - 42) < 1e-6 && punch_enemy_push_left > 0);
+    fire_super2(); assert(fabs(player->hp - 44) < 1e-6 && punch_enemy_push_left > 0);
     assert(ruby_push_t > 0 && show_hitboxes == 1);
     adm_last_circle_r = 0; draw_player_hitbox_layer();
     assert(fabs(adm_last_circle_r - RUBY_PUSH_RADIUS) < 1e-6 &&
            fabs(adm_last_circle_x - player->x) < 1e-6 && fabs(adm_last_circle_y - player->y) < 1e-6);
     for (int i = 0; i < 12; i++) tick_punch_knockback();
-    assert(enemy->x > enemy_start + 145 && fabs(enemy->hp - 99.5) < 1e-8);
-    reset_second_super(); player->hp = 50; enemy->x = 300; enemy->y = 300;
-    fire_super2(); assert(punch_enemy_push_left > 0); /* behind Ruby */
+    assert(enemy->x > enemy_start && fabs(enemy->hp - 99.5) < 1e-8);
+    /* Push hits foes behind Ruby (the blast is a circle, not a forward beam). */
+    reset_second_super(); player->hp = 50; enemy->x = 350; enemy->y = 300;
+    fire_super2(); assert(punch_enemy_push_left > 0);
     for (int i = 0; i < 12; i++) tick_punch_knockback();
-    assert(enemy->x < 200);
+    assert(enemy->x < 350);
+    /* Foes outside the push radius are untouched. */
     reset_second_super(); player->hp = 50; enemy->x = 400; enemy->y = 500;
-    fire_super2(); assert(punch_enemy_push_left == 0); /* outside the circle */
-    reset_second_super(); player->hp = 50; enemy->x = 525; enemy->y = 300;
-    ice_reset(); ice_blocks[0].on = 1; ice_blocks[0].x = 465;
+    fire_super2(); assert(punch_enemy_push_left == 0);
+    /* Push is blocked by ice. */
+    reset_second_super(); player->hp = 50; player->x = 400; player->y = 300; enemy->x = 460; enemy->y = 300;
+    ice_reset(); ice_blocks[0].on = 1;
+    ice_blocks[0].x = 430;
     ice_blocks[0].y = 300; ice_blocks[0].r = 15;
     fire_super2(); assert(punch_enemy_push_left == 0); /* blocked by ice */
     ice_reset();
-    /* Push redirects nearby projectiles without changing their speed or age. */
+    /* Push deals short-range damage once and knocks the enemy back. */
     reset_second_super(); player->hp = 50; player->x = 400; player->y = 300;
-    enemy_ball.active = 1; enemy_ball.x = 500; enemy_ball.y = 300;
-    enemy_ball.vx = -620; enemy_ball.vy = 0; enemy_ball.t = 2; enemy_ball.bounces = 3;
-    enemy_xmas_balls[0].active = 1; enemy_xmas_balls[0].x = 400; enemy_xmas_balls[0].y = 400;
-    enemy_xmas_balls[0].vx = 0; enemy_xmas_balls[0].vy = -620;
-    enemy_xmas_balls[1].active = 1; enemy_xmas_balls[1].x = 900; enemy_xmas_balls[1].y = 300;
-    enemy_xmas_balls[1].vx = -620; enemy_xmas_balls[1].vy = 0;
-    enemy_gift->active = 1; enemy_gift->x = 300; enemy_gift->y = 300;
-    enemy_gift->dx = 1; enemy_gift->dy = 0; enemy_gift->t = 0.2; enemy_gift->shot = 2;
+    enemy->x = 460; enemy->y = 300; enemy->hp = 100; enemy->size = 25;
     fire_super2();
-    assert(enemy_ball.vx == 620 && enemy_ball.t == 2 && enemy_ball.bounces == 3);
-    assert(enemy_xmas_balls[0].vy == 620 && enemy_xmas_balls[1].vx == -620);
-    assert(enemy_gift->dx == -1 && enemy_gift->t == 0.2);
-    double snow_x, snow_y;
-    snow_step_pos(enemy_gift->x0, enemy_gift->y0, enemy_gift->dx, enemy_gift->dy,
-                  enemy_gift->t, enemy_gift->shot, &snow_x, &snow_y);
-    assert(fabs(snow_x - enemy_gift->x) < 1e-8 && fabs(snow_y - enemy_gift->y) < 1e-8);
-    enemy_ball.active = 0; enemy_gift->active = 0;
-    enemy_xmas_balls[0].active = enemy_xmas_balls[1].active = 0;
+    assert(punch_enemy_push_left > 0 && fabs(enemy->hp - 99.5) < 1e-8);
     reset_second_super(); game_state = ST_BOSS; player->hp = 50;
-    enemy->x = 525; enemy->y = 300; enemy->hp = 100;
-    boss_proj_life[0] = 3; boss_proj_x[0] = 500; boss_proj_y[0] = 300;
-    boss_proj_vx[0] = -200; boss_proj_vy[0] = 0; boss_proj_ball[0] = 0;
+    player->x = 400; player->y = 300; enemy->x = 460; enemy->y = 300; enemy->hp = 100;
     fire_super2(); assert(punch_enemy_push_left > 0);
-    assert(boss_proj_vx[0] == 200 && boss_proj_life[0] == 3);
-    boss_proj_life[0] = 0;
     for (int i = 0; i < 12; i++) tick_punch_knockback();
-    assert(enemy->x > 670 && fabs(enemy->hp - 99.5) < 1e-8);
+    assert(enemy->x > 460 && fabs(enemy->hp - 99.5) < 1e-8);
     game_state = ST_SOLO;
     reset_second_super(); player->hp = 0.5; dt = 1; tick_second_super();
     assert(player->hp == 0);
@@ -158,13 +163,47 @@ int main(void) {
     arr_set(remotes, remote_fields + 2, player->y);
     start_remote_punch(1); update_remote_punches();
     assert(player->hp == 100 && punch_player_push_left == 0);
-    astra_parry_t = 0; player_class = CLASS_RUBY; ruby_stone_t = 2;
+    /* A transformed Ruby (stone or ice) is immune to the remote push. */
+    astra_parry_t = 0; player_class = CLASS_RUBY;
+    ruby_form = RUBY_FORM_STONE; ruby_form_t = 2;
     start_remote_punch(1); update_remote_punches();
     assert(player->hp == 100 && punch_player_push_left == 0);
-    ruby_stone_t = 0;
+    ruby_form = RUBY_FORM_NORMAL; ruby_form_t = 0;
     snprintf(stub_nicks[1], sizeof(stub_nicks[1]), "someone_else");
     start_remote_punch(1); assert(arr_get(remote_punches, punch_fields + 6) == 0);
-    state_destroy(); puts("Ruby access, stone, drain, lethal damage, push and online identity OK");
+    /* A remote crash request ends this client too. */
+    stub_net_slot = 0; stub_online[1] = 1;
+    net_publish_crash(0);
+    stub_crash[1] = 1; /* seed a remote crash on slot 1 */
+    ds_clear_game_exit();
+    read_remotes();
+    assert(ds_game_exit_requested() == 1);
+    ds_clear_game_exit();
+    stub_crash[1] = 0;
+    /* Ruby crash: solo exits instantly without any network publish. */
+    player_class = CLASS_RUBY; game_state = ST_SOLO; finished = 0;
+    player_stun = player_freeze = 0;
+    net_publish_crash(0);
+    ds_clear_game_exit();
+    fire_super3();
+    assert(ds_game_exit_requested() == 1);
+    assert(net_player_crash(0) == 0); /* solo does not notify the server */
+    ds_clear_game_exit();
+    /* Online crash publishes the crash to the room first, then exits locally. */
+    player_class = CLASS_RUBY; game_state = ST_ONLINE; finished = 0;
+    player_stun = player_freeze = 0;
+    net_publish_crash(0);
+    ds_clear_game_exit();
+    fire_super3();
+    assert(net_player_crash(0) == 1); /* crash was published */
+    assert(ds_game_exit_requested() == 1);
+    ds_clear_game_exit();
+    /* A crash request is ignored while stunned, frozen or grabbed. */
+    net_publish_crash(0); player_stun = 1; ds_clear_game_exit();
+    fire_super3();
+    assert(ds_game_exit_requested() == 0 && net_player_crash(0) == 0); /* no publish, no exit */
+    ds_clear_game_exit();
+    state_destroy(); puts("Ruby access, stone-form, push, drain, lethal damage, crash and online identity OK");
     return 0;
 }
 '''

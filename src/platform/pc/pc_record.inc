@@ -486,6 +486,9 @@ static void pc_render_frame(void) {
         case DS_CMD_ROUND:
             geo_roundrect(c->v.rr.x, c->v.rr.y, c->v.rr.w, c->v.rr.h, c->v.rr.r, c->v.rr.c);
             break;
+        case DS_CMD_ROUND_SUNLIGHT:
+            geo_roundrect_sunlight(c->v.rs.x, c->v.rs.y, c->v.rs.w, c->v.rs.h, c->v.rs.r, c->v.rs.strength);
+            break;
         case DS_CMD_RECT_ROT:
             geo_rect_rot(c->v.rot.x, c->v.rot.y, c->v.rot.w, c->v.rot.h, c->v.rot.ang, c->v.rot.c);
             break;

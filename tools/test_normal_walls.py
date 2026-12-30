@@ -34,14 +34,14 @@ int main(void) {
     }
     ice_reset(); IceBlock *wall=&ice_blocks[0];
     wall->on=wall->wall=wall->a=1; wall->x=500; wall->y=300; wall->rx=60; wall->ry=30;
-    adm_reset_log(); tex_region_round_draws=0; draw_ice();
+    adm_reset_log(); tex_region_round_draws=0; stub_round_sunlight_n=0; draw_ice();
     assert(tex_region_round_draws==1 && tex_region_round_radius>0);
-    assert(adm_rr_n==4 && adm_rr_colors[0]==0xFF9AA8ADu && adm_rr_colors[1]==0x66000000u);
-    assert(adm_rr_colors[2]==0x45FFFFFFu && adm_rr_colors[3]==0x35FFFFFFu);
+    assert(adm_rr_n==2 && adm_rr_colors[0]==0xFF9AA8ADu && adm_rr_colors[1]==0x66000000u);
+    assert(stub_round_sunlight_n==1);
     ice_reset(); IceBlock *cube=&ice_blocks[0];
     cube->on=1; cube->wall=0; cube->a=0.5; cube->x=500; cube->y=300; cube->r=30;
-    adm_reset_log(); draw_ice();
-    assert(adm_rr_n==3 && adm_rr_colors[1]==0x33FFFFFFu && adm_rr_colors[2]==0x33FFFFFFu);
+    adm_reset_log(); stub_round_sunlight_n=0; draw_ice();
+    assert(adm_rr_n==1 && stub_round_sunlight_n==1);
     ice_reset();
     screen_w=720; screen_h=400;
     player->x=battle_world_w()*0.5; player->y=battle_world_h()*0.5;

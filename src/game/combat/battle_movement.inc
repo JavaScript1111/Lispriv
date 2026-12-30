@@ -9,7 +9,7 @@ static double enemy_push_distance;
 
 /* Independent left/right cooldowns behind the horizontal dodge slider. */
 #define WALK_SPEED_FACTOR 0.70
-#define DODGE_TIME 0.30
+#define DODGE_TIME 0.40
 #define DODGE_COOLDOWN 2.0
 static double dodge_pad_r(void) { return 48; }
 static double dodge_pad_x(int side) { return screen_w - (side < 0 ? 350 : 245); }
@@ -20,7 +20,8 @@ static double player_walk_speed(void) {
     /* +5% at healthy HP, smoothly falling to 75% of that speed at
      * approximately three ordinary punches remaining. Dodges are unchanged. */
     spd *= WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount());
-    if (player_class == CLASS_RUBY && ruby_stone_t > 0) spd *= 0.1;
+    if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_STONE) spd *= 0.1;
+    if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_ICE) spd *= 0.3;
     if (player_class == CLASS_AZUM && player_level >= 2) {
         spd = spd * (1 + azum_speed_bonus);
     } else if (player_class == CLASS_ORDINARY && player_level >= 2) {
@@ -377,26 +378,27 @@ static void move_player(void) {
         if (jm2 > 0.15) {
             player->angle = atan2(joy.dy, joy.dx);
         }
+        int crashed = 0;
         if (ice_move_body(&player->x, &player->y, player_half(),
                           player->x + dash_dx * azum_dash_speed * dt,
                           player->y + dash_dy * azum_dash_speed * dt) == 1) {
-            dash_t = 0;
+            crashed = 1;
         }
         if (player->x < player->size) {
             player->x = player->size;
-            dash_t = 0;
+            crashed = 1;
         }
         if (player->x > battle_world_w() - player->size) {
             player->x = battle_world_w() - player->size;
-            dash_t = 0;
+            crashed = 1;
         }
         if (player->y < player->size) {
             player->y = player->size;
-            dash_t = 0;
+            crashed = 1;
         }
         if (player->y > battle_world_h() - player->size) {
             player->y = battle_world_h() - player->size;
-            dash_t = 0;
+            crashed = 1;
         }
         double tvx = player->x - dash_x0;
         double tvy = player->y - dash_y0;
@@ -404,9 +406,16 @@ static void move_player(void) {
         if (dash_travel < 0) {
             dash_travel = 0;
         }
-    if (dash_travel > azum_dash_speed * azum_dash_time) {
-        dash_travel = azum_dash_speed * azum_dash_time;
-    }
+        if (dash_travel > azum_dash_speed * azum_dash_time) {
+            dash_travel = azum_dash_speed * azum_dash_time;
+        }
+        if (crashed == 1) {
+            /* Resolve dash hit along the segment BEFORE wall/ice crash cancels the dash. */
+            if (game_state == ST_SOLO || game_state == ST_BOSS) {
+                tick_dash_solo_hit();
+            }
+            azum_dash_crash();
+        }
     {
         double x0 = player->x;
         double y0 = player->y;

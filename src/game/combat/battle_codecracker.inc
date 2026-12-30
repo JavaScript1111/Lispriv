@@ -46,20 +46,45 @@ static double codecracker_of_slot(double slot) {
     return arr_get(remotes, slot * remote_fields + 10) == CLASS_CODECRACKER;
 }
 
+/* Keep touch reach wider than separate_fighters()'s 24 px visual buffer
+ * so Overclock contact damage can actually land in solo, online, and bosses. */
+static double codecracker_touch_reach(double other_half) {
+    return fmax(player->size * 2, player_half() + other_half + 36);
+}
+
 static double codecracker_touching(double x, double y) {
-    return dist(player->x, player->y, x, y) < player->size * 2;
+    return dist(player->x, player->y, x, y) < codecracker_touch_reach(player_half());
 }
 
 static void codecracker_heal(void) {
     player->hp = clamp(player->hp + codecracker_touch_heal, 0, player->max_hp);
 }
 
+static double codecracker_touch_hits;
+static double enemy_codecracker_touch_hits;
+static double codecracker_remote_hits[8];
+
+static void codecracker_reset_local_hits(void) {
+    codecracker_touch_hits = 0;
+}
+
+static void codecracker_reset_hits(void) {
+    codecracker_touch_hits = 0;
+    enemy_codecracker_touch_hits = 0;
+    for (int i = 0; i < 8; i++) {
+        codecracker_remote_hits[i] = 0;
+    }
+}
+
 static void codecracker_tick_super_timer(void) {
     double was = codecracker_super_t;
     codecracker_super_t = tick_down(codecracker_super_t);
     /* A borrowed Overclock must not add another cooldown. */
-    if (was > 0 && codecracker_super_t <= 0 && player_class == CLASS_CODECRACKER) {
-        super_cd = admin_cheat_nocd() == 1 ? 0 : codecracker_super_cd_for(player_level);
+    if (was > 0 && codecracker_super_t <= 0) {
+        codecracker_touch_hits = 0;
+        if (player_class == CLASS_CODECRACKER) {
+            super_cd = admin_cheat_nocd() == 1 ? 0 : codecracker_super_cd_for(player_level);
+        }
     }
 }
 
@@ -73,12 +98,15 @@ static void codecracker_tick_solo(void) {
     if (codecracker_super_active() == 0 || finished != 0 || enemy->hp <= 0) {
         return;
     }
-    if (codecracker_touch_cd_left > 0 || codecracker_touching(enemy->x, enemy->y) == 0) {
+    if (codecracker_touch_cd_left > 0 ||
+        dist(player->x, player->y, enemy->x, enemy->y) >= codecracker_touch_reach(enemy_half())) {
         return;
     }
     codecracker_touch_cd_left = codecracker_touch_cd;
     codecracker_heal();
-    enemy_apply_damage_at(codecracker_bite_damage(player_level), player->x, player->y);
+    double dmg = codecracker_bite_damage_hit(player_level, codecracker_touch_hits);
+    codecracker_touch_hits = codecracker_touch_hits + 1;
+    enemy_apply_damage_at(dmg, player->x, player->y);
 }
 
 static double enemy_codecracker_overclock_active(void) {
@@ -91,6 +119,7 @@ static void enemy_codecracker_start(void) {
     }
     enemy_codecracker_t = enemy_codecracker_super_time;
     enemy_codecracker_touch_cd = 0;
+    enemy_codecracker_touch_hits = 0;
     ability_snd(OVERCLOCK_SOUND);
     ds_log("enemy CodeCracker overclock started");
 }
@@ -102,6 +131,7 @@ static void enemy_codecracker_tick(void) {
     }
     enemy_codecracker_t = tick_down(enemy_codecracker_t);
     if (enemy_codecracker_t <= 0) {
+        enemy_codecracker_touch_hits = 0;
         if (enemy_class == CLASS_CODECRACKER) {
             enemy_super_cd = enemy_codecracker_super_cd;
         }
@@ -110,12 +140,14 @@ static void enemy_codecracker_tick(void) {
     if (finished != 0 || player->hp <= 0 || revive_prot > 0 || enemy_codecracker_touch_cd > 0) {
         return;
     }
-    if (dist(enemy->x, enemy->y, player->x, player->y) >= enemy->size + player->size) {
+    if (dist(enemy->x, enemy->y, player->x, player->y) >= codecracker_touch_reach(enemy_half())) {
         return;
     }
     enemy_codecracker_touch_cd = enemy_codecracker_touch_interval;
     enemy->hp = clamp(enemy->hp + enemy_codecracker_touch_heal, 0, enemy->max_hp);
-    take_damage_at(enemy_codecracker_bite_damage(), enemy->x, enemy->y);
+    double dmg = enemy_codecracker_bite_damage() * codecracker_bite_decay_mult(enemy_codecracker_touch_hits);
+    enemy_codecracker_touch_hits = enemy_codecracker_touch_hits + 1;
+    take_damage_at(dmg, enemy->x, enemy->y);
 }
 
 static void codecracker_tick_online(void) {
@@ -126,6 +158,9 @@ static void codecracker_tick_online(void) {
         double in_i = max_players + s;
         arr_set(codecracker_touch_cds, out_i, tick_down(arr_get(codecracker_touch_cds, out_i)));
         arr_set(codecracker_touch_cds, in_i, tick_down(arr_get(codecracker_touch_cds, in_i)));
+        if (s < 8 && net_player_codecracker_super(s) != 1) {
+            codecracker_remote_hits[(int)s] = 0;
+        }
         s = s + 1;
     }
     if (finished != 0 || player->hp <= 0) {
@@ -138,13 +173,18 @@ static void codecracker_tick_online(void) {
             codecracker_touching(arr_get(remotes, b + 1), arr_get(remotes, b + 2)) == 1) {
             if (codecracker_super_active() == 1 && arr_get(codecracker_touch_cds, s) <= 0) {
                 arr_set(codecracker_touch_cds, s, codecracker_touch_cd);
+                codecracker_touch_hits = codecracker_touch_hits + 1;
                 codecracker_heal();
             }
             if (codecracker_of_slot(s) == 1 &&
                 net_player_codecracker_super(s) == 1 && arr_get(codecracker_touch_cds, max_players + s) <= 0) {
                 arr_set(codecracker_touch_cds, max_players + s, codecracker_touch_cd);
+                double rh = s < 8 ? codecracker_remote_hits[(int)s] : 0;
+                if (s < 8) {
+                    codecracker_remote_hits[(int)s] = rh + 1;
+                }
                 if (revive_prot <= 0 &&
-                    take_damage_at(codecracker_bite_damage(net_player_level(s)),
+                    take_damage_at(codecracker_bite_damage_hit(net_player_level(s), rh),
                                    arr_get(remotes, b + 1), arr_get(remotes, b + 2)) == 1) {
                     return;
                 }

@@ -307,10 +307,6 @@ static double login_pass_y(void) { return login_nick_y() + login_fh + login_fiel
 static double login_pin2_y(void) { return login_pass_y() + login_fh + login_field_gap; }
 
 static double login_btn_y(void) {
-    /* Stage 2 (extra password) has a single field, so its button sits one
-     * row higher than on stage 1. */
-    if (login_stage == 2)
-        return login_pass_y() + login_fh + login_btn_gap;
     if (login_local_mode == 1)
         return login_nick_y() + login_fh + login_btn_gap;
     return login_pin2_y() + login_fh + login_btn_gap;

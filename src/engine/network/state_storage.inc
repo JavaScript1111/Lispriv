@@ -10,6 +10,12 @@
 #include <time.h>
 #include <pthread.h>
 #include <unistd.h>
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 #include <android/log.h>
 #define LOG(...)                                                                                                       \
     do {                                                                                                               \
@@ -93,6 +99,12 @@ typedef struct {
     double brick_x, brick_y, brick_dx, brick_dy, brick;
     /* Christmas snowball origin, velocity, and shot counter. */
     double xball_x, xball_y, xball_dx, xball_dy, xball;
+    /* Ruby crash request: 0 = idle, 1 = this player fired a crash. */
+    double crash;
+    /* Ruby stone form: 0 = normal Ruby, 1 = stone, 2 = ice. */
+    double form;
+    /* Ruby invisibility: 1 while the player is hidden from foes. */
+    double invis;
     double cls, level, skin;
     int online;
     char nick[24];
@@ -293,7 +305,14 @@ static void file_write_atomic(const char *path, const char *text) {
     f = fopen(tmp, "w");
     if (f && (n == 0 || fwrite(text, 1, n, f) == n)) {
         fclose(f);
+#ifdef _WIN32
+        if (!MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+            remove(path);
+            rename(tmp, path);
+        }
+#else
         rename(tmp, path);
+#endif
         return;
     }
     if (f)

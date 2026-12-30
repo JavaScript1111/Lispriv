@@ -263,7 +263,11 @@ static double astra_strike_hit_check(double step_back) {
         }
         stun_enemy(astra_strike_stun_for(player_level));
         ds_log("astra strike stunned bot");
-        return enemy_apply_damage_at(player_astra_strike_damage_for(player_level), player->x, player->y);
+        death_punch_context = 1;
+        double astra_hit_dead =
+            enemy_apply_damage_at(player_astra_strike_damage_for(player_level), player->x, player->y);
+        death_punch_context = 0;
+        return astra_hit_dead;
     }
     return 0;
 }

@@ -76,6 +76,8 @@ double qwerty_color;
 double qwerty_head_color;
 double codecracker_cost;
 const char *GRASS;
+const char *GRASS_ULTRA;
+const char *SNOW_ULTRA;
 const char *ORDINARY_TEX;
 const char *PUNCH_TEX;
 const char *ORDINARY_GOLD_TEX;

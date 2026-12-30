@@ -147,7 +147,11 @@ static int member_span(const char *o, const char *key, const char **vs, const ch
 /* Merge patch members into dst JSON object in place; null deletes keys. */
 static int json_object_merge(char *dst, size_t cap, const char *patch) {
     const char *p = skip_ws(patch);
+    size_t dlen;
     if (!dst || !cap || !p || *p != '{' || !dst[0])
+        return 0;
+    dlen = strlen(dst);
+    if (dlen < 2 || dst[0] != '{' || dst[dlen - 1] != '}')
         return 0;
     for (p = skip_ws(p + 1); p && *p && *p != '}';) {
         const char *name = p, *end = skip_str(p);

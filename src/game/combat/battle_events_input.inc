@@ -56,7 +56,7 @@ static void update_event(void) {
     update_hacker_event();
     /* Unlock ebuC's gift achievement when playing Santa online during event 3. */
     if (game_state == ST_ONLINE && event_mode == 3 && player_class == CLASS_SANTA && online_ready == 1) {
-        /* Achievement "Подарок буКа" removed from standard gameplay; restricted to Battle Pass only */
+        /* BUK gift achievement: removed from normal play, Battle Pass only */
         /* if (has_achievement(ACH_BUK_GIFT) == 0) { */
         /*     grant_achievement(ACH_BUK_GIFT); */
         /* } */
@@ -193,6 +193,7 @@ static void draw_online(void) {
     battle_camera_end();
     draw_hacker_world();
     battle_camera_begin();
+    draw_impact_blood();
     draw_dust();
     draw_player_shadow_layer();
     double i = 0;
@@ -227,6 +228,8 @@ static void draw_online(void) {
             double sxa = rx + cos(ra) * rsh;
             double sya = ry + sin(ra) * rsh;
             double salpha = death_fade_of(FLOOK_REMOTE + i) * death_killer_fade_of(FLOOK_REMOTE + i);
+            /* An invisible remote Ruby hides from foes: fade its shadow too. */
+            if (i != net_slot() && net_player_invis(i) == 1) salpha = salpha * 0.12;
             if (death_killer == DEATH_KILLER_REMOTE && i == death_killer_index) {
                 /* The remote killer walks the last step toward the victim. */
                 death_killer_pose(&rx, &ry, &ra);
@@ -277,6 +280,7 @@ static void draw_online(void) {
     draw_station();
     draw_remote_station();
     draw_codecracker_fx_local();
+    draw_azum_revive_fx();
     draw_player_body_layer();
     double hw = fighter_sprite_half(player_scale);
     const char *myn = net_player_nick(net_slot());
@@ -319,6 +323,8 @@ static void draw_online(void) {
             double bxa = rx + cos(ra) * rsh;
             double bya = ry + sin(ra) * rsh;
             double balpha = death_fade_of(FLOOK_REMOTE + i) * death_killer_fade_of(FLOOK_REMOTE + i);
+            /* Invisible remote Rubies fade out for everyone else. */
+            if (i != net_slot() && net_player_invis(i) == 1) balpha = balpha * 0.12;
             death_collapse_pose(FLOOK_REMOTE + i, &bxa, &bya, &ra);
             double bpose = fighter_pose_of(FLOOK_REMOTE + i, death_strike_pose(FLOOK_REMOTE + i, punching));
             if (arr_get(remotes, b + 10) == CLASS_SANTA && remote_dash_get(i, DASH_ACTIVE) == 1)
@@ -344,7 +350,7 @@ static void draw_online(void) {
                                   player_scale);
             }
             const char *rn = net_player_nick(i);
-            if (str_len(rn) > 0) {
+            if (str_len(rn) > 0 && (i == net_slot() || net_player_invis(i) != 1)) {
                 uint32_t rncol = admin_head_color_of(rn, 0xFFFFFF);
                 draw_overhead_nick(rn, rx, ry - hw, rncol);
             }
@@ -357,7 +363,6 @@ static void draw_online(void) {
     draw_status_aura(player->x, player->y, player->size, freeze_rgb, freeze_rim, pfreeze_a * death_killer_fade_of(FLOOK_ME));
     draw_status_aura(player->x, player->y, player->size, poison_rgb, poison_rim, ppoison_a * death_killer_fade_of(FLOOK_ME));
     draw_status_aura(player->x, player->y, player->size, stun_rgb, stun_rim, pstun_a * death_killer_fade_of(FLOOK_ME));
-    draw_azum_revive_fx();
     draw_impact_particles();
     battle_camera_end();
     draw_snow();
@@ -547,13 +552,22 @@ static void touch_game(double x, double y, double action, double id) {
         christmas_pad_throw(x, y);
         return;
     }
-    /* The dodge slider captures a finger; attacks and supers fire on press. */
+    /* The dodge slider captures a finger; attacks and supers fire on press.
+     * In the Santa dodge battle, only the joystick is active. */
+    if (boss_is_santa_dodge() == 1) {
+        joy_touch(x, y, action, id);
+        return;
+    }
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
+        battle_sync_super_layout();
         double pr = battle_pad_r() * ui_battle_controls_scale();
         double sr = battle_super_pad_r() * ui_battle_controls_scale();
         double dp = dist(x, y, ui_battle_control_x(atk_x), atk_y);
         double dsu = class_has_super(player_class) == 1 ? dist(x, y, ui_battle_control_x(atk2_x), atk2_y) : 1e9;
         double dsu2 = class_has_super(player_class) == 1 ? dist(x, y, ui_battle_control_x(atk3_x), atk3_y) : 1e9;
+        double dsu3 = player_class == CLASS_RUBY ? dist(x, y, ui_battle_control_x(atk4_x), atk4_y) : 1e9;
+        double dsu4 = player_class == CLASS_RUBY ? dist(x, y, ui_battle_control_x(atk5_x), atk5_y) : 1e9;
+        double dsu5 = player_class == CLASS_RUBY ? dist(x, y, ui_battle_control_x(atk6_x), atk6_y) : 1e9;
         double scale = ui_battle_controls_scale();
         double left = ui_battle_control_x(dodge_pad_x(-1));
         double right = ui_battle_control_x(dodge_pad_x(1));
@@ -588,6 +602,36 @@ static void touch_game(double x, double y, double action, double id) {
                 }
             } else if (game_state == ST_SOLO || game_state == ST_BOSS) {
                 fire_super2();
+            }
+            return;
+        }
+        if (player_class == CLASS_RUBY && action == 0 && dsu3 <= sr) {
+            if (game_state == ST_ONLINE) {
+                if (online_ready == 1) {
+                    fire_super3();
+                }
+            } else if (game_state == ST_SOLO || game_state == ST_BOSS) {
+                fire_super3();
+            }
+            return;
+        }
+        if (player_class == CLASS_RUBY && action == 0 && dsu4 <= sr) {
+            if (game_state == ST_ONLINE) {
+                if (online_ready == 1) {
+                    fire_super4();
+                }
+            } else if (game_state == ST_SOLO || game_state == ST_BOSS) {
+                fire_super4();
+            }
+            return;
+        }
+        if (player_class == CLASS_RUBY && action == 0 && dsu5 <= sr) {
+            if (game_state == ST_ONLINE) {
+                if (online_ready == 1) {
+                    fire_super5();
+                }
+            } else if (game_state == ST_SOLO || game_state == ST_BOSS) {
+                fire_super5();
             }
             return;
         }
