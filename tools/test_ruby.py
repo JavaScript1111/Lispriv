@@ -102,6 +102,24 @@ int main(void) {
     fire_super(); assert(ruby_form == RUBY_FORM_NORMAL && ruby_invis_t == RUBY_INVIS_TIME);
     ruby_invis_t = 0;
     game_state = ST_SOLO;
+    /* Stone/ice draw proof: the fighter sprite must not be drawn at all in
+     * a transformed form - no tex/tex_tint/tex_alpha calls, only the arena
+     * block roundrects. normal ruby draws the sprite again. */
+    reset_second_super(); player->hp = 50; ruby_drain_t = 999;
+    arr_set(fighter_looks, FLOOK_ME, LOOK_AZUM);
+    fire_super(); assert(ruby_form == RUBY_FORM_STONE);
+    { int gt0 = ground_tiles, rr0 = adm_rr_n, ff0 = fighter_fade_n, tr0 = tex_region_round_draws;
+      draw_player_body_layer();
+      assert(ground_tiles == gt0 && fighter_fade_n == ff0 && adm_rr_n > rr0 && tex_region_round_draws > tr0); }
+    fire_super(); assert(ruby_form == RUBY_FORM_ICE);
+    { int gt0 = ground_tiles, rr0 = adm_rr_n, ff0 = fighter_fade_n;
+      draw_player_body_layer();
+      assert(ground_tiles == gt0 && fighter_fade_n == ff0 && adm_rr_n > rr0); }
+    fire_super(); assert(ruby_form == RUBY_FORM_NORMAL);
+    { int gt0 = ground_tiles;
+      draw_player_body_layer();
+      assert(ground_tiles > gt0); }
+    arr_set(fighter_looks, FLOOK_ME, LOOK_NONE);
     /* online rooms keep the level-based transform cooldown. */
     game_state = ST_ONLINE; reset_second_super(); super_cd = 0; player_level = 4;
     fire_super(); assert(ruby_form == RUBY_FORM_STONE && super_cd == 10);
