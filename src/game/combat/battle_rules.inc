@@ -18,11 +18,11 @@
 #define RUBY_INVIS_TIME 5.0
 #define RUBY_SWITCH_TIME 8.0
 
-/* plain offline mode (solo vs bots): ruby invisibility and transformation
- * are fully local there, unlike online rooms where forms and invisibility
- * are published to every peer. */
+/* offline modes (solo vs bots and boss levels): ruby invisibility and
+ * transformation are fully local there, unlike online rooms where forms
+ * and invisibility are published to every peer. */
 static double ruby_offline_mode(void) {
-    return game_state == ST_SOLO ? 1 : 0;
+    return (game_state == ST_SOLO || game_state == ST_BOSS) ? 1 : 0;
 }
 
 static double ruby_offline_invisible(void) {

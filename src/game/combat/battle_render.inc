@@ -330,9 +330,8 @@ static void draw_player_shadow_layer(void) {
     if (santa_back_active && quick_dash_t > 0)
         pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
     pang = fighter_loutka_draw_angle(FLOOK_ME, fighter_look_of(FLOOK_ME), pang);
-    /* a transformed offline ruby is a block, not a fighter: plain disc shadow. */
-    if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL && ruby_offline_mode() == 1 &&
-        death_active() == 0) {
+    /* a transformed ruby is a block, not a fighter: plain disc shadow. */
+    if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL && death_active() == 0) {
         double half_px = fighter_sprite_half(player_scale);
         draw_shadow_blur_circle(px - shadow_off, py + shadow_off, half_px * 1.3,
                                 shadow_alpha * 2.5 * clamp(alpha, 0, 1), half_px * 0.07);
@@ -442,11 +441,11 @@ static void draw_player_body_layer(void) {
     if (santa_back_active && quick_dash_t > 0)
         pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
     double draw_angle = fighter_loutka_draw_angle(FLOOK_ME, look, pang);
-    /* offline stone/ice transformation replaces the fighter entirely: no
-     * character sprite, tint or dash trail - only the arena-material block,
-     * sized to cover the whole rotated sprite silhouette. */
+    /* stone/ice transformation replaces the fighter entirely in the local
+     * view: no character sprite, tint or dash trail - only the arena-material
+     * block, sized to cover the whole rotated sprite silhouette. */
     double block_form = player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL &&
-                        ruby_offline_mode() == 1 && death_active() == 0 ? 1 : 0;
+                        death_active() == 0 ? 1 : 0;
     if (block_form == 0) {
         if (look != LOOK_NONE && alpha >= 1) {
             draw_motion_ghosts(px, py, mb_dx, mb_dy, fighter_sprite_half(player_scale),

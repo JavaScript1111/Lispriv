@@ -92,6 +92,16 @@ int main(void) {
     assert(enemy->state == 0 && enemy->x == 100 && enemy->y == 100);
     ruby_invis_t = 0; assert(ruby_offline_invisible() == 0);
     take_damage(5); assert(player->hp < 50);
+    /* boss levels are offline too: same invisibility and transform rules,
+     * so the first press is a wall block, the second ice, the third ruby. */
+    game_state = ST_BOSS; reset_second_super(); player->hp = 50;
+    fire_super5(); assert(ruby_invis_t == RUBY_INVIS_TIME && ruby_offline_invisible() == 1);
+    take_damage(20); assert(player->hp == 50);
+    fire_super(); assert(ruby_form == RUBY_FORM_STONE && super_cd == 0);
+    fire_super(); assert(ruby_form == RUBY_FORM_ICE);
+    fire_super(); assert(ruby_form == RUBY_FORM_NORMAL && ruby_invis_t == RUBY_INVIS_TIME);
+    ruby_invis_t = 0;
+    game_state = ST_SOLO;
     /* online rooms keep the level-based transform cooldown. */
     game_state = ST_ONLINE; reset_second_super(); super_cd = 0; player_level = 4;
     fire_super(); assert(ruby_form == RUBY_FORM_STONE && super_cd == 10);
