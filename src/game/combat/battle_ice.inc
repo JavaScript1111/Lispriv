@@ -511,9 +511,10 @@ static void draw_block_shadow(double x, double y, double rx, double ry, double r
     }
 }
 
-/* 1 when the transformed ruby hugs an arena wall or the arena edge (within
- * RUBY_WALL_GAP px); *nx and *ny receive the unit direction away from the
- * closest wall. used for the green near-wall glow and the attack bounce. */
+/* 1 when the running ruby is beside any obstacle - an arena wall block, a
+ * round ice block, or the arena edge (within RUBY_WALL_GAP px); *nx and
+ * *ny receive the unit direction away from the closest obstacle. used for
+ * the bright near-wall glow and the attack bounce. */
 static double ruby_near_wall(double *nx, double *ny) {
     double px = player->x, py = player->y;
     double half = player->size;
@@ -523,25 +524,38 @@ static double ruby_near_wall(double *nx, double *ny) {
     for (i = 0; i < ICE_MAX; i++) {
         IceBlock *b = &ice_blocks[i];
         double cx, cy, dx, dy, d, gap;
-        if (b->on == 0 || b->wall != 1) {
+        if (b->on == 0) {
             continue;
         }
-        cx = clamp(px, b->x - b->rx, b->x + b->rx);
-        cy = clamp(py, b->y - b->ry, b->y + b->ry);
-        dx = px - cx;
-        dy = py - cy;
-        d = sqrt(dx * dx + dy * dy);
-        gap = d - half;
-        if (d < 0.001) {
+        if (b->wall != 1) {
+            /* round ice blocks are obstacles too. */
             dx = px - b->x;
             dy = py - b->y;
             d = sqrt(dx * dx + dy * dy);
+            gap = d - b->r - half;
             if (d < 0.001) {
                 dx = 1;
                 dy = 0;
                 d = 1;
             }
-            gap = 0 - half;
+        } else {
+            cx = clamp(px, b->x - b->rx, b->x + b->rx);
+            cy = clamp(py, b->y - b->ry, b->y + b->ry);
+            dx = px - cx;
+            dy = py - cy;
+            d = sqrt(dx * dx + dy * dy);
+            gap = d - half;
+            if (d < 0.001) {
+                dx = px - b->x;
+                dy = py - b->y;
+                d = sqrt(dx * dx + dy * dy);
+                if (d < 0.001) {
+                    dx = 1;
+                    dy = 0;
+                    d = 1;
+                }
+                gap = 0 - half;
+            }
         }
         if (gap < best_gap) {
             best_gap = gap;

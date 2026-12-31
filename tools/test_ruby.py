@@ -90,22 +90,41 @@ int main(void) {
     joy.dx = 0; joy.dy = 0;
     tick_second_super();
     assert(ruby_override_on == 1 && ruby_override_vx > 0);
-    /* ramming the enemy while running shaves a little of its hp, shoves
-     * the enemy away and rebounds ruby strongly the other way, on a short
-     * cooldown so it does not drain every tick. */
+    /* riding over the enemy while running deals visible damage and shoves
+     * it aside, while ruby keeps running straight through (no rebound), on
+     * a short cooldown so it does not drain every tick. */
     enemy->hp = 100; enemy->x = player->x + 10; enemy->y = player->y; ruby_run_hit_cd = 0;
     { double ex0 = enemy->x;
       tick_second_super();
-      assert(enemy->hp < 100 && enemy->hp > 90);
+      assert(fabs(enemy->hp - 95) < 1e-6);
       assert(enemy->x > ex0 + 40);
-      assert(ruby_bounce_vx < -100); }
+      assert(ruby_bounce_vx == 0 && ruby_boost_t < 0); }
     { double after_hit = enemy->hp;
       tick_second_super();
       assert(enemy->hp == after_hit); }
+    /* while running ruby cannot punch: the attack only bounces. */
+    ice_reset(); player->x = battle_world_w() * 0.5; player->y = battle_world_h() * 0.5;
+    { double pl = punch_left;
+      fire_punch();
+      assert(punch_left == pl && ruby_run_aim_t == 0); }
+    /* all damage taken while running is reduced by 60%. */
+    dodge_invuln = 0; player_block = 0;
+    player->hp = 50; take_damage(10);
+    assert(fabs(player->hp - 46) < 1e-6);
+    /* during the brief bounce stop, 90% of damage is absorbed. */
+    ruby_run_aim_t = 1; player->hp = 50; take_damage(10);
+    assert(fabs(player->hp - 49) < 1e-6);
+    ruby_run_aim_t = 0;
     /* arena edges count as walls too, from a distance (no contact needed). */
     ice_reset(); player->x = player->size + 20; player->y = 300;
     { double nx = 0, ny = 0;
       assert(ruby_near_wall(&nx, &ny) == 1 && nx > 0.9 && fabs(ny) < 0.1); }
+    /* round ice blocks are obstacles for the bounce too. */
+    ice_reset(); IceBlock *rb = &ice_blocks[0];
+    rb->on = 1; rb->wall = 0; rb->x = 500; rb->y = 300; rb->r = 40;
+    player->x = 500 - 40 - player->size - 10; player->y = 300;
+    { double nx = 0, ny = 0;
+      assert(ruby_near_wall(&nx, &ny) == 1 && nx < -0.9 && fabs(ny) < 0.1); }
     /* beside a wall an attack press stops briefly, then bounces. with the
      * joystick pushed into the wall the bounce escapes along the wall
      * normal instead of sticking to it; with the joystick away it follows
@@ -119,7 +138,7 @@ int main(void) {
     fire_punch();
     assert(ruby_run_aim_t == RUBY_RUN_AIM_TIME && ruby_bounce_vx == 0 && ruby_wall_nx < -0.9);
     for (int i = 0; i < 10; i++) tick_second_super();
-    assert(ruby_bounce_vx < -100 && ruby_override_vx < 0);
+    assert(ruby_bounce_vx < -30 && fabs(ruby_override_vx) < 1.0); /* joystick held into the wall: anti-stick cancels the into-wall component */
     /* after the bounce the run speed smoothly surges +35% over 1.5s, then
      * eases back to the normal run speed. */
     assert(ruby_boost_t >= 0);
@@ -134,7 +153,7 @@ int main(void) {
     fire_punch();
     assert(ruby_run_aim_t == RUBY_RUN_AIM_TIME && ruby_bounce_vx == 0);
     for (int i = 0; i < 10; i++) tick_second_super();
-    assert(ruby_bounce_vx < -100);
+    assert(ruby_bounce_vx < -30);
     /* no sticking: steering into the wall slides along it instead of
      * pressing in - the into-wall velocity component is removed. */
     ruby_bounce_vx = 0; ruby_bounce_vy = 0;

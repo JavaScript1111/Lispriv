@@ -6836,8 +6836,8 @@ static void test_battle_camera_and_world_snow(void) {
     screen_h = 360;
     game_state = ST_SOLO;
     dt = 1.0 / 60.0;
-    assert(fabs(BATTLE_WORLD_SCALE - 1.224) < 1e-9);
-    assert(fabs(BATTLE_WORLD_MIN_W - 489.6) < 1e-9 && fabs(BATTLE_WORLD_MIN_H - 275.4) < 1e-9);
+    assert(fabs(BATTLE_WORLD_SCALE - 1.4688) < 1e-9);
+    assert(fabs(BATTLE_WORLD_MIN_W - 587.52) < 1e-9 && fabs(BATTLE_WORLD_MIN_H - 330.48) < 1e-9);
     assert(fabs(battle_world_w() - screen_w * BATTLE_WORLD_SCALE) < 1e-9);
     assert(fabs(battle_world_h() - screen_h * BATTLE_WORLD_SCALE) < 1e-9);
 

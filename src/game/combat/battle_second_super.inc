@@ -219,30 +219,22 @@ static void tick_ruby_run(void) {
             ruby_bounce_vy = 0;
         }
     }
-    /* ramming the enemy while running shaves off a little of its hp,
-     * shoves the enemy away and rebounds ruby strongly the other way. */
+    /* riding over the enemy while running deals damage (repeatedly, on a
+     * short cooldown, with a grace radius so fast passes still connect)
+     * and shoves it aside; ruby keeps running straight through. */
     if ((game_state == ST_SOLO || game_state == ST_BOSS) && ruby_run_hit_cd <= 0 && enemy->hp > 0 &&
-        dist(player->x, player->y, enemy->x, enemy->y) < player_half() + enemy_half()) {
+        dist(player->x, player->y, enemy->x, enemy->y) < player_half() + enemy_half() + 14) {
         double ex = enemy->x - player->x, ey = enemy->y - player->y;
         double el = sqrt(ex * ex + ey * ey);
-        double bx, by;
         enemy_apply_damage(RUBY_RUN_HIT_DAMAGE);
         ruby_run_hit_cd = RUBY_RUN_HIT_CD;
         if (el > 0.001) {
-            bx = -ex / el;
-            by = -ey / el;
-            enemy->x = enemy->x + (ex / el) * 55;
-            enemy->y = enemy->y + (ey / el) * 55;
+            enemy->x = enemy->x + (ex / el) * 45;
+            enemy->y = enemy->y + (ey / el) * 45;
         } else {
-            bx = -ruby_run_dir_x;
-            by = -ruby_run_dir_y;
+            enemy->x = enemy->x + ruby_run_dir_x * 45;
+            enemy->y = enemy->y + ruby_run_dir_y * 45;
         }
-        double sp = joy_speed * CUBE_SPEED_MULT * 1.6;
-        ruby_bounce_vx = bx * sp;
-        ruby_bounce_vy = by * sp;
-        ruby_run_dir_x = bx;
-        ruby_run_dir_y = by;
-        ruby_boost_t = 0;
         ability_snd(JUMP_SOUND);
     }
 }

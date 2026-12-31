@@ -2,11 +2,11 @@
  * view while the render translation leaves hud and touch controls in screen
  * space. world coordinates stay authoritative for simulation and networking. */
 
-/* reduce the already compact arena by another 25%, including the minimum
- * dimensions used on smaller phones. */
-#define BATTLE_WORLD_SCALE 1.224
-#define BATTLE_WORLD_MIN_W 489.6
-#define BATTLE_WORLD_MIN_H 275.4
+/* the arena is 20% larger than the display (plus the minimum dimensions
+ * used on smaller phones). */
+#define BATTLE_WORLD_SCALE 1.4688
+#define BATTLE_WORLD_MIN_W 587.52
+#define BATTLE_WORLD_MIN_H 330.48
 
 /* a further 5% slower exponential follow makes camera movement gentler while
  * it continues to track the local player and clamp only at map edges. */
