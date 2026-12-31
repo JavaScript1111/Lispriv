@@ -50,6 +50,18 @@ int main(void) {
     assert(fabs(enemy_punch_reach - 82) < 1e-9 && fabs(enemy_punch_width - 82) < 1e-9);
     assert(fabs(enemy_base_hp - 20) < 1e-9 && fabs(punch_damage - 1.5) < 1e-9);
     assert(fabs(enemy_class_punch_damage_for(CLASS_ORDINARY, 0) - 1.575) < 1e-9);
+    /* a running ruby charges down a lane: the bot must read that lane as a
+     * threat (so its scored dodge sidesteps early) and stop seeing a threat
+     * once the run ends. */
+    reset_battle();
+    player_class = CLASS_RUBY; player->x = 400; player->y = 400; player->hp = 100;
+    enemy->x = 560; enemy->y = 400; enemy->hp = 100;
+    ruby_run_t = 1; ruby_run_dir_x = 1; ruby_run_dir_y = 0; ruby_run_aim_t = 0;
+    { double tx = 0, ty = 0;
+      assert(enemy_threat_vector(&tx, &ty) == 1 && tx > 0.9 && fabs(ty) < 0.1); }
+    ruby_run_t = 0;
+    { double tx = 0, ty = 0;
+      assert(enemy_threat_vector(&tx, &ty) == 0); }
     state_destroy();
     for (int seed = 1; seed <= 3; seed++) sparring(seed);
     puts("Ordinary Solo AI: attack, fair reaction and repeated-punch sparring OK");

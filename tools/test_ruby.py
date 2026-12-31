@@ -96,7 +96,7 @@ int main(void) {
     enemy->hp = 100; enemy->x = player->x + 10; enemy->y = player->y; ruby_run_hit_cd = 0;
     { double ex0 = enemy->x;
       tick_second_super();
-      assert(fabs(enemy->hp - 90) < 1e-6);
+      assert(fabs(enemy->hp - 97) < 1e-6);
       assert(enemy->x > ex0 + 15);
       assert(ruby_bounce_vx == 0 && ruby_boost_t < 0); }
     { double after_hit = enemy->hp;

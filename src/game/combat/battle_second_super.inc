@@ -245,12 +245,7 @@ static void tick_ruby_run(void) {
         dist(player->x, player->y, enemy->x, enemy->y) < player_half() + enemy_half() + 14) {
         double ex = enemy->x - player->x, ey = enemy->y - player->y;
         double el = sqrt(ex * ex + ey * ey);
-        /* the shared hit cap would clip this to max_hit_damage, so lift
-         * it for this hit only and restore it right after. */
-        double saved_max_hit = max_hit_damage;
-        if (RUBY_RUN_HIT_DAMAGE > max_hit_damage) max_hit_damage = RUBY_RUN_HIT_DAMAGE;
         enemy_apply_damage(RUBY_RUN_HIT_DAMAGE);
-        max_hit_damage = saved_max_hit;
         ruby_run_hit_cd = RUBY_RUN_HIT_CD;
         if (el > 0.001) {
             enemy->x = enemy->x + (ex / el) * 20;

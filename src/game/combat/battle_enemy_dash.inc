@@ -223,6 +223,23 @@ static double enemy_threat_vector(double *out_tx, double *out_ty) {
         if (out_ty) *out_ty = vy;
         return 1;
     }
+    /* a running ruby is a lane threat: if its trajectory passes through
+     * us, the scored dodge sidesteps the lane before the ride-over lands. */
+    if (player_class == CLASS_RUBY && ruby_run_t > 0) {
+        double rdx = ruby_run_dir_x, rdy = ruby_run_dir_y;
+        double rl = sqrt(rdx * rdx + rdy * rdy);
+        if (rl > 0.001) {
+            rdx = rdx / rl;
+            rdy = rdy / rl;
+            double ahead = dx * rdx + dy * rdy;
+            double perp = fabs(dx * rdy - dy * rdx);
+            if (ahead > -20 && ahead < 430 && perp <= player_half() + enemy_half() + 34) {
+                if (out_tx) *out_tx = rdx;
+                if (out_ty) *out_ty = rdy;
+                return 1;
+            }
+        }
+    }
     if (codecracker_super_active() == 1 && d < enemy->size + player->size + 52) {
         if (d > 0.001) {
             if (out_tx) *out_tx = -dx / d;

@@ -24,10 +24,10 @@
  * glow threshold in pixels. */
 #define RUBY_RUN_TIME 9.0
 #define RUBY_RUN_AIM_TIME 0.108
-#define RUBY_RUN_HIT_DAMAGE 10.0
+#define RUBY_RUN_HIT_DAMAGE 3.0
 #define RUBY_RUN_HIT_CD 0.35
 #define RUBY_BOUNCE_CD 0.7
-#define RUBY_BOUNCE_DAMAGE 3.0
+#define RUBY_BOUNCE_DAMAGE 1.0
 #define RUBY_WALL_GAP 80.0
 
 /* offline modes (solo vs bots and boss levels): ruby invisibility and

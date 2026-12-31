@@ -115,7 +115,10 @@ static void enemy_tactics_tick(double d, double reach) {
         enemy->plan = ENEMY_PLAN_PRESSURE;
     } else if (threatened == 1 || codecracker_super_active() == 1 ||
                (enemy->cooldown > 0 && d < reach * 1.05) ||
-               (approach > 80 && d < reach * 1.35) || enemy->attack_pressure >= 2.25) {
+               (approach > 80 && d < reach * 1.35) || enemy->attack_pressure >= 2.25 ||
+               /* a charging ruby is not chased: keep reset distance and let
+                * the lane dodge handle the trajectory. */
+               (player_class == CLASS_RUBY && ruby_run_t > 0 && approach > 80 && d < reach * 2.6)) {
         enemy->plan = ENEMY_PLAN_RESET;
     } else {
         enemy->plan = ENEMY_PLAN_CIRCLE;
@@ -175,6 +178,30 @@ static void enemy_face_attack(void) {
     enemy_face_angle(atan2(aim_ty - enemy->y, aim_tx - enemy->x) + enemy->aim_err);
 }
 
+/* pick the side of ruby run lane with more arena room (and no ice in the
+ * way) so the lane exit does not trade the lane for a wall. */
+static double enemy_run_lane_side(double rdx, double rdy) {
+    double px = -rdy, py = rdx;
+    double best_side = enemy->strafe >= 0 ? 1 : -1;
+    double best_room = -1e18;
+    double side;
+    for (side = -1; side <= 1; side += 2) {
+        double cx = enemy->x + px * side * 135;
+        double cy = enemy->y + py * side * 135;
+        double margin = enemy->size + 20;
+        double room = fmin(fmin(cx - margin, battle_world_w() - margin - cx),
+                           fmin(cy - margin, battle_world_h() - margin - cy));
+        if (ice_segment_hits(enemy->x, enemy->y, cx, cy, enemy_half()) == 1) {
+            room = room - 600;
+        }
+        if (room > best_room) {
+            best_room = room;
+            best_side = side;
+        }
+    }
+    return best_side;
+}
+
 static void enemy_engage(double desired) {
     double dx = aim_tx - enemy->x;
     double dy = aim_ty - enemy->y;
@@ -198,6 +225,27 @@ static void enemy_engage(double desired) {
     }
     double vx = dx / d * radial - dy / d * orbit;
     double vy = dy / d * radial + dx / d * orbit;
+
+    /* against a running ruby, exit its lane sideways (toward the roomier
+     * side) instead of walking into the ride-over lane. */
+    if (player_class == CLASS_RUBY && ruby_run_t > 0) {
+        double rdx = ruby_run_dir_x, rdy = ruby_run_dir_y;
+        double rl = sqrt(rdx * rdx + rdy * rdy);
+        if (rl > 0.001) {
+            rdx = rdx / rl;
+            rdy = rdy / rl;
+            double relx = enemy->x - player->x;
+            double rely = enemy->y - player->y;
+            double ahead = relx * rdx + rely * rdy;
+            double lane = fabs(relx * rdy - rely * rdx);
+            if (ahead > -10 && ahead < 300 && lane < player_half() + enemy_half() + 34) {
+                double side = enemy_run_lane_side(rdx, rdy);
+                double urgency = clamp(1 - ahead / 300, 0.3, 1);
+                vx = vx - rdy * side * bot_speed * urgency;
+                vy = vy + rdx * side * bot_speed * urgency;
+            }
+        }
+    }
 
     /* blend toward open arena space before speed limiting.  this prevents a
      * tactically retreating bot from grinding against a wall or corner. */
