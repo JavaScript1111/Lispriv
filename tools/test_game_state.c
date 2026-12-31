@@ -4264,7 +4264,7 @@ static void test_eax229_and_rooms(void) {
     assert(strstr(tr_achievement_true_puppet_desc(), "Ded Moroz") != NULL);
     language = 1;
     assert(strcmp(tr_class_ebuc(), "буК") == 0);
-    assert(strcmp(bp_reward_text(3), "Эльф буКа") == 0);
+    assert(strcmp(bp_reward_text(3), "Эльф буК") == 0);
     assert(strcmp(bp_reward_text(4), "+5 конфет") == 0);
     assert(strcmp(bp_reward_text(12), "Арктический Дед Мороз") == 0);
     language = 0;
@@ -7795,7 +7795,7 @@ static void test_skin_metadata_matrix(void) {
     language = 1;
     assert(strstr(achievement_desc(0), "скин «Зомби» для Азума") != NULL);
     assert(strstr(achievement_desc(5), "скин Puppet для CodeCracker") != NULL);
-    assert(strcmp(bp_reward_text(3), "Эльф буКа") == 0);
+    assert(strcmp(bp_reward_text(3), "Эльф буК") == 0);
     assert(strcmp(bp_reward_text(5), "Гирлянда") == 0);
     assert(strcmp(bp_reward_text(8), "Арктическая Астра") == 0);
     assert(strcmp(bp_reward_text(12), "Арктический Дед Мороз") == 0);
@@ -9760,7 +9760,7 @@ int main(void) {
     {
         int calls_off, calls_on, red_hit = 0, red_miss = 0;
         language = 1;
-        assert(strcmp(admin_cheat_label(6), "Отскоки буКа") == 0);
+        assert(strcmp(admin_cheat_label(6), "Отскоки буК") == 0);
         language = 0;
         assert(strcmp(admin_cheat_label(6), "ebuC's bounces") == 0);
         language = 1;
