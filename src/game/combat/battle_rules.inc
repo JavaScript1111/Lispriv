@@ -23,11 +23,12 @@
  * before a wall bounce, contact damage while running, and the near-wall
  * glow threshold in pixels. */
 #define RUBY_RUN_TIME 9.0
-#define RUBY_RUN_AIM_TIME 0.12
-#define RUBY_RUN_HIT_DAMAGE 5.0
+#define RUBY_RUN_AIM_TIME 0.108
+#define RUBY_RUN_HIT_DAMAGE 10.0
 #define RUBY_RUN_HIT_CD 0.35
 #define RUBY_BOUNCE_CD 0.7
-#define RUBY_WALL_GAP 48.0
+#define RUBY_BOUNCE_DAMAGE 3.0
+#define RUBY_WALL_GAP 80.0
 
 /* offline modes (solo vs bots and boss levels): ruby invisibility and
  * transformation are fully local there, unlike online rooms where forms

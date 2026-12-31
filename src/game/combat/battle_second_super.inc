@@ -162,13 +162,17 @@ static void tick_ruby_run(void) {
                 bx = ruby_wall_nx;
                 by = ruby_wall_ny;
             }
-            double sp = joy_speed * CUBE_SPEED_MULT * 1.485;
+            double sp = joy_speed * CUBE_SPEED_MULT * 1.6335;
             ruby_bounce_vx = bx * sp;
             ruby_bounce_vy = by * sp;
             ruby_run_dir_x = bx;
             ruby_run_dir_y = by;
             ruby_boost_t = 0;
             ruby_bounce_cd = RUBY_BOUNCE_CD;
+            /* every bounce also clips the enemy for a little damage. */
+            if ((game_state == ST_SOLO || game_state == ST_BOSS) && enemy->hp > 0) {
+                enemy_apply_damage(RUBY_BOUNCE_DAMAGE);
+            }
             ability_snd(JUMP_SOUND);
         }
         return;
@@ -241,7 +245,12 @@ static void tick_ruby_run(void) {
         dist(player->x, player->y, enemy->x, enemy->y) < player_half() + enemy_half() + 14) {
         double ex = enemy->x - player->x, ey = enemy->y - player->y;
         double el = sqrt(ex * ex + ey * ey);
+        /* the shared hit cap would clip this to max_hit_damage, so lift
+         * it for this hit only and restore it right after. */
+        double saved_max_hit = max_hit_damage;
+        if (RUBY_RUN_HIT_DAMAGE > max_hit_damage) max_hit_damage = RUBY_RUN_HIT_DAMAGE;
         enemy_apply_damage(RUBY_RUN_HIT_DAMAGE);
+        max_hit_damage = saved_max_hit;
         ruby_run_hit_cd = RUBY_RUN_HIT_CD;
         if (el > 0.001) {
             enemy->x = enemy->x + (ex / el) * 20;

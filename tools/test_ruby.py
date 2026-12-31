@@ -96,7 +96,7 @@ int main(void) {
     enemy->hp = 100; enemy->x = player->x + 10; enemy->y = player->y; ruby_run_hit_cd = 0;
     { double ex0 = enemy->x;
       tick_second_super();
-      assert(fabs(enemy->hp - 95) < 1e-6);
+      assert(fabs(enemy->hp - 90) < 1e-6);
       assert(enemy->x > ex0 + 15);
       assert(ruby_bounce_vx == 0 && ruby_boost_t < 0); }
     { double after_hit = enemy->hp;
@@ -136,7 +136,9 @@ int main(void) {
     joy.dx = 1; joy.dy = 0; /* into the wall: jump forward over it */
     fire_punch();
     assert(ruby_run_aim_t == RUBY_RUN_AIM_TIME && ruby_bounce_vx == 0 && ruby_wall_nx < -0.9 && ruby_aim_idx >= 0);
-    for (int i = 0; i < 10; i++) tick_second_super();
+    { double ehp0 = enemy->hp;
+      for (int i = 0; i < 10; i++) tick_second_super();
+      assert(fabs(enemy->hp - (ehp0 - RUBY_BOUNCE_DAMAGE)) < 1e-6); }
     assert(ruby_bounce_vx > 30 && ruby_jump_skip >= 0);
     /* the bounce cooldown blocks an immediate second attack-bounce. */
     assert(ruby_bounce_cd > 0);
