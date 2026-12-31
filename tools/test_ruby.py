@@ -83,7 +83,9 @@ int main(void) {
     assert(ruby_override_on == 1 && ruby_override_vx > 0 && ruby_run_speed > 0);
     { double slow = ruby_run_speed;
       for (int i = 0; i < 60; i++) tick_second_super();
-      assert(ruby_run_speed > slow && ruby_override_on == 1 && ruby_override_vx > 0); }
+      assert(ruby_run_speed > slow && ruby_override_on == 1 && ruby_override_vx > 0);
+      /* settles at 1.785x the base cube speed (1.7 + 5%). */
+      assert(fabs(ruby_run_speed - joy_speed * CUBE_SPEED_MULT * 1.785) < 1.0); }
     /* no stopping while the ability lasts: joystick released, still runs. */
     joy.dx = 0; joy.dy = 0;
     tick_second_super();
@@ -118,6 +120,16 @@ int main(void) {
     assert(ruby_run_aim_t == RUBY_RUN_AIM_TIME && ruby_bounce_vx == 0 && ruby_wall_nx < -0.9);
     for (int i = 0; i < 10; i++) tick_second_super();
     assert(ruby_bounce_vx < -100 && ruby_override_vx < 0);
+    /* after the bounce the run speed smoothly surges +35% over 1.5s, then
+     * eases back to the normal run speed. */
+    assert(ruby_boost_t >= 0);
+    enemy->x = -1000; enemy->y = -1000;
+    joy.dx = -1; joy.dy = 0;
+    for (int i = 0; i < 15; i++) tick_second_super();
+    { double settle = joy_speed * CUBE_SPEED_MULT * 1.785;
+      assert(ruby_override_vx < -settle * 1.1);
+      for (int i = 0; i < 40; i++) tick_second_super();
+      assert(ruby_boost_t < 0 && fabs(ruby_override_vx + settle) < 3.0); }
     joy.dx = -1; joy.dy = 0; /* away from the wall: joystick wins */
     fire_punch();
     assert(ruby_run_aim_t == RUBY_RUN_AIM_TIME && ruby_bounce_vx == 0);

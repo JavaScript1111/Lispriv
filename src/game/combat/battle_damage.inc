@@ -55,6 +55,9 @@ static double take_damage(double dmg) {
         player_was_hit = 1;
     }
     double real = dmg;
+    /* ruby run: all incoming damage is cut by 60% while the run is active. */
+    if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_NORMAL && ruby_run_t > 0)
+        real = real * 0.4;
     /* reduce frontal damage while blocking. */
     if (player_block == 1 && block_covers() == 1) {
         real = real * block_guard;

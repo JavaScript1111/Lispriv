@@ -464,21 +464,22 @@ static void draw_player_body_layer(void) {
             ? (ruby_form == RUBY_FORM_STONE ? 0x70A0A0A0
                : ruby_form == RUBY_FORM_ICE ? 0x70A0C8FF : 0x70D82040)
             : codecracker_tint_local();
-        double run_green = 0;
+        double run_bright = 0;
         if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_NORMAL && ruby_run_t > 0) {
             double gnx = 0, gny = 0;
-            /* running beside a wall: full green (replaces the red tint). */
             if (ruby_near_wall(&gnx, &gny) == 1)
-                run_green = 1;
+                run_bright = 1;
         }
-        /* the tint alpha byte must stay below 0x80: draw_fighter_tint casts
-         * through (int), which saturates to white above that. two layers
-         * still read as a clearly green fighter. */
-        draw_fighter_tint(px, py, draw_angle, look, punching, player_scale,
-                          death_tint_alpha(run_green == 1 ? 0x7F20FF60 : self_tint, alpha));
-        if (run_green == 1) {
+        if (run_bright == 1) {
+            /* beside a wall the running ruby glows brighter: no darkening
+             * self tint, plus a soft oversized white halo. the tint alpha
+             * byte stays below 0x80 because draw_fighter_tint casts
+             * through (int), which saturates above that. */
+            draw_fighter_tint(px, py, draw_angle, look, punching, player_scale * 1.15,
+                              death_tint_alpha(0x3FFFFFFF, alpha));
+        } else {
             draw_fighter_tint(px, py, draw_angle, look, punching, player_scale,
-                              death_tint_alpha(0x7F20FF60, alpha));
+                              death_tint_alpha(self_tint, alpha));
         }
     }
     /* a hidden or transformed ruby shows no guard rings. */

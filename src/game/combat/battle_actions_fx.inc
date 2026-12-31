@@ -101,6 +101,9 @@ static void fire_punch(void) {
             ds_log("ruby wall bounce");
             return;
         }
+        /* while running ruby cannot punch at all: the attack only bounces
+         * (beside a wall or an arena edge); anywhere else it whiffs. */
+        return;
     }
     if (dash_active > 0 || quick_dash_t > 0 || player_stun > 0 || player_block == 1) {
         return;

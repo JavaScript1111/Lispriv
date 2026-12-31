@@ -24,7 +24,7 @@
  * glow threshold in pixels. */
 #define RUBY_RUN_TIME 9.0
 #define RUBY_RUN_AIM_TIME 0.25
-#define RUBY_RUN_HIT_DAMAGE 0.5
+#define RUBY_RUN_HIT_DAMAGE 3.0
 #define RUBY_RUN_HIT_CD 0.6
 #define RUBY_WALL_GAP 48.0
 

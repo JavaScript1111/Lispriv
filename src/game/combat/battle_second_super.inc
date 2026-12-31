@@ -70,6 +70,7 @@ static void reset_second_super(void) {
     ruby_run_hit_cd = 0;
     ruby_wall_nx = 0;
     ruby_wall_ny = 1;
+    ruby_boost_t = -1;
     ruby_drain_t = 1;
     ruby_push_t = 0;
     ruby_invis_t = 0;
@@ -97,6 +98,7 @@ static void ruby_activate_run(void) {
     ruby_run_dir_y = sin(player->angle);
     ruby_run_aim_t = 0;
     ruby_run_hit_cd = 0;
+    ruby_boost_t = -1;
     ruby_bounce_vx = 0;
     ruby_bounce_vy = 0;
 }
@@ -110,6 +112,7 @@ static void tick_ruby_run(void) {
         ruby_run_hit_cd = 0;
         ruby_wall_nx = 0;
         ruby_wall_ny = 1;
+        ruby_boost_t = -1;
         ruby_bounce_vx = 0;
         ruby_bounce_vy = 0;
         ruby_override_on = 0;
@@ -149,11 +152,12 @@ static void tick_ruby_run(void) {
                 bx = ruby_wall_nx;
                 by = ruby_wall_ny;
             }
-            double sp = joy_speed * CUBE_SPEED_MULT * 2.4;
+            double sp = joy_speed * CUBE_SPEED_MULT * 1.35;
             ruby_bounce_vx = bx * sp;
             ruby_bounce_vy = by * sp;
             ruby_run_dir_x = bx;
             ruby_run_dir_y = by;
+            ruby_boost_t = 0;
             ability_snd(JUMP_SOUND);
         }
         return;
@@ -172,13 +176,27 @@ static void tick_ruby_run(void) {
         player->angle = want_a;
     }
     /* speed smoothly rises to a genuinely fast run and stays there. */
-    double settle = joy_speed * CUBE_SPEED_MULT * 1.7;
+    double settle = joy_speed * CUBE_SPEED_MULT * 1.785;
     if (ruby_run_speed < settle) {
         ruby_run_speed = fmin(settle, ruby_run_speed + joy_speed * CUBE_SPEED_MULT * 0.9 * dt);
     }
+    /* after a bounce the run speed smoothly surges by 35% over 1.5
+     * seconds, then eases back to the normal run speed. */
+    double boost_f = 1.0;
+    if (ruby_boost_t >= 0) {
+        ruby_boost_t = ruby_boost_t + dt;
+        if (ruby_boost_t < 1.5) {
+            double u = ruby_boost_t / 1.5;
+            boost_f = 1 + 0.35 * (u * u * (3 - 2 * u));
+        } else if (ruby_boost_t < 2.25) {
+            boost_f = 1.35 - 0.35 * ((ruby_boost_t - 1.5) / 0.75);
+        } else {
+            ruby_boost_t = -1;
+        }
+    }
     ruby_override_on = 1;
-    ruby_override_vx = ruby_run_dir_x * ruby_run_speed + ruby_bounce_vx;
-    ruby_override_vy = ruby_run_dir_y * ruby_run_speed + ruby_bounce_vy;
+    ruby_override_vx = ruby_run_dir_x * ruby_run_speed * boost_f + ruby_bounce_vx;
+    ruby_override_vy = ruby_run_dir_y * ruby_run_speed * boost_f + ruby_bounce_vy;
     {
         /* slide along a wall instead of pressing into it: drop the
          * into-wall velocity component while beside the wall. */
@@ -219,11 +237,12 @@ static void tick_ruby_run(void) {
             bx = -ruby_run_dir_x;
             by = -ruby_run_dir_y;
         }
-        double sp = joy_speed * CUBE_SPEED_MULT * 2.2;
+        double sp = joy_speed * CUBE_SPEED_MULT * 1.6;
         ruby_bounce_vx = bx * sp;
         ruby_bounce_vy = by * sp;
         ruby_run_dir_x = bx;
         ruby_run_dir_y = by;
+        ruby_boost_t = 0;
         ability_snd(JUMP_SOUND);
     }
 }
@@ -545,6 +564,7 @@ static void ruby_cycle_form(void) {
     ruby_run_hit_cd = 0;
     ruby_wall_nx = 0;
     ruby_wall_ny = 1;
+    ruby_boost_t = -1;
 }
 
 /* ruby switch pad: the same transformation cycle - first press stone,
