@@ -96,18 +96,31 @@ int main(void) {
     { double after_hit = enemy->hp;
       tick_second_super();
       assert(enemy->hp == after_hit); }
-    /* beside a wall an attack press stops briefly, then bounces toward
-     * the joystick direction (here: right, toward the wall side). */
+    /* beside a wall an attack press stops briefly, then bounces. with the
+     * joystick pushed into the wall the bounce escapes along the wall
+     * normal instead of sticking to it; with the joystick away it follows
+     * the joystick. */
     ice_reset(); IceBlock *w0 = &ice_blocks[0];
     w0->on = 1; w0->wall = 1; w0->a = 1; w0->x = 500; w0->y = 300; w0->rx = 60; w0->ry = 30;
     player->x = 500 - 60 - player->size - 5; player->y = 300; player->angle = 0;
     { double nx = 0, ny = 0;
       assert(ruby_near_wall(&nx, &ny) == 1 && nx < -0.9 && fabs(ny) < 0.1); }
-    joy.dx = 1; joy.dy = 0;
+    joy.dx = 1; joy.dy = 0; /* into the wall */
+    fire_punch();
+    assert(ruby_run_aim_t == RUBY_RUN_AIM_TIME && ruby_bounce_vx == 0 && ruby_wall_nx < -0.9);
+    for (int i = 0; i < 10; i++) tick_second_super();
+    assert(ruby_bounce_vx < -100 && ruby_override_vx < 0);
+    joy.dx = -1; joy.dy = 0; /* away from the wall: joystick wins */
     fire_punch();
     assert(ruby_run_aim_t == RUBY_RUN_AIM_TIME && ruby_bounce_vx == 0);
     for (int i = 0; i < 10; i++) tick_second_super();
-    assert(ruby_bounce_vx > 100 && ruby_override_vx > 0);
+    assert(ruby_bounce_vx < -100);
+    /* no sticking: steering into the wall slides along it instead of
+     * pressing in - the into-wall velocity component is removed. */
+    ruby_bounce_vx = 0; ruby_bounce_vy = 0;
+    joy.dx = 1; joy.dy = 0;
+    for (int i = 0; i < 8; i++) tick_second_super();
+    assert(ruby_override_on == 1 && fabs(ruby_override_vx) < 1.0);
     ice_reset();
     /* the run expires after about RUBY_RUN_TIME and the normal pad
      * control comes back. */

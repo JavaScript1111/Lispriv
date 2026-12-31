@@ -53,6 +53,7 @@
 #define SESSION_FILE "auth.dat"
 #define LOCAL_PROFILE_FILE "local_profile.dat"
 #define PROGRESS_FILE "progress.dat"
+#define PROGRESS_OWNER_FILE "progress_owner.dat"
 #define CLASS_RANK_FILE "class_ranks.dat"
 #define PLAYTIME_FILE "playtime.dat"
 #define ACHIEVEMENTS_FILE "achievements.dat"

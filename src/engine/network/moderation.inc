@@ -2,6 +2,8 @@
 void net_logout(void) {
     char path[320];
     int was_local;
+    /* let the queued cloud snapshot fly before the session goes away. */
+    net_progress_flush();
     net_playtime_flush();
     lg_lock();
     was_local = lg.local_profile;
@@ -19,31 +21,20 @@ void net_logout(void) {
     lg.status = NET_LOGIN_IDLE;
     lg_unlock();
     playtime_reset_cache();
+    /* keep the local progress, ranks and achievements files: purchases that
+     * have not reached the cloud yet must survive sign-out. the owner
+     * marker written by session_save tells the next login whether the kept
+     * file still belongs to it (keep and merge, then push) or to another
+     * account (wipe in clear_local_pg_on_account_switch). the cloud-dirty
+     * flag is kept too, so unsynced progress is pushed on the next login
+     * instead of being silently dropped. */
     pg_lock();
-    pg.cups = pg.candies = pg.cls = pg.azum = pg.santa = pg.ebuc = 0;
-    pg.level = pg.levels_unlocked = pg.ordinary_level = pg.ordinary_levels_unlocked = 0;
-    pg.azum_level = pg.azum_levels_unlocked = pg.santa_level = pg.santa_levels_unlocked = 0;
-    pg.ebuc_level = pg.ebuc_levels_unlocked = pg.bp_level = pg.bp_xp = pg.azum_skin = 0;
-    pg.wheel_spins = pg.wheel_wins = 0;
-    pg.astra = pg.astra_level = pg.astra_levels_unlocked = 0;
-    pg.codecracker = pg.codecracker_level = pg.codecracker_levels_unlocked = 0;
-    pg.izum = pg.izum_level = pg.izum_levels_unlocked = 0;
-    for (int ri = 0; ri < 8; ri++) pg.rank_xp[ri] = 0;
-    pg.ranks_loaded = 1;
-    pg.loaded = 1;
+    pg.loaded = 0;
+    pg.ranks_loaded = 0;
     pg_unlock();
-    cloud_dirty_set(0);
-    progress_write(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-    {
-        int empty_ranks[8] = {0};
-        class_ranks_write_snapshot(empty_ranks);
-    }
     ds_mutex_lock(ach_lock);
-    ach_loaded = 1;
-    ach_flags = 0;
-    ach_revives = 0;
+    ach_loaded = 0;
     ds_mutex_unlock(ach_lock);
-    achievements_write(0, 0);
     promo_reset_local();
     if (lg.path[0])
         snprintf(path, sizeof(path), "%s/%s", lg.path, SESSION_FILE);

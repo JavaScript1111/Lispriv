@@ -464,15 +464,15 @@ static void draw_player_body_layer(void) {
             ? (ruby_form == RUBY_FORM_STONE ? 0x70A0A0A0
                : ruby_form == RUBY_FORM_ICE ? 0x70A0C8FF : 0x70D82040)
             : codecracker_tint_local();
-        draw_fighter_tint(px, py, draw_angle, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
+        double run_green = 0;
         if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_NORMAL && ruby_run_t > 0) {
             double gnx = 0, gny = 0;
-            if (ruby_near_wall(&gnx, &gny) == 1) {
-                /* running beside a wall: green tint, attack bounces. */
-                draw_fighter_tint(px, py, draw_angle, look, punching, player_scale,
-                                  death_tint_alpha(0xAA20FF60, alpha));
-            }
+            /* running beside a wall: full green (replaces the red tint). */
+            if (ruby_near_wall(&gnx, &gny) == 1)
+                run_green = 1;
         }
+        draw_fighter_tint(px, py, draw_angle, look, punching, player_scale,
+                          death_tint_alpha(run_green == 1 ? 0xFF20FF60 : self_tint, alpha));
     }
     /* a hidden or transformed ruby shows no guard rings. */
     double guard_alpha = ruby_offline_invisible() == 1 || block_form == 1 ? 0 : alpha;

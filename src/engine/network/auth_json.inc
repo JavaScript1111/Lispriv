@@ -208,6 +208,34 @@ static int pass_valid(const char *p) {
     return 1;
 }
 
+/* nick that owns the shared cloud progress.dat on this device. sign-out
+ * keeps the file (unsynced purchases must survive), so the next cloud
+ * login uses this marker to tell "same account again" (keep and merge)
+ * from "different account" (wipe before merging the other profile). */
+static void progress_owner_save(const char *nick) {
+    char path[320];
+    if (!nick || !*nick)
+        return;
+    data_file_path(path, sizeof(path), PROGRESS_OWNER_FILE);
+    file_write_atomic(path, nick);
+}
+
+static int progress_owner_read(char *out, size_t cap) {
+    char path[320];
+    FILE *f;
+    if (!out || !cap)
+        return 0;
+    out[0] = 0;
+    data_file_path(path, sizeof(path), PROGRESS_OWNER_FILE);
+    f = fopen(path, "r");
+    if (!f)
+        return 0;
+    if (fscanf(f, "%16s", out) != 1)
+        out[0] = 0;
+    fclose(f);
+    return out[0] != 0;
+}
+
 static void session_save(const char *nick, const char *pass) {
     char path[320], text[256];
     if (lg.path[0])
@@ -219,6 +247,7 @@ static void session_save(const char *nick, const char *pass) {
     else
         snprintf(text, sizeof(text), "%s\n", nick);
     file_write_atomic(path, text);
+    progress_owner_save(nick);
 }
 static long long now_ms(void) {
     struct timespec t;

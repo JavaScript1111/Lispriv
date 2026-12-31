@@ -1293,6 +1293,9 @@ void net_logout(void) {
     stub_logout_calls++;
     stub_login_status = 0;
 }
+void net_auth_abort_session(void) {
+    stub_login_status = 0;
+}
 double net_is_banned(const char *nick) {
     (void)nick;
     return 0;

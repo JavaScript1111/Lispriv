@@ -265,7 +265,10 @@ static void login_finish(double res) {
     /* a fresh install has no local pin cache. the authenticated account syncs
      * its private pin hash during net_auth, so verify it before entering. */
     if (net_load_pin2() > 0 && pin2_hash(login_pin2) != net_load_pin2()) {
-        net_logout();
+        /* wrong extra password: drop only the just-opened session. never
+         * log out here - that would wipe the progress file and lose
+         * characters that have not reached the cloud yet. */
+        net_auth_abort_session();
         login_status = 10;
         keyboard_hide();
         return;

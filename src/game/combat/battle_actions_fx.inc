@@ -94,6 +94,8 @@ static void fire_punch(void) {
             /* attack beside a wall while running: stop briefly, then bounce
              * toward the joystick direction (handled in tick_ruby_run). */
             ruby_run_aim_t = RUBY_RUN_AIM_TIME;
+            ruby_wall_nx = nx;
+            ruby_wall_ny = ny;
             ruby_bounce_vx = 0;
             ruby_bounce_vy = 0;
             ds_log("ruby wall bounce");

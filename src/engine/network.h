@@ -87,6 +87,7 @@ void net_local_profile_restore(void);
 void net_local_profile_logout(void);
 double net_local_profile_active(void);
 void net_logout(void);
+void net_auth_abort_session(void);
 double net_login_status(void);
 const char *net_login_nick(void);
 const char *net_login_pass(void);

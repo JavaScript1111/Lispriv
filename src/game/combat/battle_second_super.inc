@@ -68,6 +68,8 @@ static void reset_second_super(void) {
     ruby_override_vy = 0;
     ruby_run_t = 0;
     ruby_run_hit_cd = 0;
+    ruby_wall_nx = 0;
+    ruby_wall_ny = 1;
     ruby_drain_t = 1;
     ruby_push_t = 0;
     ruby_invis_t = 0;
@@ -90,7 +92,7 @@ static void ruby_activate_run(void) {
         return;
     }
     ruby_run_t = RUBY_RUN_TIME;
-    ruby_run_speed = joy_speed * CUBE_SPEED_MULT * 0.45;
+    ruby_run_speed = joy_speed * CUBE_SPEED_MULT * 0.7;
     ruby_run_dir_x = cos(player->angle);
     ruby_run_dir_y = sin(player->angle);
     ruby_run_aim_t = 0;
@@ -106,6 +108,8 @@ static void tick_ruby_run(void) {
         ruby_run_speed = 0;
         ruby_run_aim_t = 0;
         ruby_run_hit_cd = 0;
+        ruby_wall_nx = 0;
+        ruby_wall_ny = 1;
         ruby_bounce_vx = 0;
         ruby_bounce_vy = 0;
         ruby_override_on = 0;
@@ -132,9 +136,24 @@ static void tick_ruby_run(void) {
         }
         ruby_run_aim_t = tick_down(ruby_run_aim_t);
         if (ruby_run_aim_t <= 0) {
-            double sp = joy_speed * CUBE_SPEED_MULT * 1.6;
-            ruby_bounce_vx = ruby_run_dir_x * sp;
-            ruby_bounce_vy = ruby_run_dir_y * sp;
+            double bx = ruby_run_dir_x, by = ruby_run_dir_y;
+            double bl = sqrt(bx * bx + by * by);
+            if (bl > 0.001) {
+                bx = bx / bl;
+                by = by / bl;
+            }
+            /* launching into (or along) the wall only sticks to it: bounce
+             * away from the wall instead. a joystick direction with an
+             * away-from-wall component still wins. */
+            if (bx * ruby_wall_nx + by * ruby_wall_ny < 0.1) {
+                bx = ruby_wall_nx;
+                by = ruby_wall_ny;
+            }
+            double sp = joy_speed * CUBE_SPEED_MULT * 2.4;
+            ruby_bounce_vx = bx * sp;
+            ruby_bounce_vy = by * sp;
+            ruby_run_dir_x = bx;
+            ruby_run_dir_y = by;
         }
         return;
     }
@@ -151,14 +170,26 @@ static void tick_ruby_run(void) {
         ruby_run_dir_y = sin(cur_a);
         player->angle = want_a;
     }
-    /* speed smoothly rises to the run speed and stays there. */
-    double settle = joy_speed * CUBE_SPEED_MULT * 0.95;
+    /* speed smoothly rises to a genuinely fast run and stays there. */
+    double settle = joy_speed * CUBE_SPEED_MULT * 1.7;
     if (ruby_run_speed < settle) {
-        ruby_run_speed = fmin(settle, ruby_run_speed + joy_speed * CUBE_SPEED_MULT * 0.25 * dt);
+        ruby_run_speed = fmin(settle, ruby_run_speed + joy_speed * CUBE_SPEED_MULT * 0.9 * dt);
     }
     ruby_override_on = 1;
     ruby_override_vx = ruby_run_dir_x * ruby_run_speed + ruby_bounce_vx;
     ruby_override_vy = ruby_run_dir_y * ruby_run_speed + ruby_bounce_vy;
+    {
+        /* slide along a wall instead of pressing into it: drop the
+         * into-wall velocity component while beside the wall. */
+        double wnx = 0, wny = 0;
+        if (ruby_near_wall(&wnx, &wny) == 1) {
+            double into = ruby_override_vx * wnx + ruby_override_vy * wny;
+            if (into < 0) {
+                ruby_override_vx = ruby_override_vx - wnx * into;
+                ruby_override_vy = ruby_override_vy - wny * into;
+            }
+        }
+    }
     double bs = sqrt(ruby_bounce_vx * ruby_bounce_vx + ruby_bounce_vy * ruby_bounce_vy);
     if (bs > 0.01) {
         double k = 1 / (1 + dt * 6);
@@ -492,6 +523,8 @@ static void ruby_cycle_form(void) {
     ruby_override_vy = 0;
     ruby_run_t = 0;
     ruby_run_hit_cd = 0;
+    ruby_wall_nx = 0;
+    ruby_wall_ny = 1;
 }
 
 /* ruby switch pad: the same transformation cycle - first press stone,
