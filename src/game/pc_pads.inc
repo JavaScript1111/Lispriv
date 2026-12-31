@@ -5,6 +5,10 @@ double game_pc_state(void) { return game_state; }
 int game_pc_in_battle(void) { return game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS; }
 
 int game_pc_battle_mouse_ui(float x, float y) {
+    /* the battle back button must stay clickable in every mode: without this
+     * its clicks were routed to the punch pad and the button never fired. */
+    if (battle_back_hit((double)x, (double)y) == 1)
+        return 1;
     if (game_state != ST_ONLINE)
         return 0;
     if (chat_open == 1)

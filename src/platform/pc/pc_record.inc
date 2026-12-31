@@ -163,7 +163,17 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
                 sr = (unsigned)(r + 0.5f);
                 sg = (unsigned)(g + 0.5f);
                 sb = (unsigned)(bb + 0.5f);
-                sa = (unsigned)(al + 0.5f);
+                if (pipeline == 0) {
+                    /* ordered dither: the vertex-color sunlight gradient is
+                     * quantized to 8-bit alpha, which showed up as visible
+                     * bands (stripes) on the cubes; dither breaks the bands
+                     * into fine noise. */
+                    static const unsigned char bayer4[4][4] = {
+                        {0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+                    sa = (unsigned)(al + (float)bayer4[y & 3][x & 3] * (1.0f / 16.0f));
+                } else {
+                    sa = (unsigned)(al + 0.5f);
+                }
                 sa = (sa * (unsigned)covered + 2u) / 4u;
                 if (pipeline != 0) {
                     unsigned txi = (unsigned)(uu * (float)tw);

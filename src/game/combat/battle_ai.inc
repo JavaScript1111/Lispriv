@@ -247,6 +247,39 @@ static void enemy_engage(double desired) {
         }
     }
 
+    /* do not grind into stone/ice blocks: probe the desired path and, when
+     * a cube cuts it, bend sideways around it (toward the roomier side)
+     * instead of pinning against its face. */
+    {
+        double vl = sqrt(vx * vx + vy * vy);
+        if (vl > 0.001) {
+            double px = enemy->x + vx / vl * 150;
+            double py = enemy->y + vy / vl * 150;
+            if (ice_segment_hits(enemy->x, enemy->y, px, py, enemy_half()) == 1) {
+                double perp_x = -vy / vl, perp_y = vx / vl;
+                double best_side = enemy->strafe >= 0 ? 1 : -1;
+                double best_room = -1e18;
+                double side2;
+                for (side2 = -1; side2 <= 1; side2 += 2) {
+                    double cx = enemy->x + perp_x * side2 * 150 + vx / vl * 60;
+                    double cy = enemy->y + perp_y * side2 * 150 + vy / vl * 60;
+                    double margin = enemy->size + 20;
+                    double room = fmin(fmin(cx - margin, battle_world_w() - margin - cx),
+                                       fmin(cy - margin, battle_world_h() - margin - cy));
+                    if (ice_segment_hits(enemy->x, enemy->y, cx, cy, enemy_half()) == 1) {
+                        room = room - 600;
+                    }
+                    if (room > best_room) {
+                        best_room = room;
+                        best_side = side2;
+                    }
+                }
+                vx = vx + perp_x * best_side * vl * 1.4;
+                vy = vy + perp_y * best_side * vl * 1.4;
+            }
+        }
+    }
+
     /* blend toward open arena space before speed limiting.  this prevents a
      * tactically retreating bot from grinding against a wall or corner. */
     double edge = enemy->size + 95;

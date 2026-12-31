@@ -62,6 +62,20 @@ int main(void) {
     ruby_run_t = 0;
     { double tx = 0, ty = 0;
       assert(enemy_threat_vector(&tx, &ty) == 0); }
+    /* the bot steers around a stone block instead of grinding into it. */
+    reset_battle();
+    ice_reset(); IceBlock *bw = &ice_blocks[0];
+    bw->on = 1; bw->wall = 1; bw->a = 1; bw->x = 640; bw->y = 400; bw->rx = 40; bw->ry = 120;
+    player_class = CLASS_ORDINARY; player->x = 860; player->y = 400; player->angle = pi;
+    player->hp = player->max_hp = 200;
+    enemy->x = 460; enemy->y = 400; enemy->angle = 0; enemy->hp = enemy->max_hp = 200;
+    enemy->state = 0; enemy->state_time = 0; enemy->cooldown = 30; enemy->dodge_cd = 30;
+    enemy->think = 0; enemy->plan_time = 0; enemy->svx = 0; enemy->svy = 0; enemy->seen = 0;
+    enemy->plan = ENEMY_PLAN_PRESSURE; enemy->freeze = 0; enemy->stun = 0;
+    dt = 0.02;
+    { double y0 = enemy->y;
+      for (int i = 0; i < 120; i++) update_enemy();
+      assert(fabs(enemy->y - y0) > 35); }
     state_destroy();
     for (int seed = 1; seed <= 3; seed++) sparring(seed);
     puts("Ordinary Solo AI: attack, fair reaction and repeated-punch sparring OK");
