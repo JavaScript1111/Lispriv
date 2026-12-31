@@ -75,7 +75,10 @@ int main(void) {
     assert(!login_auth_busy());
     assert(login_status == 10);
     assert(str_eq(login_error_text(), tr_login_pin2_error()) == 1);
-    assert(stub_logout_calls > 0);
+    /* a wrong extra password aborts only the just-opened session: no
+     * logout (which used to wipe the local progress file). */
+    assert(stub_logout_calls == 0);
+    assert(stub_login_status == 0);
     assert(login_job_pass[0] == 0);
     test_auth_result = NET_ERROR;
     login_do();
