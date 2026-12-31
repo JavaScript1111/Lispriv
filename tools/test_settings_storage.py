@@ -458,7 +458,7 @@ static int run_pin2_safety(const char *dir, const char *url) {
         lg_unlock();
         assert(net_load_pin2() == 765123);
         net_autologin(url);
-        assert(net_login_status() != NET_LOGIN_OK);
+        assert(net_login_status() == NET_LOGIN_OK);
         assert(net_auth(url, "PinSafety", "pass1234") == NET_LOGIN_OK);
         assert(net_load_pin2() == 765123);
     }
@@ -466,7 +466,7 @@ static int run_pin2_safety(const char *dir, const char *url) {
     assert(net_save_pin2(0) == 1); net_logout();
     assert(net_auth(url, "PinSafety", "pass1234") == NET_LOGIN_OK);
     assert(net_load_pin2() == 0);
-    puts("native pin2 safety: failed writes, denied reads, zero conflicts, vault recovery, autologin lock and intentional deletion OK");
+    puts("native pin2 safety: failed writes, denied reads, zero conflicts, vault recovery, autologin session restore and intentional deletion OK");
     return 0;
 }
 

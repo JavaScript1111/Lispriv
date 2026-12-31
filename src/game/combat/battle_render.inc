@@ -379,22 +379,6 @@ static void draw_purple_guard(double x, double y, double on, double scale) {
     ring(x, y, r, clamp(r * 0.13, 3, 5), 0xD8B35CFF);
 }
 
-/* green highlight while the transformed ruby hugs a wall: an attack press
- * in this state bounces off the wall. */
-static void ruby_wall_glow(double x, double y, double w, double h, double radius, double alpha) {
-    double nx = 0, ny = 0;
-    if (ruby_near_wall(&nx, &ny) == 1) {
-        unsigned ga = (unsigned)(int)(0.32 * alpha * 255.0 + 0.5);
-        unsigned ge = (unsigned)(int)(0.9 * alpha * 255.0 + 0.5);
-        if (ga >= 1) {
-            roundrect(x, y, w, h, radius, (ga << 24) | 0x20FF60u);
-        }
-        if (ge >= 1) {
-            roundrect_outline(x, y, w, h, radius, 3, (ge << 24) | 0x20FF60u);
-        }
-    }
-}
-
 /* one arena block centred on x,y, exactly like the themed arena obstacles:
  * stone is a random-size arena wall block (rolled width and height), ice is
  * an exact copy of a winter arena ice block (frosted glass in ultra winter
@@ -414,7 +398,6 @@ static void draw_ruby_form_block(double x, double y, double form, double alpha) 
         }
         roundrect(bx, by, w, h, radius, ((unsigned)(int)(0.40 * alpha * 255.0 + 0.5) << 24) | 0x000000u);
         roundrect_sunlight(bx, by, w, h, radius, 0.85 * alpha);
-        ruby_wall_glow(bx, by, w, h, radius, alpha);
         return;
     }
     double r = ruby_block_r >= 1 ? ruby_block_r : ICE_HALF;
@@ -441,13 +424,11 @@ static void draw_ruby_form_block(double x, double y, double form, double alpha) 
         roundrect(x0 + 4, y0 + 4, d - 8, d * 0.42, 7, (sheen << 24) | 0xFFFFFFu);
         roundrect_sunlight(x0, y0, d, d, 10, 0.95 * alpha);
         roundrect_outline(x0, y0, d, d, 10, 3, (edge << 24) | 0xE8F6FFu);
-        ruby_wall_glow(x0, y0, d, d, 10, alpha);
         return;
     }
     roundrect(x - r, y - r, r * 2, r * 2, 10, (a << 24) | 0x9BD8F7u);
     roundrect_sunlight(x - r, y - r, r * 2, r * 2, 10, 0.95 * alpha);
     roundrect_outline(x - r, y - r, r * 2, r * 2, 10, 3, (edge << 24) | 0xE8F6FFu);
-    ruby_wall_glow(x - r, y - r, r * 2, r * 2, 10, alpha);
 }
 
 static void draw_player_body_layer(void) {
@@ -484,6 +465,14 @@ static void draw_player_body_layer(void) {
                : ruby_form == RUBY_FORM_ICE ? 0x70A0C8FF : 0x70D82040)
             : codecracker_tint_local();
         draw_fighter_tint(px, py, draw_angle, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
+        if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_NORMAL && ruby_run_t > 0) {
+            double gnx = 0, gny = 0;
+            if (ruby_near_wall(&gnx, &gny) == 1) {
+                /* running beside a wall: green tint, attack bounces. */
+                draw_fighter_tint(px, py, draw_angle, look, punching, player_scale,
+                                  death_tint_alpha(0xAA20FF60, alpha));
+            }
+        }
     }
     /* a hidden or transformed ruby shows no guard rings. */
     double guard_alpha = ruby_offline_invisible() == 1 || block_form == 1 ? 0 : alpha;
@@ -922,6 +911,11 @@ static void draw_controls(void) {
             first_disabled = codecracker_super_t > 0 ? 1 : 0;
             second_left = 0;
             second_disabled = codecracker_super_t > 0 ? 0 : 1;
+        }
+        else if (player_class == CLASS_RUBY) {
+            /* the first pad is run: show its remaining active time. */
+            first_left = ruby_run_t;
+            first_disabled = ruby_run_t > 0 ? 1 : 0;
         }
         draw_super_pad(atk2_x, atk2_y, first_col, first, first_left, first_disabled);
         draw_super_pad(atk3_x, atk3_y, second_col, second, second_left, second_disabled);

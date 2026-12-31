@@ -19,9 +19,13 @@
 #define RUBY_SWITCH_TIME 8.0
 /* half size of one arena ice cube, in pixels. */
 #define ICE_HALF 30.0
-/* transformed ruby run: brief aim stop, then a burst settling to the run
- * speed. near-wall glow threshold for the attack bounce, in pixels. */
-#define RUBY_RUN_AIM_TIME 0.35
+/* ruby run ability (normal form only): active seconds, the brief stop
+ * before a wall bounce, contact damage while running, and the near-wall
+ * glow threshold in pixels. */
+#define RUBY_RUN_TIME 9.0
+#define RUBY_RUN_AIM_TIME 0.25
+#define RUBY_RUN_HIT_DAMAGE 0.5
+#define RUBY_RUN_HIT_CD 0.6
 #define RUBY_WALL_GAP 14.0
 
 /* offline modes (solo vs bots and boss levels): ruby invisibility and

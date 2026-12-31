@@ -82,13 +82,10 @@ static void logic_init(void) {
     }
     ability_sounds_init();
     net_set_firebase_key(FB_KEY);
-    if (net_load_pin2() == 0) {
-        net_autologin(FIREBASE);
-    } else {
-        /* a password lock protects cached cloud sign-in only; a local profile
-         * has no password and must still restore from this device. */
-        net_local_profile_restore();
-    }
+    /* always restore the saved session: with an extra password set the
+     * cached sign-in is used instead of a fresh cloud auth, and a device
+     * local profile is restored when no cloud session exists. */
+    net_autologin(FIREBASE);
     progress_from_storage();
     settings_from_storage();
     startup_open_session_screen();

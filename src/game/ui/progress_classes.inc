@@ -154,7 +154,7 @@ static const char *class_name_of(double cls) {
 }
 
 static const char *class_desc_of(double cls) {
-    if (cls == CLASS_RUBY) return language == 1 ? "Камень: защита и лечение. Толчок ценой HP. Теряет HP каждую секунду." : "Stone: protection and healing. Push costs HP. Loses HP every second.";
+    if (cls == CLASS_RUBY) return language == 1 ? "Камень: защита и лечение. Толчок ценой HP. Теряет HP каждую секунду. Бег: быстрый бег 9 секунд, отскок от стены и урон врагу при столкновении." : "Stone: protection and healing. Push costs HP. Loses HP every second. Run: fast running for 9 seconds, wall bounce and contact damage.";
     if (cls == CLASS_AZUM) {
         return tr_class_azum_desc();
     }

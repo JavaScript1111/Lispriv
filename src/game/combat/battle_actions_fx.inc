@@ -87,17 +87,16 @@ static void fire_punch(void) {
     if (boss_is_santa_dodge() == 1) {
         return;
     }
-    if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL && death_active() == 0 &&
-        player_stun <= 0 && player_freeze <= 0) {
+    if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_NORMAL && ruby_run_t > 0 &&
+        death_active() == 0 && player_stun <= 0 && player_freeze <= 0) {
         double nx = 0, ny = 0;
         if (ruby_near_wall(&nx, &ny) == 1) {
-            /* attack beside a wall: bounce off it instead of punching. */
-            double sp = joy_speed * CUBE_SPEED_MULT * 1.6;
-            ruby_bounce_vx = nx * sp;
-            ruby_bounce_vy = ny * sp;
-            ruby_run_aim_t = 0;
-            ruby_run_speed = 0;
-            ds_log("ruby bounced off the wall");
+            /* attack beside a wall while running: stop briefly, then bounce
+             * toward the joystick direction (handled in tick_ruby_run). */
+            ruby_run_aim_t = RUBY_RUN_AIM_TIME;
+            ruby_bounce_vx = 0;
+            ruby_bounce_vy = 0;
+            ds_log("ruby wall bounce");
             return;
         }
     }
@@ -220,12 +219,11 @@ static void fire_super(void) {
         return;
     }
     if (player_class == CLASS_RUBY) {
-        if (ruby_form != RUBY_FORM_NORMAL) {
-            /* while transformed the stone pad is the run pad. */
-            ruby_start_run();
-            return;
+        /* the first pad is always run, and run only works in the normal
+         * form; while transformed the pad does nothing. */
+        if (ruby_form == RUBY_FORM_NORMAL) {
+            ruby_activate_run();
         }
-        ruby_cycle_form();
         return;
     }
 

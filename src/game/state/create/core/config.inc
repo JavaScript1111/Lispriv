@@ -138,6 +138,7 @@ ruby_block_rx = 40; ruby_block_ry = 40; ruby_block_r = 0;
 ruby_run_aim_t = 0; ruby_run_speed = 0; ruby_run_dir_x = 1; ruby_run_dir_y = 0;
 ruby_bounce_vx = 0; ruby_bounce_vy = 0;
 ruby_override_on = 0; ruby_override_vx = 0; ruby_override_vy = 0;
+ruby_run_t = 0; ruby_run_hit_cd = 0;
 ruby_drain_t = 1;
 ruby_push_t = 0; ruby_push_x = 0; ruby_push_y = 0; ruby_push_dx = 1; ruby_push_dy = 0;
 ruby_invis_t = 0;

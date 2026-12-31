@@ -216,23 +216,17 @@ void net_autologin(const char *url) {
         net_local_profile_restore();
         return;
     }
-    if (settings_pin2_restore_for_nick(nick) > 0) {
-        LOG("autologin blocked by extra password for '%s'", nick);
-        return;
-    }
+    /* with an extra password set, restore the cached sign-in instead of a
+     * fresh cloud auth, so the account stays signed in across restarts. */
+    int pin2_locked = settings_pin2_restore_for_nick(nick) > 0;
     if (url && *url && !net.base[0]) {
         snprintf(net.base, sizeof(net.base), "%s", url);
         size_t bl = strlen(net.base);
         while (bl && net.base[bl - 1] == '/') net.base[--bl] = 0;
     }
-    if (pass[0] && url && *url) {
+    if (pass[0] && url && *url && !pin2_locked) {
         double res = net_auth(url, nick, pass);
         if (res == 2.0) {
-            if (net_load_pin2() > 0) {
-                net_auth_abort_session();
-                LOG("autologin paused for extra password: nick '%s'", nick);
-                return;
-            }
             LOG("autologin (cloud): nick '%s'", nick);
             return;
         }
