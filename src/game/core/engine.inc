@@ -298,7 +298,6 @@ static void logic_draw(void) {
         !(game_state == ST_BOSS_LEVELS && winter_theme_on() == 1)) {
         draw_vignette();
     }
-    draw_lobby_greeting();
     if (packs_open == 1) {
         if (packs_fs_open == 1)
             draw_fs_picker();

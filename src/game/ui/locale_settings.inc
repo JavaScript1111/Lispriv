@@ -20,21 +20,6 @@ static const char *tr_hitboxes_toggle(void) {
     return "Hitboxes: OFF";
 }
 
-static const char *tr_christmas_banner(void) {
-    if (language == 1) {
-        return "С Новым годом!";
-    }
-    return "Merry Christmas!";
-}
-
-/* standalone new year greeting shown on the lobby and over the battle. */
-static const char *tr_new_year_greeting(void) {
-    if (language == 1) {
-        return "С Новым годом!";
-    }
-    return "Happy New Year!";
-}
-
 /* two themes in one button on the play screen: ordinary and new year (grey
  * while unavailable). the label always says which one is active. */
 static const char *tr_theme_label(void) {

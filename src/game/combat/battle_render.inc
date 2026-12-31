@@ -1040,11 +1040,6 @@ static void draw_game(void) {
     draw_impact_particles();
     battle_camera_end();
     draw_snow();
-    if (winter_theme_on() == 1 && death_active() == 0) {
-        const char *greet = tr_new_year_greeting();
-        text_scaled(greet, screen_w * 0.5 - text_ink_width(greet) * 0.5 * 0.5, screen_h * 0.14,
-                    christmas_gold + RGB(0, 0, 0), 0.5);
-    }
         draw_screen_fx();
     double w = screen_w / 4;
     draw_battle_hud_bar(20, 20, w, 28, player->hp, player->max_hp, 0x7ED321, 0);

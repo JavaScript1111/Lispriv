@@ -1,6 +1,4 @@
-/* days left until new year 2027 in votkinsk (utc+4), for the lobby npc dialogue.
- * the lobby itself no longer shows a countdown timer - it shows the new year
- * greeting right away - but the npc still says how many days are left. */
+/* days left until new year 2027 in votkinsk (utc+4), for the lobby npc dialogue. */
 
 #define COUNTDOWN_YEAR 2027
 #define COUNTDOWN_UTC_OFFSET (4L * 60L * 60L)
@@ -44,14 +42,3 @@ static long countdown_days_left(long now) {
     return left / (24L * 60L);
 }
 
-/* the new year greeting at the top of the lobby, where the countdown timer
- * used to be. shown right away, no waiting for the date. */
-static void draw_lobby_greeting(void) {
-    if (game_state != ST_LOBBY) {
-        return;
-    }
-    const char *greet = tr_new_year_greeting();
-    double greet_y = 60;
-    text_scaled(greet, ui_button_draw_x(lobby_label_x(text_ink_width(greet) * 0.7), greet_y), greet_y,
-                christmas_gold + RGB(0, 0, 0), 0.7);
-}

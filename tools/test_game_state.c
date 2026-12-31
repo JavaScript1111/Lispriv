@@ -2566,17 +2566,15 @@ static void test_admin_commands(void) {
 }
 
 /* android exposes system.currenttimemillis() as ds_wall_clock(). the lobby
- * shows the new year greeting right away instead of a countdown timer; the
- * days-left helper behind it still feeds the lobby npc dialogue. */
+ * shows neither a countdown timer nor any new year inscription; the
+ * days-left helper still feeds the lobby npc dialogue. */
 static void test_lobby_greeting(void) {
     long saved_clock = stub_wall_clock;
     double saved_language = language, saved_dialogue_line = cube_npc_dialogue_line;
     double saved_state = game_state, saved_phase = ui_button_phase, saved_time = ui_button_t;
-    const char *greet = "С Новым годом!";
 
     assert(countdown_target() == 1798747200L); /* 2026-12-31 20:00 utc = utc+4 midnight */
     language = 1;
-    assert(strcmp(tr_new_year_greeting(), greet) == 0);
     stub_wall_clock = countdown_target() - (52L * 24L * 60L + 4L * 60L + 55L) * 60L;
     cube_npc_dialogue_line = 1;
     assert(countdown_days_left(stub_wall_clock) == 52);
@@ -2591,25 +2589,9 @@ static void test_lobby_greeting(void) {
     assert(strcmp(helpy_dialogue_text(), "Кажется, новогодний ивент уже через 0 дней.") == 0);
 
     language = 0;
-    assert(strcmp(tr_new_year_greeting(), "Happy New Year!") == 0);
     stub_wall_clock = countdown_target() - 60;
     assert(strcmp(helpy_dialogue_text(), "Looks like the New Year event is in 0 days.") == 0);
 
-    /* the greeting replaces the countdown at the top of the lobby only. */
-    language = 1;
-    ui_button_phase = 0;
-    ui_button_t = 0;
-    game_state = ST_LOBBY;
-    text_watch(greet);
-    draw_lobby_greeting();
-    assert(stub_watch_hit == 1 && fabs(stub_watch_y - 60) < 0.001);
-    assert(fabs(stub_watch_x - lobby_label_x(text_ink_width(greet) * 0.7)) < 0.001);
-    text_watch("");
-    game_state = ST_SETTINGS;
-    text_watch(greet);
-    draw_lobby_greeting();
-    assert(stub_watch_hit == 0);
-    text_watch("");
 
     stub_wall_clock = saved_clock;
     language = saved_language;
@@ -2617,7 +2599,7 @@ static void test_lobby_greeting(void) {
     game_state = saved_state;
     ui_button_phase = saved_phase;
     ui_button_t = saved_time;
-    puts("lobby greeting: new year text instead of a countdown timer, days-left helper OK");
+    puts("lobby countdown helper: days-left and npc dialogue OK");
 }
 
 /* the exporter must hand out a real .zip: the packs screen tells players to
@@ -5762,7 +5744,7 @@ static void test_sliding_content_battle_fades_and_arm_pose(void) {
     title_x = lobby_label_x(text_ink_width("Cubic Battle 4"));
     helpy_x = 20;
     card_x = classes_card_x(0);
-    greet_x = lobby_label_x(text_ink_width(tr_new_year_greeting()) * 0.7);
+    greet_x = lobby_label_x(text_ink_width("Cubic Battle 4") * 0.7);
     ui_button_phase = 2;
     ui_button_t = ui_button_out_time * 0.5;
     text_watch("Cubic Battle 4");
@@ -7363,7 +7345,7 @@ static void test_admin_theme_clears_christmas(void) {
     assert((uint32_t)ui_purple == RGB(82,110,186));
     adm_reset_log();
     draw_lobby();
-    assert(adm_has_text(tr_christmas_banner()) == 1);
+    assert(adm_has_text("С Новым годом!") == 0); /* no new year inscription anywhere */
     assert(adm_has_text(tr_candies()) == 1);
     game_state = ST_SOLO;
     draw_arena_background();
@@ -7385,7 +7367,7 @@ static void test_admin_theme_clears_christmas(void) {
     game_state = ST_LOBBY;
     adm_reset_log();
     draw_lobby();
-    assert(adm_has_text(tr_christmas_banner()) == 0);
+    assert(adm_has_text("С Новым годом!") == 0);
     assert(adm_has_text(tr_candies()) == 1);
     assert(bpass_allowed() == 1);   /* earned progression is not deleted */
 
