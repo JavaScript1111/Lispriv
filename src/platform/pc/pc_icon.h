@@ -1,4 +1,4 @@
-/* Shared resource identifier for the Windows executable and window icons. */
+/* shared resource identifier for the windows executable and window icons. */
 #ifndef CB4_PC_ICON_H
 #define CB4_PC_ICON_H
 

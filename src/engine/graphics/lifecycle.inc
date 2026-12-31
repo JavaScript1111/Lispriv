@@ -18,7 +18,7 @@ int png_reset(const char *req) {
     return load_png(n) != NULL;
 }
 
-/* Reload every cached texture from the active pack (or the packaged asset). */
+/* reload every cached texture from the active pack (or the packaged asset). */
 int ds_assets_reload_textures(void) {
     Texture *t;
     int count = 0;
@@ -29,9 +29,9 @@ int ds_assets_reload_textures(void) {
     return count;
 }
 
-/* Replace (or create) a texture from an in-memory PNG. Used by the mod loader:
+/* replace (or create) a texture from an in-memory png. used by the mod loader:
  * a mod ships ordinary.png and the game pushes it over the shipped asset
- * without touching assets/ on disk. Returns 1 when the texture is live. */
+ * without touching assets/ on disk. returns 1 when the texture is live. */
 int png_load_memory(const char *req, const void *data, int size) {
     const char *n = norm_name(req);
     if (!n || !data || size <= 0 || size > (16 * 1024 * 1024))
@@ -89,8 +89,8 @@ int png_load_memory(const char *req, const void *data, int size) {
     return 1;
 }
 
-/* Read a whole packaged asset into a caller buffer (mod example zip, etc.). */
-/* Texture pack export needs the size before it allocates the buffer. */
+/* read a whole packaged asset into a caller buffer (mod example zip, etc.). */
+/* texture pack export needs the size before it allocates the buffer. */
 static DSFont *load_font_slot(int slot) {
     int idx = (slot == 1) ? 1 : 0;
     if (font_slots[idx])
@@ -236,7 +236,7 @@ int tex_ready(const char *name) {
     if (t->gpu.uploaded)
         return 1;
     ds_vk_pending_texture(t);
-    /* Wait until GPU upload completes before marking drawable. */
+    /* wait until gpu upload completes before marking drawable. */
     return 0;
 }
 
@@ -360,9 +360,9 @@ void tex_stretch(float x, float y, const char *name, float a, float sx, float sy
     p->v.txs.scy = sy;
     p->v.txs.tx = t;
 }
-/* Draw a source rectangle in a texture while retaining the full texture's
- * rotation centre. This supports small articulated sprite pieces without a
- * second PNG for every attack pose. */
+/* draw a source rectangle in a texture while retaining the full texture's
+ * rotation centre. this supports small articulated sprite pieces without a
+ * second png for every attack pose. */
 void tex_region(float x, float y, const char *name, float a, float s, float sx, float sy, float sw, float sh,
                 float ox, float oy) {
     if (!frame_open)
@@ -387,7 +387,7 @@ void tex_region(float x, float y, const char *name, float a, float s, float sx, 
     p->v.txp.tx = t;
 }
 
-/* Unlike a rectangular scissor, this rounds the visible crop itself. */
+/* unlike a rectangular scissor, this rounds the visible crop itself. */
 void tex_region_round(float x, float y, const char *name, float a, float s, float sx, float sy, float sw, float sh,
                       float ox, float oy, float r) {
     if (!frame_open)
@@ -468,7 +468,7 @@ void text_scaled(const char *s, float x, float y, uint32_t c, float sc) {
 
     p->v.tt.s = strdup_safe(s);
     if (!p->v.tt.s) {
-                /* Drop text command on allocation failure. */
+                /* drop text command on allocation failure. */
                 ds_log_err("renderer: no memory to copy text");
         cmd_n = cmd_n - 1;
         return;

@@ -1,5 +1,5 @@
-/* Christmas snowballs, part 2: online hits, simulation, tick and drawing.
- * Included from game.c right after battle_christmas.inc. */
+/* christmas snowballs, part 2: online hits, simulation, tick and drawing.
+ * included from game.c right after battle_christmas.inc. */
 
 static double xmas_seg_hits_online_foe(double ox, double oy, double nx, double ny) {
     double s = 0;
@@ -209,11 +209,11 @@ static void christmas_tick(void) {
 static void xmas_draw_body(double x, double y) {
     double flake_scale = 0.72;
     double flake_half = 32 * flake_scale;
-    /* Plain white ball with a soft halo, in the clean winter style of ebuC's
+    /* plain white ball with a soft halo, in the clean winter style of ebuc's
      * elf kit: no hard blue outline around the snowball. */
     circle(x, y, XMAS_RADIUS + 4, 0x24FFFFFFu);
     circle(x, y, XMAS_RADIUS, RGB(251,251,251));
-    /* Full, clear snowflake; the red hitbox/debug outline is never rendered. */
+    /* full, clear snowflake; the red hitbox/debug outline is never rendered. */
     tex_tint(x - flake_half, y - flake_half, SNOWFLAKE_TEX, 0, flake_scale, RGB(255,255,255));
 }
 
@@ -222,7 +222,7 @@ static void draw_christmas_snowballs(void) {
     double trail_fade = death_trail_alpha();
     double show_bodies = death_active() == 0;
     int s = 0, k = 0;
-    /* Snowball bodies still leave the finisher frame immediately, while their
+    /* snowball bodies still leave the finisher frame immediately, while their
      * already-emitted trail particles ease away through the shared fade. */
     if (christmas_snowballs_on() == 0) {
         return;
@@ -300,7 +300,7 @@ static void draw_christmas_pad(void) {
         label = tr_snowball();
         scale = fit_text_scale(label, christmas_pad_r() * 1.65, 0.55);
     }
-    /* Match punch, dash and ability cooldowns: retain the action colour and
+    /* match punch, dash and ability cooldowns: retain the action colour and
      * replace the label with the rounded-up numeric timer. */
     draw_pad(christmas_pad_x(), christmas_pad_y(), christmas_pad_r(), col, label, scale);
 }

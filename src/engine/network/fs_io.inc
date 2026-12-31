@@ -601,7 +601,7 @@ int net_fs_home(char *dst, size_t cap) {
     if (!dst || cap == 0)
         return 0;
 #if defined(__ANDROID__)
-    /* Never scan shared storage here: on scoped storage that can stall for seconds. */
+    /* never scan shared storage here: on scoped storage that can stall for seconds. */
     if (net_fs_external_dir[0] && net_fs_dir_readable(net_fs_external_dir) == 1) {
         snprintf(dst, cap, "%s", net_fs_external_dir);
         return 1;

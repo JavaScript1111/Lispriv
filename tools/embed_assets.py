@@ -79,8 +79,8 @@ def embed(source: Path, binary: Path) -> tuple[int, int]:
     for name, offset, size in offsets:
         encoded = name.encode("utf-8")
         index += ENTRY.pack(len(encoded), offset, size) + encoded
-    # Align inside the payload (before the index) so the final file ends on an
-    # 8-byte boundary for Authenticode WIN_CERTIFICATE while `start` still
+    # align inside the payload (before the index) so the final file ends on an
+    # 8-byte boundary for authenticode win_certificate while `start` still
     # points to the exact end of `body` with zero ambiguity.
     unpadded_total = len(body) + len(payload) + len(index) + TRAILER.size
     pad_len = (-unpadded_total) % 8

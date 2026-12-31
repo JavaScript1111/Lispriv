@@ -1,4 +1,4 @@
-// Scanline-clipped vertical gradient renderer for rounded buttons.
+// scanline-clipped vertical gradient renderer for rounded buttons.
 
 #include <math.h>
 #include <stdint.h>
@@ -7,8 +7,8 @@ extern "C" void rect(float x, float y, float w, float h, uint32_t color);
 
 namespace {
 
-// Keep the vertical shading clearly visible, but softer than the old glossy
-// 1.24 / 0.72 split.  This preserves depth instead of making faces look flat.
+// keep the vertical shading clearly visible, but softer than the old glossy
+// 1.24 / 0.72 split.  this preserves depth instead of making faces look flat.
 constexpr float kTopShade = 1.16f;
 constexpr float kBottomShade = 0.84f;
 
@@ -33,7 +33,7 @@ uint32_t shade_argb(uint32_t color, float k) {
 }
 
 inline uint32_t mix_channel(uint32_t top_c, uint32_t bottom_c, float t) {
-    // Subtract in float: uint32_t would underflow when the bottom shade is darker.
+    // subtract in float: uint32_t would underflow when the bottom shade is darker.
     float v = static_cast<float>(top_c) +
               (static_cast<float>(bottom_c) - static_cast<float>(top_c)) * t;
     return static_cast<uint32_t>(v + 0.5f);
@@ -46,7 +46,7 @@ uint32_t lerp_argb(uint32_t top, uint32_t bottom, float t) {
     return (top & kAlphaMask) | (r << 16) | (g << 8) | b;
 }
 
-// Compute horizontal corner-arc inset at vertical distance |dy| from arc center.
+// compute horizontal corner-arc inset at vertical distance |dy| from arc center.
 inline float row_inset(float dy, float rad) {
     float d = fabsf(dy);
     if (d >= rad) {
@@ -79,7 +79,7 @@ extern "C" void cb_button_gradient(float x, float y, float w, float h, float rad
     const float cy_top = y + rad;
     const float cy_bottom = y + h - rad;
     const float y_end = y + h;
-    // Emit pixel-aligned scanline strips clipped to [y, y + h].
+    // emit pixel-aligned scanline strips clipped to [y, y + h].
     const int first = static_cast<int>(floorf(y));
     const int last = static_cast<int>(ceilf(y_end));
     for (int py = first; py < last; ++py) {
@@ -88,11 +88,11 @@ extern "C" void cb_button_gradient(float x, float y, float w, float h, float rad
         if (r1 <= r0) {
             continue;
         }
-        // Sample row center clamped to the clipped scanline bounds.
+        // sample row center clamped to the clipped scanline bounds.
         const float rc = fminf(fmaxf(static_cast<float>(py) + 0.5f, r0), r1);
         const float t = (h > 1.0f) ? (rc - y) / h : 0.0f;
         const uint32_t c = lerp_argb(top, bottom, t);
-        // Apply corner-arc inset outside straight side segments.
+        // apply corner-arc inset outside straight side segments.
         float inset = 0.0f;
         if (rc < cy_top) {
             inset = row_inset_for(rc, cy_top, rad);
@@ -106,14 +106,14 @@ extern "C" void cb_button_gradient(float x, float y, float w, float h, float rad
     }
 }
 
-// A small finger-centred diffuse highlight. Rows are conservatively clipped to
-// the rounded face (including both row edges), without changing GPU scissor
-// state or interfering with nested scroll views. Only emitted while held.
+// a small finger-centred diffuse highlight. rows are conservatively clipped to
+// the rounded face (including both row edges), without changing gpu scissor
+// state or interfering with nested scroll views. only emitted while held.
 extern "C" void cb_button_glow(float x, float y, float w, float h, float rad,
                                 float px, float py, float alpha) {
     if (w <= 0 || h <= 0 || alpha <= 0) return;
     rad = fmaxf(0, fminf(rad, fminf(w, h) * 0.5f));
-    /* A soft, local spot directly underneath the finger. */
+    /* a soft, local spot directly underneath the finger. */
     float radius = fmaxf(1, fminf(w * 0.28f, h * 0.90f));
     float top = fmaxf(y, py - radius), bottom = fminf(y + h, py + radius);
     if (top >= bottom) return;

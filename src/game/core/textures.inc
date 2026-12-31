@@ -35,7 +35,7 @@ static void load_textures(void) {
     png_load(ASTRA_BLOCK_PUNCH_TEX);
     png_load(ASTRA_XASTRA_BLOCK_PUNCH_TEX);
     png_load(ASTRA_ARCTIC_BLOCK_PUNCH_TEX);
-    /* Queue all block-hit sprites for GPU upload during startup, not on the
+    /* queue all block-hit sprites for gpu upload during startup, not on the
      * first successful parry; otherwise that first hit falls back to a normal
      * punch until the just-requested texture upload completes. */
     (void)tex_ready(ASTRA_BLOCK_PUNCH_TEX);
@@ -46,16 +46,18 @@ static void load_textures(void) {
     png_load(EBUC_ELF_DESPENSER_TEX);
     candy_tex_ok = png_load(CANDY_TEX);
     png_load(SNOWFLAKE_TEX);
-    /* The battle-pass panorama is a UI texture, so preload it before the
+    /* the battle-pass panorama is a ui texture, so preload it before the
      * pass can be opened instead of making its first scroll frame load it. */
     png_load(BATTLE_PASS_BG);
     png_load(BOSS_TEX);
     png_load(BOSS_PUNCH_TEX);
-    /* High-resolution class cards are real UI assets, not fallbacks.  Loading
-     * them here makes newly added Santa art available in the class list and
+    /* high-resolution class cards are real ui assets, not fallbacks.  loading
+     * them here makes newly added santa art available in the class list and
      * card-based events from the first frame. */
     png_load(ORDINARY_CARD_TEX);
     png_load(AZUM_CARD_TEX);
+    png_load(RUBY_CARD_TEX);
+    png_load(ASTRA_CARD_TEX);
     png_load(AZUM_ZOMBIE_CARD_TEX);
     png_load(EBUC_ELF_CARD_TEX);
     png_load(ASTRA_XASTRA_CARD_TEX);

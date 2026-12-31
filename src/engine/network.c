@@ -1,4 +1,4 @@
-/* Network subsystem and local saves. */
+/* network subsystem and local saves. */
 #include "engine/network/state_storage.inc"
 #include "engine/network/write_secret.inc"
 #include "engine/network/cloud_patch.inc"

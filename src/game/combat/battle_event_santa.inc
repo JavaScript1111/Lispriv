@@ -1,4 +1,4 @@
-/* Event 3 (Ded Moroz): standalone Santa candy throw sharing plates candy state. */
+/* event 3 (ded moroz): standalone santa candy throw sharing plates candy state. */
 
 static void santa_event_begin(void) {
     plates_phase = 3;
@@ -62,7 +62,7 @@ static void draw_event_candies(void) {
             } else if (v > 0.02) {
                 p = clamp(t / plates_candy_pop_time, 0, 1);
                 pop = 1 - (1 - p) * (1 - p);
-                                /* Appears by alpha, still disappears by shrinking. */
+                                /* appears by alpha, still disappears by shrinking. */
                 sc = candy_scale * v;
                 if (sc > 0.02 && pop > 0.02) {
                     hw = 25 * sc;
@@ -89,7 +89,7 @@ static void draw_event_santa(void) {
         double p = plates_santa_t / 0.4;
         pop = 1 - (1 - p) * (1 - p);
     }
-        /* Draw Santa as visual art, independently from battle collision size. */
+        /* draw santa as visual art, independently from battle collision size. */
     double half_px = fighter_sprite_half(player_scale) * pop;
     double sc = fighter_sprite_scale(player_scale) * pop;
     if (sc <= 0.01) {

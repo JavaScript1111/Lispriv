@@ -1,4 +1,4 @@
-/* Core runtime functions. */
+/* core runtime functions. */
 #include "engine/runtime/core.inc"
 #include "engine/runtime/values.inc"
 #include "engine/input/backspace_repeat.h"

@@ -12,8 +12,8 @@
 #define RECORD_CTRL_YOUTUBE 3
 #define RECORD_CTRL_CANCEL 4
 
-/* Native Android controls are shown in a secure player-only layer while the
- * app-owned video stays clean. This flag avoids JNI work once that
+/* native android controls are shown in a secure player-only layer while the
+ * app-owned video stays clean. this flag avoids jni work once that
  * layer has already been removed. */
 static double recording_native_controls_visible;
 
@@ -38,8 +38,8 @@ static const char *recording_settings_label(void) {
 }
 
 static double recording_clean_view(void) {
-    /* The countdown and start request leave the normal game frame untouched.
-     * Only frames actually entering the encoder omit joystick/action artwork. */
+    /* the countdown and start request leave the normal game frame untouched.
+     * only frames actually entering the encoder omit joystick/action artwork. */
     return recording_phase == RECORDING_ACTIVE || recording_phase == RECORDING_STOPPING;
 }
 
@@ -88,8 +88,8 @@ static void recording_choose(double preset) {
         recording_notice(1);
         return;
     }
-    /* Record gameplay rather than the Settings page. Recorder preparation and the
-     * countdown complete over the lobby, ready for the player to press Play. */
+    /* record gameplay rather than the settings page. recorder preparation and the
+     * countdown complete over the lobby, ready for the player to press play. */
     if (game_state == ST_SETTINGS) start_transition(ST_LOBBY);
 }
 

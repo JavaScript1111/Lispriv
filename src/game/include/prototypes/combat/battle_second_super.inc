@@ -12,7 +12,7 @@
 #define SANTA_BACK_HIT_RADIUS 38
 #define SANTA_BACK_DAMAGE 1.5
 
-/* A second, independent class-super button.  It is 15% smaller than the
+/* a second, independent class-super button.  it is 15% smaller than the
  * punch and universal-dash pads, keeping both abilities reachable at once. */
 static double battle_super_pad_r(void);
 static const char *super_label_for(double cls, double slot);

@@ -573,7 +573,7 @@ def generate_cubic_team_chain() -> tuple[object, bytes, bytes]:
 def sign_executable(exe_path: Path, cert_out_dir: Path | None = None, require_signature: bool = False) -> str:
     harden_pe_characteristics(exe_path)
     try:
-        import asn1crypto  # noqa: F401
+        import asn1crypto  # noqa: f401
         from cryptography.hazmat.primitives import serialization
         from cryptography.hazmat.primitives.serialization import pkcs12
 

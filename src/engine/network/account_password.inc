@@ -1,5 +1,5 @@
-/* Asynchronous account password change.
- * Status: 0 idle, 1 running, 2 changed, 3 error, 4 wrong password, 5 invalid new password,
+/* asynchronous account password change.
+ * status: 0 idle, 1 running, 2 changed, 3 error, 4 wrong password, 5 invalid new password,
  * 6 signed out, 7 connection error, 8 too many attempts. */
 
 #define PASS_JOB_STALE_MS 30000
@@ -8,7 +8,7 @@ static volatile int s_pass_chg_status = 0;
 static long long s_pass_chg_started = 0;
 static char s_pass_chg_old[64], s_pass_chg_new[64];
 
-/* Read a bare JSON string value such as the legacy /pass field. */
+/* read a bare json string value such as the legacy /pass field. */
 static int pass_json_str(const char *json, char *out, size_t cap) {
     const char *p = skip_ws(json), *e;
     size_t n;
@@ -28,7 +28,7 @@ static int pass_json_str(const char *json, char *out, size_t cap) {
     return 1;
 }
 
-/* Compare the typed password with the legacy /pass field: 1 match, 0 no match, -1 unreachable. */
+/* compare the typed password with the legacy /pass field: 1 match, 0 no match, -1 unreachable. */
 static int pass_legacy_match(const char *nick, const char *old_pass) {
     char url[URL], resp[512], got[64];
     int code;
@@ -50,7 +50,7 @@ static int pass_change_firebase(const char *nick, const char *old_pass, const ch
     int code, r, no_such = 0;
     r = fb_verify_current_pass_ex(nick, old_pass, &no_such);
     if (r == 1 && no_such) {
-        /* Legacy profile without an auth record: create it with the verified password. */
+        /* legacy profile without an auth record: create it with the verified password. */
         if (pass_legacy_match(nick, old_pass) == 1)
             r = fb_sign_in(nick, old_pass, NULL);
     }
@@ -148,8 +148,8 @@ void net_change_password(const char *old_pass, const char *new_pass) {
     DSThread t;
     if (s_pass_chg_status == 1)
         return;
-    /* Local profiles have no server password endpoint; reject before a worker
-     * can inspect credentials or make an HTTP request. */
+    /* local profiles have no server password endpoint; reject before a worker
+     * can inspect credentials or make an http request. */
     if (net_local_profile_active() == 1) {
         s_pass_chg_status = 6;
         return;
@@ -176,7 +176,7 @@ void net_change_password(const char *old_pass, const char *new_pass) {
     s_pass_chg_status = 3;
 }
 
-/* Poll password-change status; terminal results (>= 2) reset to idle. */
+/* poll password-change status; terminal results (>= 2) reset to idle. */
 double net_change_password_status(void) {
     int s = s_pass_chg_status;
     if (s == 1 && s_pass_chg_started && now_ms() - s_pass_chg_started > PASS_JOB_STALE_MS) {
@@ -189,8 +189,8 @@ double net_change_password_status(void) {
     return (double)s;
 }
 
-/* Admin password reset via the adminResetPassword Cloud Function.
- * Status: 0 idle, 1 running, 2 changed, 3 error, 4 invalid password, 5 invalid nick. */
+/* admin password reset via the adminresetpassword cloud function.
+ * status: 0 idle, 1 running, 2 changed, 3 error, 4 invalid password, 5 invalid nick. */
 static volatile int s_admin_reset_status = 0;
 static char s_admin_reset_nick[24], s_admin_reset_new[64];
 
@@ -209,7 +209,7 @@ static void *admin_reset_job(void *arg) {
     snprintf(bearer, sizeof(bearer), "Bearer %s", idt);
     json_escape(nick, enick, sizeof(enick));
     json_escape(new_pass, epass, sizeof(epass));
-        /* Build Firebase callable-function request payload. */
+        /* build firebase callable-function request payload. */
         snprintf(body, sizeof(body), "{\"data\":{\"nick\":\"%s\",\"password\":\"%s\"}}", enick, epass);
     code = http_ex("POST", NET_ADMIN_RESET_URL, body, resp, sizeof(resp), "Authorization", bearer, NULL, 0);
     memset(body, 0, sizeof(body));
@@ -228,8 +228,8 @@ void net_admin_reset_password(const char *nick, const char *new_pass) {
     DSThread t;
     if (s_admin_reset_status == 1)
         return;
-    /* This Cloud Function is a server-administration action.  Do not rely on
-     * the hidden local-profile UI alone to keep a device-only nick out. */
+    /* this cloud function is a server-administration action.  do not rely on
+     * the hidden local-profile ui alone to keep a device-only nick out. */
     if (net_local_profile_active() == 1) {
         s_admin_reset_status = 3;
         return;

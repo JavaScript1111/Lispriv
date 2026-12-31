@@ -56,8 +56,8 @@ tasks.register('prepareBundleManifest') {
     outputs.file(bundleManifest)
     doLast {
         bundleManifest.parentFile.mkdirs()
-        // AGP 8 gets the namespace from android.namespace; remove the legacy
-        // package attribute from this generated copy only. The APK pipeline
+        // agp 8 gets the namespace from android.namespace; remove the legacy
+        // package attribute from this generated copy only. the apk pipeline
         // continues to use the original manifest unchanged.
         def xml = sourceManifest.getText('UTF-8').replaceFirst(/package="com\.cb4"\s*/, '')
         bundleManifest.setText(xml, 'UTF-8')

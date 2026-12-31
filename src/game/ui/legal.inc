@@ -1,4 +1,4 @@
-/* Legal documents overlay, personal data consent flow, and startup warning. */
+/* legal documents overlay, personal data consent flow, and startup warning. */
 
 static double docs_page;
 /* 1 when requesting personal data consent from an already signed-in player. */
@@ -8,7 +8,7 @@ static double login_consent;
 
 static double consent_ok(void) { return settings_pd_consent_version() >= LEGAL_DOCS_VERSION ? 1 : 0; }
 
-/* Guest play is deliberately unavailable: after the mandatory warning, and
+/* guest play is deliberately unavailable: after the mandatory warning, and
  * after any sign-out, the only choices are a local or online account. */
 static void require_account_login(void) {
     login_after = ST_LOBBY;
@@ -35,7 +35,7 @@ static void docs_close(void) {
     docs_open = 0;
     docs_ask = 0;
     ui_nav_gen = ui_nav_gen + 1;
-    /* Documents may be read before selecting an account at startup.  Closing
+    /* documents may be read before selecting an account at startup.  closing
      * them returns to the mandatory account choice, never a guest lobby. */
     if (warn_open == 0 && game_state != ST_LOGIN && net_login_status() != 2) {
         require_account_login();
@@ -76,7 +76,7 @@ static double docs_next_x(void) { return center_x(docs_row_w()) + docs_row_w() -
 static double docs_mid_w(void) { return docs_row_w() - 2 * docs_nav_w() - 32; }
 static double docs_mid_x(void) { return center_x(docs_mid_w()); }
 
-/* Documents are an overlay rather than a game state. Keep page text and the
+/* documents are an overlay rather than a game state. keep page text and the
  * backdrop fixed; its controls use the shared in-place squeeze/fade. */
 static double docs_content_offset(void) {
     double base_x = center_x(docs_row_w());
@@ -94,7 +94,7 @@ static double docs_has_mid(void) {
     return docs_page == LEGAL_PAGE_RIGHTS && net_login_status() == 2;
 }
 
-/* In question mode the second button, Decline, sits one row lower. */
+/* in question mode the second button, decline, sits one row lower. */
 static double docs_refuse_y(void) { return docs_row_y() + btn_h + 14; }
 
 static double hit_docs_close(double x, double y) { return back_hit(x, y); }
@@ -166,7 +166,7 @@ static void draw_docs(void) {
 
 /* --- touches ----------------------------------------------------------- */
 
-/* The legal documents have ordinary controls only: each of them claims
+/* the legal documents have ordinary controls only: each of them claims
  * itself on the touch and runs on the release. */
 #define DOCS_CTRL_NONE 0
 #define DOCS_CTRL_CLOSE 1
@@ -222,12 +222,12 @@ static void touch_docs(double x, double y, double action, double id) {
                 start_action_transition(docs_agree);
                 return;
             }
-            /* Deletion lives on the account screen: password and swipe right. */
+            /* deletion lives on the account screen: password and swipe right. */
             start_action_transition(acct_delete_window);
             return;
         }
         if (kind == DOCS_CTRL_REFUSE) {
-            /* Sign out to offline mode when personal data consent is declined. */
+            /* sign out to offline mode when personal data consent is declined. */
             start_action_transition(docs_refuse);
         }
         return;
@@ -242,7 +242,7 @@ static void touch_docs(double x, double y, double action, double id) {
 }
 
 static void docs_tick(void) {
-    /* Prompt signed-in accounts once per launch when consent version is outdated. */
+    /* prompt signed-in accounts once per launch when consent version is outdated. */
     if (docs_open == 0 && acct_open == 0 && docs_asked == 0 && warn_open == 0 && studio_open == 0 &&
         t_dir == 0 &&
         game_state == ST_LOBBY && net_login_status() == 2 && net_local_profile_active() == 0 && consent_ok() == 0) {
@@ -291,7 +291,7 @@ static void draw_login_consent(void) {
                         fit_text_scale(tr_consent_more(), login_more_w() - 24, 0.5));
 }
 
-/* Bilingual startup epilepsy and terms warning text. */
+/* bilingual startup epilepsy and terms warning text. */
 static const char *const warn_ru[] = {"Внимание", "В игре есть яркие вспышки и быстрая",
                                       "смена цветов (диско-режим в онлайне).", "При эпилепсии или чувствительности",
                                       "к свету играйте осторожно.", "Нажимая кнопку согласия, вы принимаете",
@@ -322,7 +322,7 @@ static void warn_block(const char *const *lines, double y, uint32_t body) {
     }
 }
 
-/* Draw startup warning button using overlay press channel. */
+/* draw startup warning button using overlay press channel. */
 static void warn_button(const char *label, double bx, double bw) {
     double by = warn_btn_y();
     double scale = fit_text_scale(label, bw - 24, 0.8);
@@ -339,7 +339,7 @@ static void draw_warning(void) {
     rect(0, 0, screen_w, screen_h, warn_rgb(0));
     uint32_t body = warn_rgb(text_color);
     double y = clamp(screen_h / 2 - 244, 8, screen_h);
-        /* Game language first (picked from the phone language), the copy below. */
+        /* game language first (picked from the phone language), the copy below. */
     warn_block(language == 1 ? warn_ru : warn_en, y, body);
     warn_block(language == 1 ? warn_en : warn_ru, y + 214, body);
     draw_age_mark(screen_w - screen_margin - 96, back_y, 96, body);
@@ -352,7 +352,7 @@ static void draw_warning(void) {
     warn_button(label, warn_btn_x(), warn_btn_w());
 }
 
-/* Open startup epilepsy warning on launch. */
+/* open startup epilepsy warning on launch. */
 static void start_gate_init(void) {
     warn_open = 1;
     warn_a = 1;
@@ -371,7 +371,7 @@ static void legal_accept(void) {
     settings_mark_legal();
 }
 
-/* The startup warning has two ordinary buttons. */
+/* the startup warning has two ordinary buttons. */
 #define WARN_CTRL_NONE 0
 #define WARN_CTRL_DOCS 1
 #define WARN_CTRL_ACCEPT 2

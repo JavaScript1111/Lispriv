@@ -1,4 +1,4 @@
-/* Desktop and headless entry point for Cubic Battle 4. */
+/* desktop and headless entry point for cubic battle 4. */
 #ifndef _POSIX_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
 #endif
@@ -72,10 +72,10 @@ static uint64_t prev_loop_ns = 0;
 static double frame_seconds = 0.0;
 static int phys_w = 0, phys_h = 0;
 static Buffer g_frame = {0};
-static int pc_fixed_step_ms = 0; /* headless: deterministic 60 Hz */
+static int pc_fixed_step_ms = 0; /* headless: deterministic 60 hz */
 
-/* The app-owned Android recorder is platform-specific; desktop builds keep
- * the same game API and report the recorder as unavailable. */
+/* the app-owned android recorder is platform-specific; desktop builds keep
+ * the same game api and report the recorder as unavailable. */
 int ds_recording_supported(void) { return 0; }
 int ds_recording_prepare(int preset) { (void)preset; return 0; }
 int ds_recording_begin(void) { return 0; }
@@ -115,7 +115,7 @@ static void apply_screen_size(void) {
     screen_h = phys_h;
 }
 
-/* ---- game hooks, protected exactly like on Android ---------------------- */
+/* ---- game hooks, protected exactly like on android ---------------------- */
 static void protected_game_init(void *userdata) { game_init((AAssetManager *)userdata); }
 static void protected_game_reset(void *userdata) {
     (void)userdata;
@@ -461,7 +461,7 @@ static void pc_migrate_from_dir(const char *src_dir, const char *dst_dir) {
 #endif
 }
 
-/* Resolve persistent user save directory unless overridden by --data or PC_DATA_PATH,
+/* resolve persistent user save directory unless overridden by --data or pc_data_path,
  * migrating legacy cb4_data saves so updates across folders/versions keep extra passwords and progress. */
 static void pc_data_dir(const char *dir, char *out, size_t cap) {
     char exe_dir[1024], leg[1280];
@@ -521,7 +521,7 @@ static void pc_data_dir(const char *dir, char *out, size_t cap) {
 #endif
 }
 
-/* Resolve asset directory from working directory or executable folder. */
+/* resolve asset directory from working directory or executable folder. */
 static void pc_resolve_assets(const char *given, char *out, size_t cap) {
     FILE *probe;
     char exe_dir[1024];
@@ -545,7 +545,7 @@ static void pc_resolve_assets(const char *given, char *out, size_t cap) {
     snprintf(out, cap, "%s/%s", exe_dir, given);
 }
 
-/* Seed PRNG deterministically in headless mode or from clock/PID in window mode. */
+/* seed prng deterministically in headless mode or from clock/pid in window mode. */
 static void pc_seed_random(int fixed) {
     if (fixed) {
         srand(1);
@@ -558,7 +558,7 @@ static void pc_seed_random(int fixed) {
 #endif
 }
 
-/* Headless runs have no system dialog. CB4_SAVE_TO points the save hook at a
+/* headless runs have no system dialog. cb4_save_to points the save hook at a
  * file, which is how the texture pack export is tested end to end. */
 static int pc_dialog_save_env(const char *name, char *dst, int cap) {
     const char *wanted = getenv("CB4_SAVE_TO");

@@ -47,7 +47,7 @@ static void draw_status_aura(double x, double y, double size, double rgb, double
 
 static void draw_remote_snow(void) {
     double s = 0;
-    /* Remote snowballs disappear during the kill animation, like all other
+    /* remote snowballs disappear during the kill animation, like all other
      * snowflakes/snowballs: the death sequence owns the frame. */
     if (death_active() == 1) {
         return;
@@ -71,7 +71,7 @@ static void draw_remote_snow(void) {
 
 static void finish_game(double result) {
     finished = result;
-    /* Freeze and clear attack state before drawing the result. In particular,
+    /* freeze and clear attack state before drawing the result. in particular,
      * hitbox alpha must not survive the death-animation pause. */
     aim_a = 0;
     enemy_punch_a = 0;
@@ -125,7 +125,7 @@ static void finish_game(double result) {
     enemy->hit = 0;
     enemy_super_kind = 0;
     enemy_grab_clear();
-    /* Clear CodeCracker trails, Azum revive bursts, dust, motion ghosts,
+    /* clear codecracker trails, azum revive bursts, dust, motion ghosts,
      * status auras, shields and turret explosions immediately on win/loss. */
     codecracker_super_t = 0;
     enemy_codecracker_t = 0;
@@ -228,7 +228,7 @@ static void finish_game(double result) {
     }
     if ((result == 1 || result == 2) && cups_awarded == 0) {
         cups_awarded = 1;
-        /* Wins and losses both advance only the character used in this fight.
+        /* wins and losses both advance only the character used in this fight.
          * cups_awarded is the shared one-shot guard for local and online play. */
         award_class_rank_xp(player_class);
         award_battle_result(result);
@@ -302,12 +302,12 @@ static double player_punching_now(void) {
 }
 
 static double player_visual_punching(void) {
-    /* Generic punch and dash poses apply to classes that own those actions.
-     * Astra's dedicated counterattack keeps its own pose below. */
+    /* generic punch and dash poses apply to classes that own those actions.
+     * astra's dedicated counterattack keeps its own pose below. */
     if (punch_left > 0 || dash_active > 0) {
         return 1;
     }
-    /* The active parry uses Astra's block sprite. Once the player launches
+    /* the active parry uses astra's block sprite. once the player launches
      * the unlocked counterattack, switch to the real punch sprite instead of
      * continuing to attack with the block animation. */
     if (astra_parry_hit_t > 0) {
@@ -325,10 +325,16 @@ static void draw_player_shadow_layer(void) {
     double px = player->x + cos(pang) * sh;
     double py = player->y + sin(pang) * sh;
     double alpha = death_fade_of(FLOOK_ME) * death_killer_fade_of(FLOOK_ME);
+    if (ruby_offline_invisible() == 1) alpha = alpha * 0.12;
     death_collapse_pose(FLOOK_ME, &px, &py, &pang);
     if (santa_back_active && quick_dash_t > 0)
         pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
     pang = fighter_loutka_draw_angle(FLOOK_ME, fighter_look_of(FLOOK_ME), pang);
+    /* a transformed ruby is a block: its shadow is drawn with the block
+     * itself, so there is no fighter shadow here. */
+    if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL && death_active() == 0) {
+        return;
+    }
     draw_fighter_shadow(px, py, pang, fighter_look_of(FLOOK_ME),
                         fighter_pose_of(FLOOK_ME, death_strike_pose(FLOOK_ME, player_visual_punching())), alpha);
 }
@@ -356,11 +362,11 @@ static void draw_guard(double x, double y, double angle, double on, double scale
 }
 
 static double player_purple_guard_visible(void) {
-    /* Astra's parry hit is communicated by her sprite, not a purple aura. */
+    /* astra's parry hit is communicated by her sprite, not a purple aura. */
     if (class_is_astra(player_class) == 1) {
         return 0;
     }
-    /* Keep the borrowed shield's ring hidden during its own hit pose too. */
+    /* keep the borrowed shield's ring hidden during its own hit pose too. */
     return astra_parry_hit_t > 0 ? 0 : astra_parry_active();
 }
 
@@ -373,6 +379,58 @@ static void draw_purple_guard(double x, double y, double on, double scale) {
     ring(x, y, r, clamp(r * 0.13, 3, 5), 0xD8B35CFF);
 }
 
+/* one arena block centred on x,y, exactly like the themed arena obstacles:
+ * stone is a random-size arena wall block (rolled width and height), ice is
+ * an exact copy of a winter arena ice block (frosted glass in ultra winter
+ * graphics). */
+static void draw_ruby_form_block(double x, double y, double form, double alpha) {
+    if (form == RUBY_FORM_STONE) {
+        double rx = ruby_block_rx >= 1 ? ruby_block_rx : 40;
+        double ry = ruby_block_ry >= 1 ? ruby_block_ry : 40;
+        double w = rx * 2, h = ry * 2;
+        double bx = x - rx, by = y - ry;
+        double radius = fmin(14, fmin(w, h) / 2);
+        draw_block_shadow(x, y, rx, ry, radius, alpha);
+        unsigned base_a = (unsigned)(int)(255.0 * alpha + 0.5);
+        roundrect(bx, by, w, h, radius, (base_a << 24) | 0x9AA8ADu);
+        if (alpha >= 0.99) {
+            tex_region_round(bx, by, SNOW_TEX, 0, 1, 0, 0, w, h, 0, 0, radius);
+        }
+        roundrect(bx, by, w, h, radius, ((unsigned)(int)(0.40 * alpha * 255.0 + 0.5) << 24) | 0x000000u);
+        roundrect_sunlight(bx, by, w, h, radius, 0.85 * alpha);
+        return;
+    }
+    double r = ruby_block_r >= 1 ? ruby_block_r : ICE_HALF;
+    draw_block_shadow(x, y, r, r, 10, alpha);
+    unsigned a = (unsigned)(int)(0.42 * alpha * 255.0 + 0.5);
+    unsigned edge = (unsigned)(int)(0.85 * alpha * 255.0 + 0.5);
+    if (ultra_graphics == 1 && winter_theme_on() == 1) {
+        double d = r * 2;
+        double x0 = x - r, y0 = y - r;
+        unsigned blur_outer = (unsigned)(int)(0.16 * alpha * 255.0 + 0.5);
+        unsigned blur_mid = (unsigned)(int)(0.24 * alpha * 255.0 + 0.5);
+        unsigned frost = (unsigned)(int)(0.34 * alpha * 255.0 + 0.5);
+        unsigned sheen = (unsigned)(int)(0.26 * alpha * 255.0 + 0.5);
+        if (blur_outer > 0) {
+            roundrect(x0 - 6, y0 - 6, d + 12, d + 12, 14, (blur_outer << 24) | 0xDDEEFFu);
+        }
+        if (blur_mid > 0) {
+            roundrect(x0 - 3, y0 - 3, d + 6, d + 6, 12, (blur_mid << 24) | 0xC8E4F8u);
+        }
+        if (frost > 0) {
+            roundrect(x0, y0, d, d, 10, (frost << 24) | 0xEAF6FFu);
+        }
+        roundrect(x0, y0, d, d, 10, (a << 24) | 0x9BD8F7u);
+        roundrect(x0 + 4, y0 + 4, d - 8, d * 0.42, 7, (sheen << 24) | 0xFFFFFFu);
+        roundrect_sunlight(x0, y0, d, d, 10, 0.95 * alpha);
+        roundrect_outline(x0, y0, d, d, 10, 3, (edge << 24) | 0xE8F6FFu);
+        return;
+    }
+    roundrect(x - r, y - r, r * 2, r * 2, 10, (a << 24) | 0x9BD8F7u);
+    roundrect_sunlight(x - r, y - r, r * 2, r * 2, 10, 0.95 * alpha);
+    roundrect_outline(x - r, y - r, r * 2, r * 2, 10, 3, (edge << 24) | 0xE8F6FFu);
+}
+
 static void draw_player_body_layer(void) {
     double punching = fighter_pose_of(FLOOK_ME, death_strike_pose(FLOOK_ME, player_visual_punching()));
     double look = fighter_look_of(FLOOK_ME);
@@ -381,33 +439,56 @@ static void draw_player_body_layer(void) {
     double px = player->x + cos(pang) * sh;
     double py = player->y + sin(pang) * sh;
     double alpha = death_fade_of(FLOOK_ME) * death_killer_fade_of(FLOOK_ME);
+    /* offline invisibility fades the local ruby, like a remote one online. */
+    if (ruby_offline_invisible() == 1) alpha = alpha * 0.12;
     death_collapse_pose(FLOOK_ME, &px, &py, &pang);
     if (santa_back_active && quick_dash_t > 0)
         pang += (1 - quick_dash_t / (quick_dash_time * SANTA_BACK_DASH_SCALE)) * 4 * pi;
     double draw_angle = fighter_loutka_draw_angle(FLOOK_ME, look, pang);
-    if (look != LOOK_NONE && alpha >= 1) {
-        draw_motion_ghosts(px, py, mb_dx, mb_dy, fighter_sprite_half(player_scale),
-                           fighter_sprite_scale(player_scale), look_tex(look, punching), sprite_a(draw_angle));
+    /* stone/ice transformation replaces the fighter entirely in the local
+     * view: no character sprite, tint or dash trail - only the arena-material
+     * block, sized to cover the whole rotated sprite silhouette. */
+    double block_form = player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL &&
+                        death_active() == 0 ? 1 : 0;
+    if (block_form == 0) {
+        if (look != LOOK_NONE && alpha >= 1) {
+            draw_motion_ghosts(px, py, mb_dx, mb_dy, fighter_sprite_half(player_scale),
+                               fighter_sprite_scale(player_scale), look_tex(look, punching), sprite_a(draw_angle));
+        }
+        if (((dash_active > 0 && dash_windup_t <= 0 && death_active() == 0) ||
+             death_local_dash_trail_visible() == 1) && look != LOOK_NONE && alpha >= 1) {
+            draw_dash_cube_trail(px, py, pang, look, punching, player_scale);
+        }
+        draw_fighter_body_stretched(px, py, draw_angle, look, punching, alpha, punch_visual_stretch());
+        double self_tint = player_class == CLASS_RUBY
+            ? (ruby_form == RUBY_FORM_STONE ? 0x70A0A0A0
+               : ruby_form == RUBY_FORM_ICE ? 0x70A0C8FF : 0x70D82040)
+            : codecracker_tint_local();
+        double run_bright = 0;
+        if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_NORMAL && ruby_run_t > 0) {
+            double gnx = 0, gny = 0;
+            if (ruby_near_wall(&gnx, &gny) == 1)
+                run_bright = 1;
+        }
+        if (run_bright == 1) {
+            /* beside a wall the running ruby glows brighter: no darkening
+             * self tint, plus a soft oversized white halo. the tint alpha
+             * byte stays below 0x80 because draw_fighter_tint casts
+             * through (int), which saturates above that. */
+            draw_fighter_tint(px, py, draw_angle, look, punching, player_scale * 1.15,
+                              death_tint_alpha(0x3FFFFFFF, alpha));
+        } else {
+            draw_fighter_tint(px, py, draw_angle, look, punching, player_scale,
+                              death_tint_alpha(self_tint, alpha));
+        }
     }
-    if (((dash_active > 0 && dash_windup_t <= 0 && death_active() == 0) ||
-         death_local_dash_trail_visible() == 1) && look != LOOK_NONE && alpha >= 1) {
-        draw_dash_cube_trail(px, py, pang, look, punching, player_scale);
-    }
-    draw_fighter_body_stretched(px, py, draw_angle, look, punching, alpha, punch_visual_stretch());
-    double self_tint = player_class == CLASS_RUBY
-        ? (ruby_form == RUBY_FORM_STONE ? 0x70A0A0A0
-           : ruby_form == RUBY_FORM_ICE ? 0x70A0C8FF : 0x70D82040)
-        : codecracker_tint_local();
-    draw_fighter_tint(px, py, draw_angle, look, punching, player_scale, death_tint_alpha(self_tint, alpha));
-    draw_guard(player->x, player->y, player->angle, player_block * alpha, player_scale);
-    draw_purple_guard(player->x, player->y, player_purple_guard_visible() * alpha, player_scale);
-    if (player_class == CLASS_RUBY && ruby_form != RUBY_FORM_NORMAL) {
-        /* Transformed into an object: draw a bold, clearly visible outline so
-         * the stone/ice form is obvious on the battlefield. */
-        double ring_col = ruby_form == RUBY_FORM_STONE ? 0xE0AAAAAA : 0xE0BBDDFF;
-        double ring_col2 = ruby_form == RUBY_FORM_STONE ? 0x80606060 : 0x8088AAFF;
-        ring(player->x, player->y, 46 * player_scale, 7, ring_col);
-        ring(player->x, player->y, 34 * player_scale, 4, ring_col2);
+    /* a hidden or transformed ruby shows no guard rings. */
+    double guard_alpha = ruby_offline_invisible() == 1 || block_form == 1 ? 0 : alpha;
+    draw_guard(player->x, player->y, player->angle, player_block * guard_alpha, player_scale);
+    draw_purple_guard(player->x, player->y, player_purple_guard_visible() * guard_alpha, player_scale);
+    if (block_form == 1) {
+        /* stone wears the random-size arena wall block, ice the winter block. */
+        draw_ruby_form_block(player->x, player->y, ruby_form, alpha);
     }
 }
 
@@ -432,7 +513,7 @@ static double enemy_visual_punching(void) {
     if (class_is_astra(enemy_class) == 1 && egrab_parry_t > 0) {
         return 2;
     }
-    /* Bot counterattacks use the punch sprite, matching the local Astra. */
+    /* bot counterattacks use the punch sprite, matching the local astra. */
     if (class_is_astra(enemy_class) == 1 && enemy_grab_punching() == 1) {
         return 1;
     }
@@ -473,7 +554,7 @@ static void draw_enemy_hitbox(void) {
     }
 }
 
-/* A short straight-line estimate from currently observed motion, not a
+/* a short straight-line estimate from currently observed motion, not a
  * promise of the bot's next decision or a remote player's future input. */
 static double enemy_path_endpoint(double x, double y, double vx, double vy, double half,
                                   double *out_x, double *out_y) {
@@ -556,11 +637,11 @@ static void draw_enemy_body(void) {
             } else {
                 tex(ex - ehw, ey - ehw, art, sprite_a(draw_angle), es);
             }
-            /* Use the exact same directional-light path and strength as the
+            /* use the exact same directional-light path and strength as the
              * local and online fighters. */
             draw_fighter_sunlight(ex, ey, ehw, art, sprite_a(draw_angle), es, look);
         } else {
-            /* The shared death collapse fades the fallen fighter out. */
+            /* the shared death collapse fades the fallen fighter out. */
             tex_alpha(ex - ehw, ey - ehw, art, sprite_a(draw_angle), es, alpha);
         }
     }
@@ -591,7 +672,7 @@ static void draw_pad(double cx, double cy, double r, uint32_t col, const char *l
         return;
     }
     r = r * visible;
-    /* Consume the shared press pulse, but keep the action colour stable. All
+    /* consume the shared press pulse, but keep the action colour stable. all
      * combat pads communicate cooldown with the same numeric label. */
     (void)button_press_k_round(draw_x - r, cy - r, r * 2, r * 2, r);
     circle(draw_x, cy, r, ui_alpha_color(col, alpha));
@@ -607,7 +688,7 @@ static void draw_super_pad(double cx, double cy, uint32_t col, const char *label
     if (visible <= 0.001 || alpha <= 0.001) {
         return;
     }
-    /* Keep each ability's color stable while cooling down or unavailable;
+    /* keep each ability's color stable while cooling down or unavailable;
      * the label communicates state without recoloring the action button. */
     circle(draw_x, cy, r, ui_alpha_color(col, alpha));
     ring(draw_x, cy, r, 2, ui_alpha_color(0x000000u, alpha));
@@ -625,8 +706,8 @@ static void draw_super_pad(double cx, double cy, uint32_t col, const char *label
 #define SUPER_PAD_FIRST_COL 0x7E2ECEu
 #define SUPER_PAD_SECOND_COL 0x1FA855u
 
-/* Mirror the touch controls into Android's secure player layer while the
- * app-owned encoder reads the clean game window underneath. The layer uses
+/* mirror the touch controls into android's secure player layer while the
+ * app-owned encoder reads the clean game window underneath. the layer uses
  * the same positions, colours, opacity, font, scales, cooldown labels and
  * class availability as this path, so the live presentation stays stable. */
 static void recording_show_native_controls(void) {
@@ -765,11 +846,11 @@ static void recording_show_native_controls(void) {
 }
 
 static void draw_controls(void) {
-    /* Touch regions stay live while recording. A secure player-layer copy
+    /* touch regions stay live while recording. a secure player-layer copy
      * remains visible on the phone but is excluded from the resulting video. */
     if (recording_clean_view() == 1) {
         recording_show_native_controls();
-        /* Back is drawn after the hurt flash by each battle screen. */
+        /* back is drawn after the hurt flash by each battle screen. */
         return;
     }
     recording_hide_native_controls();
@@ -790,7 +871,7 @@ static void draw_controls(void) {
         punch_label = ds_num_to_string(floor(punch_cd + 0.999));
         punch_label_scale = 0.92;
     }
-    /* Every class, including Astra, keeps the basic attack available. */
+    /* every class, including astra, keeps the basic attack available. */
     draw_pad(atk_x, atk_y, battle_pad_r(), 0xE94560, punch_label, punch_label_scale);
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
         const char *left_label = dodge_left_cd > 0 ? ds_num_to_string(ceil(dodge_left_cd)) : "<";
@@ -839,16 +920,22 @@ static void draw_controls(void) {
             second_left = 0;
             second_disabled = codecracker_super_t > 0 ? 0 : 1;
         }
+        else if (player_class == CLASS_RUBY) {
+            /* the first pad is run: show its remaining active time. */
+            first_left = ruby_run_t;
+            first_disabled = ruby_run_t > 0 ? 1 : 0;
+        }
         draw_super_pad(atk2_x, atk2_y, first_col, first, first_left, first_disabled);
         draw_super_pad(atk3_x, atk3_y, second_col, second, second_left, second_disabled);
         if (player_class == CLASS_RUBY) {
-            /* Ruby's crash is always ready: it is an emergency exit, not a
+            /* ruby's crash is always ready: it is an emergency exit, not a
              * cooldown action, so it shows no countdown. */
             draw_super_pad(atk4_x, atk4_y, SUPER_PAD_SECOND_COL, super_label_for(player_class, 3), 0, 0);
-            /* Class switch and invisibility show their active duration as the
-             * countdown and are disabled while the effect is running. */
+            /* the switch pad runs the same transformation cycle as the stone
+             * pad, so it shows the shared transform cooldown; invisibility
+             * shows its active duration and is disabled while running. */
             draw_super_pad(atk5_x, atk5_y, SUPER_PAD_FIRST_COL, super_label_for(player_class, 4),
-                           ruby_switch_t, ruby_switch_t > 0 ? 1 : 0);
+                           super_cd, super_cd > 0 ? 1 : 0);
             draw_super_pad(atk6_x, atk6_y, SUPER_PAD_FIRST_COL, super_label_for(player_class, 5),
                            ruby_invis_t, ruby_invis_t > 0 ? 1 : 0);
         }
@@ -918,7 +1005,7 @@ static void draw_game(void) {
     draw_candies();
     draw_christmas_snowballs();
     draw_ice();
-    /* The scripted H4c4k0r props are an interface overlay, not map props. */
+    /* the scripted h4c4k0r props are an interface overlay, not map props. */
     battle_camera_end();
     draw_hacker_world();
     battle_camera_begin();
@@ -938,16 +1025,18 @@ static void draw_game(void) {
     draw_codecracker_fx_local();
     draw_azum_revive_fx();
     tick_fighter_blends();
-    draw_player_body_layer();
-    draw_status_aura(player->x, player->y, player->size, freeze_rgb, freeze_rim, pfreeze_a * death_killer_fade_of(FLOOK_ME));
-    draw_status_aura(player->x, player->y, player->size, poison_rgb, poison_rim, ppoison_a * death_killer_fade_of(FLOOK_ME));
-    draw_status_aura(player->x, player->y, player->size, stun_rgb, stun_rim, pstun_a * death_killer_fade_of(FLOOK_ME));
     draw_codecracker_fx_enemy();
     draw_enemy_body();
     double enemy_death_alpha = death_fade_of(FLOOK_BOT) * death_killer_fade_of(FLOOK_BOT);
     draw_status_aura(enemy->x, enemy->y, enemy->size, freeze_rgb, freeze_rim, freeze_a * enemy_death_alpha);
     draw_status_aura(enemy->x, enemy->y, enemy->size, poison_rgb, poison_rim, poison_a * enemy_death_alpha);
     draw_status_aura(enemy->x, enemy->y, enemy->size, stun_rgb, stun_rim, stun_a * enemy_death_alpha);
+    /* the local fighter is drawn last so ruby rides over the enemy sprite
+     * while passing through it during the run. */
+    draw_player_body_layer();
+    draw_status_aura(player->x, player->y, player->size, freeze_rgb, freeze_rim, pfreeze_a * death_killer_fade_of(FLOOK_ME));
+    draw_status_aura(player->x, player->y, player->size, poison_rgb, poison_rim, ppoison_a * death_killer_fade_of(FLOOK_ME));
+    draw_status_aura(player->x, player->y, player->size, stun_rgb, stun_rim, pstun_a * death_killer_fade_of(FLOOK_ME));
     draw_impact_particles();
     battle_camera_end();
     draw_snow();

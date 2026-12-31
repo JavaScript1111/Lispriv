@@ -41,7 +41,7 @@ static void classes_scroll_tick(void) {
 
 static double classes_swipe_threshold(void) { return clamp(screen_w * 0.08, 48, 88); }
 
-/* The shop screen mixes two kinds of control: the top buttons and the buy
+/* the shop screen mixes two kinds of control: the top buttons and the buy
  * pills are ordinary buttons that wait for the release, while the card body
  * stays a swipe card that pages instead of buying. */
 #define CLASSES_CTRL_NONE 0
@@ -116,7 +116,7 @@ static void touch_classes(double x, double y, double action, double id) {
         return;
     }
     if (action == 1) {
-        /* An ordinary control acts when the finger lifts on it. */
+        /* an ordinary control acts when the finger lifts on it. */
         double kind = ui_act_release(id, classes_control_at(x, y));
         if (kind != CLASSES_CTRL_NONE) {
             play_button_click();
@@ -143,7 +143,7 @@ static void touch_classes(double x, double y, double action, double id) {
         press_points_drop(id);
         return;
     }
-    /* The top buttons and the pills only claim themselves here: the command
+    /* the top buttons and the pills only claim themselves here: the command
      * runs on the release. */
     {
         double kind = classes_control_at(x, y);

@@ -1,4 +1,4 @@
-/* PC AAssetManager file loader and log sink. */
+/* pc aassetmanager file loader and log sink. */
 #include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -45,8 +45,8 @@ AAsset *AAssetManager_open(AAssetManager *mgr, const char *filename, int mode) {
         snprintf(path, sizeof(path), "%s/textures/%s", pc_asset_root, filename);
         f = fopen(path, "rb");
     }
-    /* Nothing on disk: serve the copy embedded in the executable, so a bare
-     * CubicBattle4.exe (no assets folder) still has textures, font and music. */
+    /* nothing on disk: serve the copy embedded in the executable, so a bare
+     * cubicbattle4.exe (no assets folder) still has textures, font and music. */
     if (!f) {
         if (pc_asset_read_embedded(filename, &embedded, &embedded_size) != 1)
             return NULL;
@@ -93,7 +93,7 @@ AAsset *AAssetManager_open(AAssetManager *mgr, const char *filename, int mode) {
     return a;
 }
 
-/* Directory listing for the texture pack exporter: the names come from the
+/* directory listing for the texture pack exporter: the names come from the
  * asset folder when it exists and from the payload embedded in the binary
  * otherwise, so a bare .exe can still hand out its own textures. */
 struct AAssetDir {
@@ -142,7 +142,7 @@ AAssetDir *AAssetManager_openDir(AAssetManager *mgr, const char *dirname) {
         snprintf(path, sizeof(path), "%s/textures", pc_asset_root);
         pc_dir_append_files(path, listing, (int)sizeof(listing));
     }
-    /* A bare .exe has no folder at all: take what it carries inside. */
+    /* a bare .exe has no folder at all: take what it carries inside. */
     pc_embedded_dir_list(dirname, listing, (int)sizeof(listing));
     dir = (AAssetDir *)calloc(1, sizeof(AAssetDir));
     if (!dir)
@@ -215,7 +215,7 @@ int AAsset_close(AAsset *asset) {
     return 0;
 }
 
-/* Mirror log output to cb4.log alongside stderr. */
+/* mirror log output to cb4.log alongside stderr. */
 #include <pthread.h>
 static FILE *pc_log_file = NULL;
 static int pc_log_tried = 0;

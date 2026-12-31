@@ -13,7 +13,7 @@ void game_reset(void);
 void game_bye(void);
 
 #ifdef CB_PC
-/* Read-only game state accessors for PC controls and headless tests. */
+/* read-only game state accessors for pc controls and headless tests. */
 double game_pc_state(void);
 int game_pc_in_battle(void);
 void game_pc_goto(double target);
@@ -22,16 +22,16 @@ void game_pc_pads(float *ax, float *ay, float *a2x, float *a2y, float *dash_x, f
 void game_pc_dodge_left(float *x, float *y);
 void game_pc_super2_pad(float *x, float *y, float *r);
 void game_pc_xmas_pad(float *x, float *y, float *r);
-/* Return 1 when battle cursor is over chat UI rather than the arena. */
+/* return 1 when battle cursor is over chat ui rather than the arena. */
 int game_pc_battle_mouse_ui(float x, float y);
-/* Return 1 when active class exposes a super pad. */
+/* return 1 when active class exposes a super pad. */
 int game_pc_has_super(void);
 double game_pc_player_hp(void);
 void game_pc_player_xy(double *x, double *y);
 void game_pc_login_fields(float *nick_x, float *nick_y, float *pass_x, float *pass_y, float *btn_x, float *btn_y,
                           float *btn_w, float *btn_h);
 void game_pc_login_consent(float *x, float *y, float *size);
-/* True after the login transition has finished and accepts field taps. */
+/* true after the login transition has finished and accepts field taps. */
 int game_pc_login_ready(void);
 double game_pc_login_status(void);
 const char *game_pc_login_nick(void);
@@ -50,7 +50,7 @@ double game_pc_remote_bricks(void);
 double game_pc_class(void);
 double game_pc_block(void);
 void game_pc_pick_class(double cls);
-/* Join or create a named online room from the headless test harness. */
+/* join or create a named online room from the headless test harness. */
 void game_pc_join_room(const char *name, double create);
 void game_pc_room_tick(void);
 double game_pc_charge(void);

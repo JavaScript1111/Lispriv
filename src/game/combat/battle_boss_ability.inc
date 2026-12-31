@@ -1,7 +1,7 @@
-/* Grounds boss roster: every level is a different fighter with its own
+/* grounds boss roster: every level is a different fighter with its own
  * stat profile, fire pattern, movement style and signature ability (see
- * boss_setup_level). Fire/move modes themselves are defined in
- * battle_boss.inc. Beating a boss unlocks the next level (boss_cleanup). */
+ * boss_setup_level). fire/move modes themselves are defined in
+ * battle_boss.inc. beating a boss unlocks the next level (boss_cleanup). */
 
 #define BOSS_ABILITY_NONE 0
 #define BOSS_ABILITY_SNOW 1
@@ -58,7 +58,7 @@ static void boss_tick_poison(void) {
 
 static double boss_ability_kind_of(double level) { return level - 1; }
 
-/* Each boss carries its own HP pool (boss_hp is set per level below), so the
+/* each boss carries its own hp pool (boss_hp is set per level below), so the
  * gauntlet is not a flat +15 ladder: tanks spike, snipers stay fragile. */
 static double boss_hp_now(void) { return boss_hp; }
 
@@ -69,7 +69,7 @@ static double boss_ball_damage_now(void) {
     return boss_ball_damage;
 }
 
-/* Display names follow the UI language like the class names do. */
+/* display names follow the ui language like the class names do. */
 static const char *boss_name_of(double level) {
     double ru = language == 1;
     if (level == 2) {
@@ -99,7 +99,7 @@ static const char *boss_name_of(double level) {
     return ru ? "Босс" : "Boss";
 }
 
-/* Signature color per boss: level nodes, the enemy HP bar and the boss name
+/* signature color per boss: level nodes, the enemy hp bar and the boss name
  * all use it, so each fighter is recognizable before its first shot. */
 static uint32_t boss_level_color(double level) {
     if (level == 2) {
@@ -126,15 +126,15 @@ static uint32_t boss_level_color(double level) {
     return 0xE64560;
 }
 
-/* Full per-level profile. Every field is written for every level (starting
- * from the Grounds 1 defaults) so nothing leaks from the previous boss. */
+/* full per-level profile. every field is written for every level (starting
+ * from the grounds 1 defaults) so nothing leaks from the previous boss. */
 static void boss_setup_level(void) {
     enemy_class = CLASS_ORDINARY;
     boss_idle_tex = BOSS_TEX;
     boss_punch_tex = BOSS_PUNCH_TEX;
     boss_ability_kind = boss_ability_kind_of(boss_level);
     boss_display_name = boss_name_of(boss_level);
-    /* Grounds 1 "Brute": the tutorial boss. Plain aimed shots and a simple
+    /* grounds 1 "brute": the tutorial boss. plain aimed shots and a simple
      * chase; stays single-shot even when enraged. */
     boss_hp = 100;
     boss_speed = 55;
@@ -177,7 +177,7 @@ static void boss_setup_level(void) {
     boss_proj_glow = 0x55FF2020;
     boss_proj_core = 0xFFFF6060;
     if (boss_level <= 1) {
-        /* Brute is the introductory boss: keep him approachable and single-shot
+        /* brute is the introductory boss: keep him approachable and single-shot
          * even when enraged instead of fanning three projectiles. */
         boss_hp = 70;
         boss_speed = 42;
@@ -191,7 +191,7 @@ static void boss_setup_level(void) {
         boss_fire_mode_enraged = BOSS_FIRE_SINGLE;
         boss_volley_n_enraged = 1;
     } else if (boss_level == 2) {
-        /* Ded Moroz / Santa: dodge-only battle. Stands on the left facing
+        /* ded moroz / santa: dodge-only battle. stands on the left facing
          * right and throws fast full-size snowflakes while the player dodges
          * from the right side using only the joystick. */
         enemy_class = CLASS_SANTA;
@@ -221,7 +221,7 @@ static void boss_setup_level(void) {
         boss_proj_glow = 0x5540C8FF;
         boss_proj_core = 0xFFBFEFFF;
     } else if (boss_level == 3) {
-        /* ebuC, the tactician: readable rotating volleys instead of instant
+        /* ebuc, the tactician: readable rotating volleys instead of instant
          * burst damage, alternating between a bouncing energy ball + short
          * shield and an unshielded 3-way volley punish window. */
         enemy_class = CLASS_EBUC;
@@ -253,8 +253,8 @@ static void boss_setup_level(void) {
         boss_proj_glow = 0x55FFB020;
         boss_proj_core = 0xFFFFE080;
     } else if (boss_level == 4) {
-        /* Azum, the hunter: fastest chase in the gauntlet, short-lived
-         * lasers, and three-round bursts. His dash is the real threat. */
+        /* azum, the hunter: fastest chase in the gauntlet, short-lived
+         * lasers, and three-round bursts. his dash is the real threat. */
         enemy_class = CLASS_AZUM;
         boss_idle_tex = AZUM_TEX;
         boss_punch_tex = AZUM_PUNCH_TEX;
@@ -281,8 +281,8 @@ static void boss_setup_level(void) {
         boss_proj_glow = 0x559B40FF;
         boss_proj_core = 0xFFD0A0FF;
     } else if (boss_level == 5) {
-        /* Astra, the duelist: smallest body, orbits the player at mid range
-         * and fans three shots (five enraged). Parry stance unchanged. */
+        /* astra, the duelist: smallest body, orbits the player at mid range
+         * and fans three shots (five enraged). parry stance unchanged. */
         enemy_class = CLASS_ASTRA;
         boss_idle_tex = ASTRA_TEX;
         boss_punch_tex = ASTRA_PUNCH_TEX;
@@ -307,8 +307,8 @@ static void boss_setup_level(void) {
         boss_proj_glow = 0x55E0B0FF;
         boss_proj_core = 0xFFF0DFFF;
     } else if (boss_level == 6) {
-        /* Golden, the finale of the first six: zigzag chase, fast heavy
-         * shots and overclock. Enraged he stops aiming and floods the arena
+        /* golden, the finale of the first six: zigzag chase, fast heavy
+         * shots and overclock. enraged he stops aiming and floods the arena
          * with a radial volley every cycle. */
         boss_idle_tex = ORDINARY_GOLD_TEX;
         boss_punch_tex = ORDINARY_GOLD_PUNCH_TEX;
@@ -338,7 +338,7 @@ static void boss_setup_level(void) {
         boss_proj_glow = 0x55FFC81E;
         boss_proj_core = 0xFFFFF0A0;
     } else if (boss_level == 7) {
-        /* Zombie Azum: slow, huge shots, relentless chase. His ability is
+        /* zombie azum: slow, huge shots, relentless chase. his ability is
          * hunger: every few seconds he eats back a chunk of the damage, so
          * he must be finished off, not chipped. */
         enemy_class = CLASS_AZUM;
@@ -365,9 +365,9 @@ static void boss_setup_level(void) {
         boss_proj_glow = 0x553DD33D;
         boss_proj_core = 0xFFB0FFB0;
     } else if (boss_level == 8) {
-        /* Void, the last boss: orbits, fires fast bursts aimed at a very
+        /* void, the last boss: orbits, fires fast bursts aimed at a very
          * fresh position and blinks next to the player on cooldown.
-         * Enraged his bursts turn into a ten-way radial storm. */
+         * enraged his bursts turn into a ten-way radial storm. */
         boss_idle_tex = "void_idle.png";
         boss_punch_tex = "void_punch.png";
         boss_hp = 210;
@@ -398,7 +398,7 @@ static void boss_setup_level(void) {
         boss_proj_core = 0xFFE8C8FF;
     }
     boss_ability_t = boss_ability_cd;
-    /* Scale may differ per boss: enemy_scale (hitbox) must follow it, the
+    /* scale may differ per boss: enemy_scale (hitbox) must follow it, the
      * saved value from before boss_init is restored in boss_cleanup. */
     enemy_scale = boss_scale;
 }
@@ -432,7 +432,7 @@ static void boss_fire_ball(void) {
     }
 }
 
-/* Zombie hunger: eat back a fraction of the pool. Never past full, never
+/* zombie hunger: eat back a fraction of the pool. never past full, never
  * resurrects (the boss is alive when its ability ticks). */
 static void boss_ability_heal(void) {
     double want = enemy->hp + enemy->max_hp * boss_heal_frac;
@@ -446,8 +446,8 @@ static void boss_ability_heal(void) {
     }
 }
 
-/* Void blink: reappear at a rotating offset from the player, clamped to the
- * arena like every other movement. The angle advances every blink, so the
+/* void blink: reappear at a rotating offset from the player, clamped to the
+ * arena like every other movement. the angle advances every blink, so the
  * landing side is never the same twice in a row. */
 static void boss_ability_blink(void) {
     double half_px = enemy_half();
@@ -480,7 +480,7 @@ static void boss_ability_trigger(void) {
             boss_fire_ball();
             boss_shield_t = boss_shield_time;
         } else {
-            /* Unshielded punish window: fires a readable 3-shot aimed fan. */
+            /* unshielded punish window: fires a readable 3-shot aimed fan. */
             double base = boss_aim_angle();
             double k = -1;
             while (k <= 1) {
@@ -529,7 +529,7 @@ static void boss_tick_ability(void) {
     if (egrab_parry_t > 0) {
         egrab_parry_t = tick_down(egrab_parry_t);
     }
-    /* Grounds 1 has no signature ability: its cd stays 0 and never fires. */
+    /* grounds 1 has no signature ability: its cd stays 0 and never fires. */
     if (boss_ability_cd <= 0) {
         return;
     }

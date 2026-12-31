@@ -24,16 +24,15 @@ typedef struct {
 } Joy;
 extern Joy joy;
 void ds_log(const char *format, ...);
-/* Non-zero silences informational logs (errors always print). */
+/* non-zero silences informational logs (errors always print). */
 extern int ds_log_quiet;
-/* Native "open file" / "save file" dialogs, installed by the platform. */
+/* native "open file" / "save file" dialogs, installed by the platform. */
 extern int (*ds_pick_open_hook)(char *dst, int cap);
 extern int (*ds_pick_save_hook)(const char *name, char *dst, int cap);
 int ds_pick_open_file(char *dst, int cap);
 int ds_pick_save_file(const char *name, char *dst, int cap);
 int ds_asset_list(const char *dir, char *out, int cap);
 int ds_asset_extract(const char *name, void *buf, int cap);
-int ds_asset_size(const char *name);
 void ds_log_err(const char *format, ...);
 void ds_console_log(int is_error, const char *format, ...);
 typedef void (*DSProtectedFunction)(void *userdata);
@@ -76,7 +75,7 @@ const char *str_sub(const char *s, double start, double len);
 const char *str_trim(const char *s);
 const char *str_upper(const char *s);
 void ds_set_activity(void *activity);
-/* Local wall clock in seconds since 1970, for the New Year countdown badge.
+/* local wall clock in seconds since 1970, for the new year countdown badge.
  * 0 means the platform cannot read a clock. */
 long ds_wall_clock(void);
 void bye_notice_show(const char *text);
@@ -90,14 +89,14 @@ int keyboard_handle_key(int keycode, int action, int meta);
 int keyboard_uses_editor(void);
 void keyboard_type(const char *text);
 void keyboard_backspace(void);
-/* Held-Backspace autorepeat: platform calls tick once per frame with a
+/* held-backspace autorepeat: platform calls tick once per frame with a
  * monotonic millisecond clock; cancel stops repeats on hide/focus loss. */
 void keyboard_tick(uint64_t now_ms);
 void keyboard_cancel_repeat(void);
 void rect(float x, float y, float w, float h, uint32_t color);
 void roundrect(float x, float y, float w, float h, float r, uint32_t color);
 void roundrect_sunlight(float x, float y, float w, float h, float r, float strength);
-/* Draw rounded vertical gradient button fill. */
+/* draw rounded vertical gradient button fill. */
 void cb_button_gradient(float x, float y, float w, float h, float r, uint32_t color);
 void cb_button_glow(float x, float y, float w, float h, float r, float px, float py, float alpha);
 
@@ -109,29 +108,29 @@ void line(float x1, float y1, float x2, float y2, float thickness, uint32_t colo
 void ds_set_asset_manager(AAssetManager *assets);
 void ds_release_assets(void);
 int png_load(const char *name);
-/* Read a packaged asset file into `buf`; returns bytes or -1. */
+/* read a packaged asset file into `buf`; returns bytes or -1. */
 int ds_asset_read(const char *name, void *buf, int cap);
-/* Internal packaged-resource unwrap; returns 1 decrypted, 0 plain, -1 invalid. */
+/* internal packaged-resource unwrap; returns 1 decrypted, 0 plain, -1 invalid. */
 int ds_asset_unwrap(const char *name, const uint8_t *input, size_t input_size,
                     uint8_t **plain_out, size_t *plain_size_out);
-/* Decode an in-memory PNG and install it under an existing asset name (mods). */
+/* decode an in-memory png and install it under an existing asset name (mods). */
 int png_load_memory(const char *name, const void *data, int size);
-/* Point asset loading at a texture pack folder; empty path turns it off. */
+/* point asset loading at a texture pack folder; empty path turns it off. */
 void ds_assets_pack_dir(const char *dir);
-/* Reload every cached texture from the active pack. */
+/* reload every cached texture from the active pack. */
 int ds_assets_reload_textures(void);
-/* Drop a pack override and reload the packaged asset. */
+/* drop a pack override and reload the packaged asset. */
 int png_reset(const char *name);
 int tex_ready(const char *name);
 void tex(float x, float y, const char *name, float angle, float scale);
-/* Draw around the same centre with separate local-axis scales. Used for the
+/* draw around the same centre with separate local-axis scales. used for the
  * very small squash/stretch during punch impact. */
 void tex_stretch(float x, float y, const char *name, float angle, float scale_x, float scale_y);
-/* Draw one source rectangle while preserving the parent texture's rotation
+/* draw one source rectangle while preserving the parent texture's rotation
  * pivot. ox/oy offset that rectangle in texture-pixel coordinates. */
 void tex_region(float x, float y, const char *name, float angle, float scale, float sx, float sy, float sw, float sh,
                 float ox, float oy);
-/* Crop a scrolling texture into a rounded viewport. */
+/* crop a scrolling texture into a rounded viewport. */
 void tex_region_round(float x, float y, const char *name, float angle, float scale, float sx, float sy, float sw,
                       float sh, float ox, float oy, float radius);
 void tex_tint(float x, float y, const char *name, float angle, float scale, uint32_t color);
@@ -140,10 +139,10 @@ void tex_sunlight_strength(float x, float y, const char *name, float angle, floa
 void tex_alpha(float x, float y, const char *name, float angle, float scale, double alpha);
 void tex_round(float x, float y, const char *name, float scale, float radius);
 
-/* Full-frame grayscale filter and decaying screen shake. */
+/* full-frame grayscale filter and decaying screen shake. */
 void ds_gfx_gray(double on);
 void ds_gfx_shake(double amp, double seconds);
-/* Offset subsequently queued world drawing without moving screen-space HUD/UI. */
+/* offset subsequently queued world drawing without moving screen-space hud/ui. */
 void ds_gfx_world_offset(double x, double y);
 void ds_gfx_scissor(double x, double y, double w, double h);
 
@@ -169,9 +168,9 @@ void ds_gfx_set_winter_font(int winter);
 int ds_gfx_winter_font(void);
 void text(const char *string, float x, float y, uint32_t color);
 void text_scaled(const char *string, float x, float y, uint32_t color, float scale);
-/* Draw scaled text with per-glyph rainbow hue starting at `hue` in [0, 1). */
+/* draw scaled text with per-glyph rainbow hue starting at `hue` in [0, 1). */
 void text_rainbow(const char *string, float x, float y, float scale, float hue);
-/* Draw scaled text with subtle per-glyph shimmer around `color`. */
+/* draw scaled text with subtle per-glyph shimmer around `color`. */
 void text_shimmer(const char *string, float x, float y, uint32_t color, float scale, float phase);
 
 int text_ink_width(const char *string);
@@ -179,31 +178,31 @@ int text_ink_height(const char *string);
 int text_ink_top(const char *string);
 
 void ds_graphics_report_frame_interval(double seconds);
-/* Unclamped duration of the last presented frame in seconds (0 if unavailable). */
+/* unclamped duration of the last presented frame in seconds (0 if unavailable). */
 double ds_frame_seconds(void);
 int ds_graphics_pixel_scale(void);
-/* Compatibility setter; rendering is forced to mode 1 (MSAA). */
+/* compatibility setter; rendering is forced to mode 1 (msaa). */
 void ds_graphics_set_quality_mode(int mode);
 int ds_graphics_quality_mode(void);
 
-/* App-owned Android game recording bridge. Presets: 0 standard 1280x720,
- * 1 TikTok 1080x1920, 2 YouTube 1920x1080. State: -1 error,
+/* app-owned android game recording bridge. presets: 0 standard 1280x720,
+ * 1 tiktok 1080x1920, 2 youtube 1920x1080. state: -1 error,
  * 0 idle/waiting, 1 recorder ready, 2 recording. */
 int ds_recording_supported(void);
 int ds_recording_prepare(int preset);
 int ds_recording_begin(void);
 void ds_recording_stop(void);
 int ds_recording_state(void);
-/* While the app records its clean game window, Android draws this control-state
- * snapshot in a separate secure player layer. Passing no values removes the
- * layer. Other platforms implement this as a no-op. */
+/* while the app records its clean game window, android draws this control-state
+ * snapshot in a separate secure player layer. passing no values removes the
+ * layer. other platforms implement this as a no-op. */
 void ds_recording_controls(const float *values, int count, const char *labels);
 
 int ds_graphics_init(AAssetManager *assets, ANativeWindow *window);
 int ds_graphics_begin_frame(Buffer *buffer);
 void ds_graphics_end_frame(void);
-/* True only when the most recent frame contained draw geometry and Vulkan
- * accepted it for presentation. Startup UI must not disappear on submission
+/* true only when the most recent frame contained draw geometry and vulkan
+ * accepted it for presentation. startup ui must not disappear on submission
  * attempts that leave the native surface black. */
 int ds_graphics_frame_presented(void);
 void ds_graphics_note_startup_timeout(void);

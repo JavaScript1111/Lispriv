@@ -1,6 +1,6 @@
-/* Internal render scale and periodic frame-time logging. */
+/* internal render scale and periodic frame-time logging. */
 static int gfx_auto_scale = 1;
-/* Rendering is permanently MSAA. Backends read this at a safe frame boundary. */
+/* rendering is permanently msaa. backends read this at a safe frame boundary. */
 static int gfx_quality_mode = 1;
 
 int ds_graphics_pixel_scale(void) { return gfx_auto_scale; }
@@ -27,7 +27,7 @@ static void gfx_autoscale_new_window(void) {
 static void gfx_autoscale_reset(void) { gfx_autoscale_new_window(); }
 
 void ds_graphics_report_frame_interval(double sec) {
-    /* Ignore paused or invalid frame intervals. */
+    /* ignore paused or invalid frame intervals. */
     if (!(sec > 0.0) || sec > 0.25)
         return;
     gfx_report_acc += sec;

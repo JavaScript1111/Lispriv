@@ -4,9 +4,9 @@
 #define RUBY_PUSH_DISTANCE 160
 #define RUBY_PUSH_DAMAGE 0.5
 #define RUBY_PUSH_BOX_TIME 0.28
-/* Ruby stone form: a transformation into an object. ruby_form cycles
+/* ruby stone form: a transformation into an object. ruby_form cycles
  * normal -> stone -> ice -> normal, each non-normal form lasting
- * RUBY_FORM_TIME seconds. Stone is immobile and damage-immune; ice is
+ * ruby_form_time seconds. stone is immobile and damage-immune; ice is
  * slow, damage-immune, and freezes foes that touch it. */
 #define RUBY_FORM_NORMAL 0
 #define RUBY_FORM_STONE 1
@@ -14,12 +14,35 @@
 #define RUBY_FORM_TIME 6.0
 #define RUBY_ICE_FREEZE_TIME 1.5
 #define RUBY_ICE_CONTACT_RADIUS 60
-/* Ruby invisibility duration and class-switch duration. */
+/* ruby invisibility duration and class-switch duration. */
 #define RUBY_INVIS_TIME 5.0
 #define RUBY_SWITCH_TIME 8.0
+/* half size of one arena ice cube, in pixels. */
+#define ICE_HALF 30.0
+/* ruby run ability (normal form only): active seconds, the brief stop
+ * before a wall bounce, contact damage while running, and the near-wall
+ * glow threshold in pixels. */
+#define RUBY_RUN_TIME 9.0
+#define RUBY_RUN_AIM_TIME 0.108
+#define RUBY_RUN_HIT_DAMAGE 3.0
+#define RUBY_RUN_HIT_CD 0.35
+#define RUBY_BOUNCE_CD 0.7
+#define RUBY_BOUNCE_DAMAGE 1.0
+#define RUBY_WALL_GAP 80.0
 
-/* Remaining time before a remote Ruby push can damage again. One push is
- * resolved on the rising edge of the published push flag. Declared here
+/* offline modes (solo vs bots and boss levels): ruby invisibility and
+ * transformation are fully local there, unlike online rooms where forms
+ * and invisibility are published to every peer. */
+static double ruby_offline_mode(void) {
+    return (game_state == ST_SOLO || game_state == ST_BOSS) ? 1 : 0;
+}
+
+static double ruby_offline_invisible(void) {
+    return ruby_offline_mode() == 1 && player_class == CLASS_RUBY && ruby_invis_t > 0 ? 1 : 0;
+}
+
+/* remaining time before a remote ruby push can damage again. one push is
+ * resolved on the rising edge of the published push flag. declared here
  * (in the earliest combat include) so reset_battle() can clear it. */
 static double remote_push_t[NET_SLOTS];
 
@@ -163,7 +186,7 @@ static double card_look(double cls, double skin) {
     return LOOK_NONE;
 }
 
-/* Placeholder art is used only on class cards. */
+/* placeholder art is used only on class cards. */
 static double class_uses_placeholder_card(double cls) {
     return cls == CLASS_AZUM || cls == CLASS_EBUC || cls == CLASS_ASTRA || cls == CLASS_CODECRACKER ||
            cls == CLASS_IZUM || cls == CLASS_RUBY;
@@ -188,6 +211,12 @@ static const char *class_card_tex(double cls, double skin) {
     if (cls == CLASS_SANTA) {
         return SANTA_CARD_TEX;
     }
+    if (cls == CLASS_RUBY) {
+        return RUBY_CARD_TEX;
+    }
+    if (cls == CLASS_ASTRA) {
+        return ASTRA_CARD_TEX;
+    }
     if (class_uses_placeholder_card(cls) == 1) {
         return PLACEHOLDER_CARD_TEX;
     }
@@ -205,7 +234,7 @@ static double class_has_super(double cls) {
 }
 
 #define PLAYER_DAMAGE_BONUS 1.02
-/* Santa reductions apply only to player-owned attacks. */
+/* santa reductions apply only to player-owned attacks. */
 #define PLAYER_SANTA_PUNCH_MULT 0.80
 #define PLAYER_SANTA_POISON_MULT 0.75
 #define PLAYER_SANTA_FREEZE_MULT 0.80
@@ -260,9 +289,9 @@ static double class_base_hp_for(double cls) {
     return 20;
 }
 
-/* Azum's fragile player build has half the class health. Keep the class base
- * unchanged: Solo bots and all enemy-side calculations still receive the
- * full Azum pool. Second Life restores player->max_hp, so both player lives
+/* azum's fragile player build has half the class health. keep the class base
+ * unchanged: solo bots and all enemy-side calculations still receive the
+ * full azum pool. second life restores player->max_hp, so both player lives
  * use this same reduced maximum. */
 #define PLAYER_AZUM_HP_FACTOR 0.50
 static double player_max_hp_for(double cls) {

@@ -1,4 +1,4 @@
-/* Event 4 (Cube): central cube spawns collectible character cubes worth candies. */
+/* event 4 (cube): central cube spawns collectible character cubes worth candies. */
 
 #define DICE_CUBE_ORDINARY 0
 #define DICE_CUBE_AZUM 1
@@ -72,7 +72,7 @@ static double dice_roll_cube(void) {
 }
 
 static const char *dice_cube_tex(double cube) {
-    /* Dice show the same portrait policy as the class list.  The reward type
+    /* dice show the same portrait policy as the class list.  the reward type
      * is still identified by its caption; only the preview art is shared. */
     if (cube == DICE_CUBE_SANTA) {
         return SANTA_CARD_TEX;
@@ -124,7 +124,7 @@ static void dice_throw_cube(void) {
            dice_prize_of(arr_get(dice_cubes, b + 1)));
 }
 
-/* Grace period before clearing active cubes when event mode drops off. */
+/* grace period before clearing active cubes when event mode drops off. */
 #define DICE_OFF_GRACE 1.0
 
 static void update_dice_event(void) {
@@ -235,7 +235,7 @@ static void draw_dice_event(void) {
     if (event_mode != 4) {
         return;
     }
-    /* Match Event 3 Santa: standard player fighter scale, blurred shadow, wobble, and overhead nick. */
+    /* match event 3 santa: standard player fighter scale, blurred shadow, wobble, and overhead nick. */
     double cx = battle_world_center_x();
     double cy = battle_world_center_y();
     double pop = 1;

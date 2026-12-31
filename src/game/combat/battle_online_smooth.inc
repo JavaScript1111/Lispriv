@@ -1,4 +1,4 @@
-/* Dead-reckon and smooth remote fighter positions between network snapshots. */
+/* dead-reckon and smooth remote fighter positions between network snapshots. */
 
 #define RPRED_MAX_SPEED 1350.0
 #define RPRED_LEAD_MAX 0.085
@@ -53,7 +53,7 @@ static void smooth_remotes(void) {
                 ry = ny;
                 ra = na;
             } else {
-                /* Include the current frame in the snapshot interval; otherwise
+                /* include the current frame in the snapshot interval; otherwise
                  * velocity is overestimated when snapshots arrive every frame. */
                 rpred_dt[si] += clamp(dt, 0, 0.1);
                 if (nx != rpred_lx[si] || ny != rpred_ly[si]) {

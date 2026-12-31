@@ -1,9 +1,9 @@
-/* Twelve-tier New Year battle pass: a horizontally scrollable reward trail
+/* twelve-tier new year battle pass: a horizontally scrollable reward trail
  * over one continuous winter illustration. */
 
 #define BP_TIERS 12
 
-/* Firebase Christmas gates the Pass; Tier opens four tiers per chapter. */
+/* firebase christmas gates the pass; tier opens four tiers per chapter. */
 static double bp_firebase_cap(void) {
     if (net_christmas() != 1) return 0;
     double tier = net_battle_pass_tier();
@@ -41,8 +41,8 @@ static double bp_xp_req(double t) {
     return 850;
 }
 
-/* The first four tiers deliberately alternate their price currency. From
- * tier five onward every unlock is paid for with Candies. */
+/* the first four tiers deliberately alternate their price currency. from
+ * tier five onward every unlock is paid for with candies. */
 static double bp_cost(double t) {
     if (t <= 1) return 10;
     if (t == 2) return 50;
@@ -116,7 +116,7 @@ static void bp_grant(double t) {
     } else if (t == 11) {
         cups = cups + 225;
     } else if (t == 12) {
-        /* The final reward is the Arctic Santa skin.  Equip it immediately so
+        /* the final reward is the arctic santa skin.  equip it immediately so
          * the permanent tier entitlement is visible as soon as it is claimed. */
         set_class_owned(CLASS_SANTA, 1);
         santa_skin = SKIN_SPECIAL;
@@ -164,7 +164,7 @@ static void bp_claim(double t) {
     ds_log("battle pass: tier %g claimed, xp %g", t, bp_xp);
 }
 
-/* The source art is 3840 x 960: twelve adjacent 320 px-wide scenes.  Keep
+/* the source art is 3840 x 960: twelve adjacent 320 px-wide scenes.  keep
  * each reward in one of those scenes so the illustration remains continuous
  * while the player drags the reward trail. */
 static double bp_view_x(void) { return screen_margin; }
@@ -219,8 +219,8 @@ static void bp_draw_card(double t) {
     double claimed = t <= bp_claimed;
     double hidden = bp_is_firebase_locked(t) == 1 || t > bp_claimed + 1;
     double ready = hidden == 0 && t == bp_claimed + 1 && bp_xp >= bp_xp_req(t);
-    /* The next tier waits in a neutral grey box: a grey is a grey, so all three
-     * channels carry the very same value. Later tiers keep their own darker
+    /* the next tier waits in a neutral grey box: a grey is a grey, so all three
+     * channels carry the very same value. later tiers keep their own darker
      * shade, and only a claimable tier wears the gold edge. */
     uint32_t face = claimed == 1 ? 0xBB1D6442u : t == bp_claimed + 1 ? 0xC06E6E6Eu : 0xA928304Du;
     uint32_t edge = claimed == 1 ? 0xFF4AC96Fu : ready == 1 ? 0xFFFFD45Au : 0xBFD6D6D6u;
@@ -229,7 +229,7 @@ static void bp_draw_card(double t) {
         edge = 0xFF888888u;
     }
     const char *tier = ds_concat(language == 1 ? "Уровень " : "Tier ", ds_num_to_string(t));
-    /* Later tiers must remain a surprise rather than leaking their rewards
+    /* later tiers must remain a surprise rather than leaking their rewards
      * through the locked card. */
     const char *reward = t > bp_claimed + 1 ? "???" : bp_reward_text(t);
     const char *status = bp_status_text(t);
@@ -263,17 +263,17 @@ static void bp_draw_background(void) {
     double h = bp_view_h();
     double radius = 22;
     double scale = bp_slot_w() / 320.0;
-    /* The image itself is cropped into this rounded viewport. A rectangular
+    /* the image itself is cropped into this rounded viewport. a rectangular
      * scissor alone used to leave four square artwork corners. */
     roundrect(bp_view_x(), y, w, h, radius, 0xFFE8ECF6u);
     if (tex_ready(BATTLE_PASS_BG) == 1 && scale > 0) {
         double sx = bp_scroll / scale;
         tex_region_round(x, y, BATTLE_PASS_BG, 0, scale, sx, 0, w / scale, h / scale, 0, 0, radius);
     } else {
-        /* Safe rounded fallback while the art is still loading. */
+        /* safe rounded fallback while the art is still loading. */
         roundrect(bp_view_x(), y, w, h, radius, 0xFFE5DCE8u);
     }
-    /* Keep only the chapter divisions; the separate progress/scroll bar stays
+    /* keep only the chapter divisions; the separate progress/scroll bar stays
      * removed. */
     for (int chapter = 1; chapter <= 2; chapter++) {
         double separator_x = bp_strip_x() + chapter * 4 * bp_slot_w();
@@ -377,7 +377,7 @@ static double bp_card_hit(double x, double y, double *out_t) {
     return 0;
 }
 
-/* The battle pass has one ordinary button, the Back control; the tier cards
+/* the battle pass has one ordinary button, the back control; the tier cards
  * keep their own drag and claim behaviour. */
 #define BPASS_CTRL_NONE 0
 #define BPASS_CTRL_BACK 1
@@ -388,7 +388,7 @@ static double bpass_control_at(double x, double y) {
 
 static void touch_bpass(double x, double y, double action, double id) {
     if (bpass_allowed() != 1) {
-        /* Without the pass the screen only offers the way back. */
+        /* without the pass the screen only offers the way back. */
         if (action == 3) {
             (void)ui_act_take(id);
             return;
@@ -434,7 +434,7 @@ static void touch_bpass(double x, double y, double action, double id) {
         return;
     }
     if (action == 1) {
-        /* The Back control acts when the finger lifts on it. */
+        /* the back control acts when the finger lifts on it. */
         double kind = ui_act_release(id, bpass_control_at(x, y));
         if (kind != BPASS_CTRL_NONE) {
             bpass_scroll_reset();

@@ -44,7 +44,7 @@ static int parse_shallow_user_nick(const char *json, const char *typed, char *ou
     return 0;
 }
 
-/* Resolve case-insensitive user key under /users for existing accounts. */
+/* resolve case-insensitive user key under /users for existing accounts. */
 static int resolve_canonical_user_nick(const char *typed, char *out, size_t cap) {
     char url[URL];
     char *resp;
@@ -53,15 +53,17 @@ static int resolve_canonical_user_nick(const char *typed, char *out, size_t cap)
         return 0;
     resp = (char *)malloc(65536);
     if (!resp)
-        return 0;
+        return -1;
     snprintf(url, sizeof(url), "%s/users.json?shallow=true", net.base);
     if (fb_http("GET", url, NULL, resp, 65536) == 200)
         ok = parse_shallow_user_nick(resp, typed, out, cap);
+    else
+        ok = -1; /* transient failure: caller must not treat as "no such user" */
     free(resp);
     return ok;
 }
 
-/* Wipe a registered account's cache before switching to another user.  A
+/* wipe a registered account's cache before switching to another user.  a
  * device-only account is merely deactivated here after the new credentials
  * have succeeded, so an authentication error leaves it signed in. */
 static void clear_local_pg_on_account_switch(const char *active_nick) {
@@ -75,16 +77,23 @@ static void clear_local_pg_on_account_switch(const char *active_nick) {
     if (lg.session_nick[0] && !ascii_ieq_str(lg.session_nick, active_nick))
         switching = 1;
     lg_unlock();
+    if (!switching) {
+        /* after a sign-out the session nick is gone, but the progress file
+         * still belongs to the previous account: wipe it for a new nick. */
+        char owner[LOGIN_NICK_MAX + 2] = "";
+        if (progress_owner_read(owner, sizeof(owner)) && !ascii_ieq_str(owner, active_nick))
+            switching = 1;
+    }
     if (!switching)
         return;
-    /* Keep accounts isolated on shared phones. Completed minutes have already
-     * reached Firebase; flush the local remainder before adopting the next
+    /* keep accounts isolated on shared phones. completed minutes have already
+     * reached firebase; flush the local remainder before adopting the next
      * account's cloud total. */
     net_playtime_flush();
     playtime_reset_cache();
     cloud_dirty_set(0);
     pg_lock();
-    /* Never overwrite Progress.lock while switching profiles.  The following
+    /* never overwrite progress.lock while switching profiles.  the following
      * zero-file write is reread for the new account before cloud merge. */
     pg.loaded = 0;
     pg.ranks_loaded = 0;
@@ -96,9 +105,15 @@ static void clear_local_pg_on_account_switch(const char *active_nick) {
         int empty_ranks[8] = {0};
         class_ranks_write_snapshot(empty_ranks);
     }
+    ds_mutex_lock(ach_lock);
+    ach_loaded = 1;
+    ach_flags = 0;
+    ach_revives = 0;
+    ds_mutex_unlock(ach_lock);
+    achievements_write(0, 0);
 }
 
-static void net_auth_abort_session(void) {
+void net_auth_abort_session(void) {
     lg_lock();
     lg.session_nick[0] = 0;
     lg.session_pass[0] = 0;
@@ -151,8 +166,15 @@ double net_auth(const char *url, const char *nick, const char *pass) {
         int missing = (code == 404) || (p && !strncmp(p, "null", 4) && (!p[4] || p[4] == ' ' || p[4] == '\n' || p[4] == '\r'));
         if (missing && !registered) {
             char canonical[LOGIN_NICK_MAX + 2] = "";
-            if (resolve_canonical_user_nick(active_nick, canonical, sizeof(canonical)) &&
-                strcmp(canonical, active_nick) != 0) {
+            int lookup = resolve_canonical_user_nick(active_nick, canonical, sizeof(canonical));
+            if (lookup < 0) {
+                /* transient lookup failure: never overwrite a possibly
+                 * existing cloud profile with a fresh zeroed record. */
+                if (net_log_ok())
+                    LOGERR("net_auth: user lookup failed for '%s'", active_nick);
+                return (double)NET_ERROR;
+            }
+            if (lookup > 0 && strcmp(canonical, active_nick) != 0) {
                 snprintf(active_nick, sizeof(active_nick), "%s", canonical);
                 snprintf(req_url, sizeof(req_url), "%s/users/%s.json", net.base, active_nick);
                 code = fb_http("GET", req_url, NULL, resp, sizeof(resp));

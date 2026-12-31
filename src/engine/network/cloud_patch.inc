@@ -5,7 +5,7 @@ static int http_patch_once(HttpJob *j) {
     if (fb_enabled()) {
         fb_ensure_token();
         fb_url(j->url, sizeof(j->url), j->plain);
-        /* Attach write secret required by database rules. */
+        /* attach write secret required by database rules. */
         net_seal_body(sealed, sizeof(sealed));
         code = http("PATCH", j->url, sealed, NULL, 0);
         if (code == 401 && fb_refresh_token_now()) {
@@ -18,7 +18,7 @@ static int http_patch_once(HttpJob *j) {
     return code;
 }
 
-/* Advance cloud cups and candies in +1000 steps to satisfy per-write rule caps. */
+/* advance cloud cups and candies in +1000 steps to satisfy per-write rule caps. */
 static int http_patch_step_balances(HttpJob *j) {
     char resp[RESP];
     int cur_c, cur_cd, want_c, want_cd, guard = 0;
@@ -113,7 +113,7 @@ static void http_patch_async(const char *url, const char *body) {
     http_patch_async_ex(url, body, 0);
 }
 
-/* Serialize profile PATCH requests on one worker so latest snapshot always wins. */
+/* serialize profile patch requests on one worker so latest snapshot always wins. */
 static DSMutex progress_sync_lock = DS_MUTEX_INIT;
 static char progress_sync_url[URL];
 static char progress_sync_body[BODY * 3];
@@ -165,7 +165,7 @@ static void *progress_sync_worker(void *arg) {
             if (net_log_ok())
                 LOGERR("cloud PATCH failed: HTTP %d (progress will be resent on next login)", code);
         } else if (!superseded) {
-            /* Clear dirty flag only when no newer snapshot was queued mid-flight. */
+            /* clear dirty flag only when no newer snapshot was queued mid-flight. */
             cloud_dirty_set(0);
         } else if (attempt > 0) {
             LOG("cloud PATCH ok after %d retry(ies)", attempt);
@@ -414,8 +414,8 @@ void net_save_progress_all(double cups, double candies, double cls, double azum,
                  (int)net_load_bp_xp(), sk, wheel_spins, wheel_wins,
                  ranks[0], ranks[1], ranks[2], ranks[3], ranks[4], ranks[6], ranks[7], af, ar);
 
-        /* A full progress PATCH must carry Ruby too: the async queue
-         * coalesces pending writes instead of merging separate JSON bodies. */
+        /* a full progress patch must carry ruby too: the async queue
+         * coalesces pending writes instead of merging separate json bodies. */
         {
             if (ruby_progress_owner(nick)) {
                 int rlv, run;
@@ -436,5 +436,5 @@ void net_save_progress_all(double cups, double candies, double cls, double azum,
         cloud_dirty_set(1);
         queue_progress_patch(url, body);
     }
-    /* Leave cloud_dirty unchanged when signed out. */
+    /* leave cloud_dirty unchanged when signed out. */
 }

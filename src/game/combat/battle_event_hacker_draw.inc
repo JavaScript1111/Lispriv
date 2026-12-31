@@ -1,6 +1,6 @@
-/* Rendering of the H4c4k0r raid: hacker console first, Azum's console later,
+/* rendering of the h4c4k0r raid: hacker console first, azum's console later,
  * persistent inert event props, then a long blackout and an animated ban /
- * terminal close. All of it is local theatre: no real code is executed. */
+ * terminal close. all of it is local theatre: no real code is executed. */
 
 #define HACK_TERM_BAR 0x1E8E3Eu
 #define HACK_TERM_BAR_AZUM 0x244A73u
@@ -53,7 +53,7 @@ static double hack_line_cps(double i) {
     return hack_line_text(i)[0] == '/' ? HACK_CMD_CPS : HACK_TYPE_CPS;
 }
 
-/* Lines wait for the previous line in the same window plus a short breath. */
+/* lines wait for the previous line in the same window plus a short breath. */
 static double hack_line_start(double i) {
     int k = (int)i;
     int j = 0;
@@ -119,7 +119,7 @@ static const char *hack_ban_denied(void) {
 static const char *hack_ban_exit(void) {
     return "Azum: exit";
 }
-/* The ban dialogue lives in ONE console. Every line wraps inside the frame, so
+/* the ban dialogue lives in one console. every line wraps inside the frame, so
  * nothing spills over the border and no stray glyph is left outside it. */
 #define HACK_BAN_ROWS 12
 static double hack_ban_pad(void) { return 8; }
@@ -129,7 +129,7 @@ static double hack_ban_w(void) {
                        fmax(fmax(text_ink_width(hack_ban_reconnect()), text_ink_width(hack_ban_denied())),
                             text_ink_width(hack_ban_exit()))) *
                  sc;
-    /* The frame is as wide as the longest line and never wider than the screen;
+    /* the frame is as wide as the longest line and never wider than the screen;
      * longer lines simply wrap inside it. */
     return clamp(need + 2 * hack_ban_pad() + 16, 240, screen_w - 16);
 }
@@ -163,7 +163,7 @@ static double hack_rain_at(void) {
     return hack_ban_scene_at() + hack_ban_done_at() + 0.8;
 }
 
-/* Terminal chrome. CodeCracker is green; Azum's delayed console is navy. */
+/* terminal chrome. codecracker is green; azum's delayed console is navy. */
 static void hack_term_chrome(double x, double y, double w, double head, double win,
                              const char *custom) {
     uint32_t bar = win == 1 ? HACK_TERM_BAR_AZUM : HACK_TERM_BAR;
@@ -194,7 +194,7 @@ static void hack_term_frame(double x, double y, double w, double h, double head,
     hack_term_chrome(x, y, w, head, win, custom);
 }
 
-/* One console window. Only lines belonging to this window are drawn. */
+/* one console window. only lines belonging to this window are drawn. */
 static double hack_draw_term(double win, double x, double y, double erased) {
     if (win == 1 && hack_second_open() == 0) {
         return 0;
@@ -270,7 +270,7 @@ static double hack_draw_term(double win, double x, double y, double erased) {
         uint32_t ink = 0xFF000000u | (unsigned)(who == HACK_WHO_WARN ? HACK_INK_WARN :
                                               who == HACK_WHO_AZUM ? HACK_INK_AZUM : HACK_INK_HACK);
         const char *label = hack_line_label(who);
-        /* Baseline per row: without the ink top the wrapped rows overlap. */
+        /* baseline per row: without the ink top the wrapped rows overlap. */
         text_scaled(label, x + pad, cy - text_ink_top(label) * sc * 0.8, ink, sc * 0.8);
         double k = first;
         while (k < got) {
@@ -288,9 +288,9 @@ static double hack_draw_term(double win, double x, double y, double erased) {
     return h;
 }
 
-/* Full-screen interference while the hacker's connection boots. */
+/* full-screen interference while the hacker's connection boots. */
 static void draw_hacker_glitch(void) {
-    /* The intro is a one-shot. A later scene transition must not revive its
+    /* the intro is a one-shot. a later scene transition must not revive its
      * random scanlines after the fade has completed. */
     if (hack_glitch <= 0 || hack_t > HACK_GLITCH_TIME) {
         return;
@@ -403,7 +403,7 @@ static void draw_hacker_tornado(void) {
     line(x + 28 * pop, top, x + 5 * pop, top + height, 2, 0x908A949Eu);
 }
 
-/* Menu junk falling as solid cover; pressed buttons shade and click. */
+/* menu junk falling as solid cover; pressed buttons shade and click. */
 static void draw_hacker_buttons(void) {
     double i = 0;
     while (i < HACK_BTN_MAX) {
@@ -427,7 +427,7 @@ static void draw_hacker_buttons(void) {
     }
 }
 
-/* Ded Moroz canes sliding down at exactly 45 degrees. */
+/* ded moroz canes sliding down at exactly 45 degrees. */
 static void draw_hacker_canes(void) {
     double i = 0;
     while (i < HACK_CANE_MAX) {
@@ -465,17 +465,7 @@ static void draw_hacker_canes(void) {
     }
 }
 
-/* ---- the long blackout and Azum's animated terminal shutdown ----------- */
-static void hack_ban_type(const char *line, double start, double cps, uint32_t ink,
-                          double x, double y, double sc, double step) {
-    double n = clamp((hack_ban_t - start) * cps, 0, utf8_len(line));
-    const char *vis = utf8_prefix(line, n);
-    text_scaled(vis, x, y, ink, sc);
-    if (n > 0 && n < utf8_len(line) && fmod(event_t * 3, 2) < 1) {
-        double cw = text_ink_width(vis) * sc;
-        rect(x + cw + 1, y, 5 * sc + 2, step * 0.72, ink);
-    }
-}
+/* ---- the long blackout and azum's animated terminal shutdown ----------- */
 
 static void draw_hacker_ban(void) {
     if (hack_ban_t <= 0 || hack_ban_t >= hack_ban_done_at() || hack_ban_t < HACK_BLACK_DUR) {
@@ -492,7 +482,7 @@ static void draw_hacker_ban(void) {
     const char *title = "CodeCracker - access revoked";
     double click = hack_ban_click_at();
     if (u >= click) {
-        /* Azum clicks X: content vanishes, the frame collapses and fades. */
+        /* azum clicks x: content vanishes, the frame collapses and fades. */
         double k = clamp((u - click) / 0.45, 0, 1);
         double h = head * (1 - k) + 2;
         unsigned a = (unsigned)(int)(255 * (1 - k));
@@ -503,7 +493,7 @@ static void draw_hacker_ban(void) {
         hack_term_chrome(x, y, w, fmax(head * (1 - k), 2), 1, title);
         return;
     }
-    /* Every line wraps inside the same margins, so the frame is drawn once with
+    /* every line wraps inside the same margins, so the frame is drawn once with
      * the height of the wrapped text: nothing hangs over the console border. */
     const char *lines[5];
     double starts[5][HACK_WRAP_MAX];
@@ -539,7 +529,7 @@ static void draw_hacker_ban(void) {
             lens[i][0] = str_len(lines[i]);
         }
         total = total + rows[i];
-        /* The next line waits for this one to finish typing, row by row. */
+        /* the next line waits for this one to finish typing, row by row. */
         t = t + utf8_len(lines[i]) / cps[i] + 0.3;
         i = i + 1;
     }
@@ -558,10 +548,10 @@ static void draw_hacker_ban(void) {
         double k = 0;
         while (k < rows[i]) {
             const char *span = dial_slice(vis, starts[i][(int)k], lens[i][(int)k]);
-            /* Baselines follow the font's own ink top, so wrapped rows never
+            /* baselines follow the font's own ink top, so wrapped rows never
              * overlap each other. */
             text_scaled(span, x + pad, cy - text_ink_top(span) * sc, ink[i], sc);
-            /* The caret sits at the end of the row that is still being typed. */
+            /* the caret sits at the end of the row that is still being typed. */
             if (n < utf8_len(lines[i]) && k == rows[i] - 1 && fmod(event_t * 3, 2) < 1) {
                 double cw = text_ink_width(span) * sc;
                 rect(x + pad + cw + 1, cy - text_ink_top(span) * sc, 5 * sc + 2, step * 0.72, ink[i]);
@@ -571,7 +561,7 @@ static void draw_hacker_ban(void) {
         }
         i = i + 1;
     }
-    /* After "exit", a small cursor travels to the close glyph and clicks it. */
+    /* after "exit", a small cursor travels to the close glyph and clicks it. */
     double exit_end = hack_ban_exit_end();
     if (u >= exit_end) {
         double k = clamp((u - exit_end) / 0.75, 0, 1);
@@ -589,8 +579,7 @@ static void draw_hacker_ban(void) {
     }
 }
 
-
-/* Pure black for the whole long hold; only the last second fades back. */
+/* pure black for the whole long hold; only the last second fades back. */
 static void draw_hacker_blackout(void) {
     if (hack_ban_t <= 0 || hack_ban_t >= hack_ban_done_at()) {
         return;
@@ -638,7 +627,7 @@ static void draw_hacker_event(void) {
         return;
     }
     if (hack_t < hack_rain_at()) {
-        /* One console, opened top-left: both speakers type into it. */
+        /* one console, opened top-left: both speakers type into it. */
         double x0 = clamp(hack_term_x[0], 4, screen_w - hack_term_w() - 4);
         double y0 = clamp(hack_term_y[0], 4, screen_h - hack_term_head() - 40);
         hack_draw_term(0, x0, y0, 0);

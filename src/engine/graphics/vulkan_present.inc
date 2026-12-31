@@ -103,7 +103,7 @@ static int ds_vk_begin_frame_backend(uint32_t w, uint32_t h, uint32_t ow, uint32
         vk_begun = 1;
     }
     DsVkFrame *f = &vk_frames[vk_frame_cur];
-    /* Wait for prior submissions sharing the single offscreen render target. */
+    /* wait for prior submissions sharing the single offscreen render target. */
     for (int i = 0; i < DS_VK_FRAMES_IN_FLIGHT; i++) {
         DsVkFrame *o = &vk_frames[i];
         if (o == f || !o->submitted)
@@ -133,7 +133,7 @@ static int ds_vk_begin_frame_backend(uint32_t w, uint32_t h, uint32_t ow, uint32
     if (!ds_vk_check_result(vkBeginCommandBuffer(f->cmd, &bi), "vkBeginCommandBuffer(frame)"))
         return 0;
     VkClearValue clear;
-    /* Clear offscreen target with opaque alpha. */
+    /* clear offscreen target with opaque alpha. */
     clear.color = (VkClearColorValue){{0.0f, 0.0f, 0.0f, 1.0f}};
     VkRenderPassBeginInfo ri = {VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
     ri.renderPass = vk_renderpass;

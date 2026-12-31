@@ -1,4 +1,4 @@
-/* JNI entry point for PresenceJobService background room check. */
+/* jni entry point for presencejobservice background room check. */
 JNIEXPORT jint JNICALL Java_com_cb4_PresenceJobService_nativePresence(JNIEnv *env, jclass cls, jstring data_dir) {
     JavaVM *vm = NULL;
     const char *dir;

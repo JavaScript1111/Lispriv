@@ -22,7 +22,7 @@ int ds_graphics_begin_frame(Buffer *b) {
         oh = 1;
     if (!ds_vk_begin_frame_backend((uint32_t)b->width, (uint32_t)b->height, ow, oh))
         return 0;
-    /* Decay screen shake and sample a new offset each frame. */
+    /* decay screen shake and sample a new offset each frame. */
     if (gfx_shake_left > 0) {
         gfx_shake_left -= (float)dt;
         if (gfx_shake_left < 0)
@@ -35,10 +35,10 @@ int ds_graphics_begin_frame(Buffer *b) {
         gfx_shake_dx = 0;
         gfx_shake_dy = 0;
     }
-    /* Upload pending textures before draw code queries texture readiness. */
+    /* upload pending textures before draw code queries texture readiness. */
     ds_vk_process_pending_uploads();
     discard_commands();
-    /* A new frame always starts in screen space, even if a previous draw path
+    /* a new frame always starts in screen space, even if a previous draw path
      * returned early while rendering a camera-followed world. */
     gfx_world_dx = 0;
     gfx_world_dy = 0;
@@ -53,7 +53,7 @@ void ds_graphics_end_frame(void) {
     }
     gfx_last_frame_presented = ds_vk_end_frame_backend();
     ds_vk_pace_frame();
-    /* Release queued text buffers and reset command count. */
+    /* release queued text buffers and reset command count. */
     discard_commands();
     frame_open = 0;
     cur_buf = NULL;

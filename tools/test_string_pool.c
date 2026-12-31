@@ -1,10 +1,10 @@
-/* Runtime per-frame string pool sweep test. */
+/* runtime per-frame string pool sweep test. */
 
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-/* Android log stub for host test builds. */
+/* android log stub for host test builds. */
 void __android_log_vprint(int prio, const char *tag, const char *fmt, va_list args);
 void __android_log_vprint(int prio, const char *tag, const char *fmt, va_list args) {
     (void)prio;
@@ -54,13 +54,13 @@ int main(void) {
         make_frame_strings(frame);
     }
     swept = pool_size();
-    /* Each frame builds 22 strings and retains one previous frame of history. */
+    /* each frame builds 22 strings and retains one previous frame of history. */
     if (swept > 64) {
         printf("пул не освобождается: после 500 кадров в нём %ld строк\n", swept);
         return 1;
     }
 
-    /* Strings from the previous frame survive; strings two frames old are freed. */
+    /* strings from the previous frame survive; strings two frames old are freed. */
     ds_string_pool_reset();
     ds_string_pool_tick();
     make_frame_strings(0);

@@ -1,4 +1,4 @@
-/* PC audio output thread: Windows waveOut and headless POSIX mixer sink. */
+/* pc audio output thread: windows waveout and headless posix mixer sink. */
 #include <pthread.h>
 
 #define AT_FRAMES 256

@@ -51,13 +51,13 @@ atk_x = 0;
 atk_y = 0;
 atk2_x = 0;
 atk2_y = 0;
-/* Second super pad: every class has two independently cooled abilities. */
+/* second super pad: every class has two independently cooled abilities. */
 atk3_x = 0;
 atk3_y = 0;
-/* Ruby's third super pad: the crash ability. */
+/* ruby's third super pad: the crash ability. */
 atk4_x = 0;
 atk4_y = 0;
-/* Ruby's class-switch and invisibility pads. */
+/* ruby's class-switch and invisibility pads. */
 atk5_x = 0;
 atk5_y = 0;
 atk6_x = 0;
@@ -84,9 +84,9 @@ enemy_punch_a = 0;
 rpunch_a = arr_new();
 codecracker_touch_cds = arr_new();
 super_cd = 0;
-/* Independent cooldown for the second class-super button. */
+/* independent cooldown for the second class-super button. */
 super2_cd = 0;
-/* Izum starts every battle with one borrowable first-super ability. */
+/* izum starts every battle with one borrowable first-super ability. */
 izum_first_ability = 0;
 izum_reroll_cd = 0;
 boom_t = 0;

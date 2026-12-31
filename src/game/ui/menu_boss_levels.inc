@@ -1,19 +1,19 @@
-/* Grounds levels screen: the gauntlet path keeps its colored nodes and trails,
- * while the New Year theme switches the backdrop to plain white. Each node
+/* grounds levels screen: the gauntlet path keeps its colored nodes and trails,
+ * while the new year theme switches the backdrop to plain white. each node
  * wears its boss signature color (boss_level_color) and its level number;
  * beaten and unlocked bosses stay colored, locked ones turn grey. */
 
 #define boss_lv_nodes_n BOSS_LEVELS_COUNT
 #define boss_lv_dots_n 4
 
-/* Serpentine path through all eight bosses: top row left-to-right, then the
+/* serpentine path through all eight bosses: top row left-to-right, then the
  * bottom row right-to-left, ending on the bigger final node. */
 static const double boss_lv_nodes[boss_lv_nodes_n][4] = {
     {160, 210, 62, 38}, {495, 300, 62, 38}, {835, 210, 62, 38}, {1185, 300, 62, 38},
     {1185, 580, 62, 38}, {845, 670, 62, 38}, {505, 580, 62, 38}, {165, 670, 72, 44},
 };
 
-/* Pairs of joined nodes: the dotted trails of the gauntlet path. */
+/* pairs of joined nodes: the dotted trails of the gauntlet path. */
 static const double boss_lv_edges[7][2] = {
     {0, 1}, {1, 2}, {2, 3}, {3, 4}, {4, 5}, {5, 6}, {6, 7},
 };
@@ -42,7 +42,7 @@ static double boss_lv_back_y(void) { return 20; }
 static double boss_lv_back_w(void) { return 124; }
 static double boss_lv_back_h(void) { return 52; }
 
-/* Filled ellipse from stacked scanline rects. */
+/* filled ellipse from stacked scanline rects. */
 static void boss_lv_oval(double cx, double cy, double rx, double ry, uint32_t color) {
     if (rx <= 0 || ry <= 0) {
         return;
@@ -63,7 +63,7 @@ static void boss_lv_oval(double cx, double cy, double rx, double ry, uint32_t co
     }
 }
 
-/* Give the level nodes and trail dots a subtle vertical highlight. */
+/* give the level nodes and trail dots a subtle vertical highlight. */
 static void boss_lv_oval_gradient(double cx, double cy, double rx, double ry, uint32_t top, uint32_t bottom) {
     if (rx <= 0 || ry <= 0) {
         return;
@@ -79,7 +79,7 @@ static void boss_lv_oval_gradient(double cx, double cy, double rx, double ry, ui
     }
 }
 
-/* Red level node (or yellow trail dot) with outline and a slight gradient. */
+/* red level node (or yellow trail dot) with outline and a slight gradient. */
 static void boss_lv_blob(double cx, double cy, double rx, double ry, uint32_t fill) {
     double out = rx > 30 ? 5.0 : 3.0;
     uint32_t top = (uint32_t)blend_color(fill, RGB(255,255,255), 0.10);
@@ -90,11 +90,11 @@ static void boss_lv_blob(double cx, double cy, double rx, double ry, uint32_t fi
 
 static void draw_boss_levels(void) {
     double s = boss_lv_scale();
-    /* New Year uses a perfectly flat white field; the regular path keeps orange. */
+    /* new year uses a perfectly flat white field; the regular path keeps orange. */
     uint32_t backdrop = winter_theme_on() == 1 ? RGB(255,255,255) : RGB(247,147,30);
     rect(0, 0, screen_w, screen_h, backdrop);
     draw_christmas_under_notices();
-    /* Dotted yellow trails between the nodes. */
+    /* dotted yellow trails between the nodes. */
     double e = 0;
     while (e < boss_lv_nodes_n - 1) {
         double a = boss_lv_edges[(int)e][0];
@@ -117,8 +117,8 @@ static void draw_boss_levels(void) {
         }
         e = e + 1;
     }
-    /* The eight Grounds level nodes in their boss signature colors: grey
-     * until the previous boss is beaten. Numbers stay readable on locked
+    /* the eight grounds level nodes in their boss signature colors: grey
+     * until the previous boss is beaten. numbers stay readable on locked
      * nodes too, so the whole ladder is visible at a glance. */
     double i = 0;
     while (i < boss_lv_nodes_n) {
@@ -131,19 +131,19 @@ static void draw_boss_levels(void) {
         if (i > ground_won) {
             fill = RGB(120, 120, 120);
         }
-        /* A pressed node darkens like every other control in the game. */
+        /* a pressed node darkens like every other control in the game. */
         p = button_press_k_oval(nx, ny, rx + 12, ry + 12);
         boss_lv_blob(nx, ny, rx, ry, (uint32_t)shade(fill, 1 - PRESS_SHADE * p));
         {
             const char *num = ds_num_to_string(i + 1);
             double nsc = fit_text_scale(num, rx * 1.4, s * 1.1);
-            /* Ice-blue and gold nodes are light: dark digits read better. */
+            /* ice-blue and gold nodes are light: dark digits read better. */
             uint32_t ncol = (i == 1 || i == 5) ? 0xFF202020u : 0xFFFFFFFFu;
             text_scaled(num, nx - text_ink_width(num) * nsc / 2, ny - 8 * nsc, ncol, nsc);
         }
         i = i + 1;
     }
-    /* Use the same labeled Back control as the other screens. */
+    /* use the same labeled back control as the other screens. */
     button_fixed(tr_back(), boss_lv_back_x(), boss_lv_back_y(), boss_lv_back_w(), boss_lv_back_h(), ui_purple);
 }
 
@@ -160,7 +160,7 @@ static double hit_boss_levels_node(double x, double y) {
     return -1;
 }
 
-/* The Grounds path Back control and level nodes claim on touch and activate
+/* the grounds path back control and level nodes claim on touch and activate
  * only after release. */
 #define BOSS_CTRL_NONE 0
 #define BOSS_CTRL_BACK 1
@@ -183,11 +183,11 @@ static void boss_levels_activate(double kind) {
         return;
     }
     double n = kind - BOSS_CTRL_NODE0;
-    /* Locked levels stay closed until the previous boss is beaten. */
+    /* locked levels stay closed until the previous boss is beaten. */
     if (n > ground_won) {
         return;
     }
-    /* Every Grounds level runs its own boss with the shared kit. */
+    /* every grounds level runs its own boss with the shared kit. */
     boss_level = n + 1;
     start_transition(ST_BOSS);
 }

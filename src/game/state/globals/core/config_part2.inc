@@ -4,14 +4,14 @@ const char *lobby_music_current;
 double music_fade_in_time;
 double music_fade_out_time;
 double music_volume;
-/* Ambient bed under the current menu theme. */
+/* ambient bed under the current menu theme. */
 double ambient_ok;
 double ambient_level;
 const char *ambient_current;
 double disco_ok;
 double disco_level;
 double winter_jingle_volume;
-/* Disco event loop: 0 while it is not loaded, fade level in 0..1. */
+/* disco event loop: 0 while it is not loaded, fade level in 0..1. */
 double disco_ok;
 double disco_level;
 double event_mode;
@@ -95,7 +95,7 @@ const char *SANTA_ARCTIC_TEX;
 const char *SANTA_ARCTIC_PUNCH_TEX;
 const char *CANDY_TEX;
 const char *SNOWFLAKE_TEX;
-/* Panoramic 12-tier New Year battle pass artwork. */
+/* panoramic 12-tier new year battle pass artwork. */
 const char *BATTLE_PASS_BG;
 const char *EBUC_TEX;
 const char *EBUC_PUNCH_TEX;
@@ -120,6 +120,7 @@ const char *OVERCLOCK_SOUND;
 const char *ZOMBIE_PUNCH_SOUND;
 const char *ZOMBIE_DASH_SOUND;
 const char *AZUM_MEME_DASH_SOUND;
+const char *JUMP_SOUND;
 const char *AZUM_ZOMBIE_PUNCH_TEX;
 const char *EBUC_ELF_TEX;
 const char *EBUC_ELF_PUNCH_TEX;
@@ -129,13 +130,12 @@ double card_render_radius_frac;
 const char *ORDINARY_CARD_TEX;
 const char *PLACEHOLDER_CARD_TEX;
 const char *AZUM_CARD_TEX;
+const char *RUBY_CARD_TEX;
+const char *ASTRA_CARD_TEX;
 const char *AZUM_ZOMBIE_CARD_TEX;
 const char *SANTA_CARD_TEX;
-const char *EBUC_CARD_TEX;
 const char *EBUC_ELF_CARD_TEX;
-const char *ASTRA_CARD_TEX;
 const char *ASTRA_XASTRA_CARD_TEX;
-const char *CODECRACKER_CARD_TEX;
 const char *CODECRACKER_LOUTKA_TEX;
 const char *CODECRACKER_LOUTKA_PUNCH_TEX;
 const char *ASTRA_TEX;
@@ -150,7 +150,7 @@ const char *ASTRA_ARCTIC_BLOCK_PUNCH_TEX;
 const char *ASTRA_ARCTIC_CARD_TEX;
 double astra_ability_ok;
 double ST_BPASS;
-/* Player walk acceleration and braking durations. */
+/* player walk acceleration and braking durations. */
 double walk_accel_time;
 double walk_stop_time;
 double ice_accel_time;

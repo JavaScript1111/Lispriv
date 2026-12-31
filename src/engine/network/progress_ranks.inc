@@ -1,5 +1,5 @@
-/* Hidden per-character Rank XP. Three completed battles (2 XP each) make one
- * visible Rank; only the resulting Rank is shown by the game UI. */
+/* hidden per-character rank xp. three completed battles (2 xp each) make one
+ * visible rank; only the resulting rank is shown by the game ui. */
 
 #define CLASS_RANK_XP_MAX 600
 
@@ -91,7 +91,7 @@ void net_save_class_rank_xp(double cls, double xp) {
     if (!class_rank_id_valid(id)) return;
     class_ranks_read();
     pg_lock();
-    /* Rank progression is monotonic; stale saves can never remove XP. */
+    /* rank progression is monotonic; stale saves can never remove xp. */
     if (value < pg.rank_xp[id]) value = pg.rank_xp[id];
     pg.rank_xp[id] = value;
     for (i = 0; i < 8; i++) ranks[i] = pg.rank_xp[i];

@@ -54,7 +54,7 @@ struct Texture {
 
     int upload_tries;
     uint32_t *pixels;
-    /* Original pixels saved while grayscale filter is active. */
+    /* original pixels saved while grayscale filter is active. */
     uint32_t *gray_backup;
     TexGpu gpu;
 };
@@ -141,7 +141,7 @@ typedef struct {
             float x, y, sc;
             uint32_t c;
         } tt;
-        /* Rainbow or subtle base-color shimmer text command payload. */
+        /* rainbow or subtle base-color shimmer text command payload. */
         struct {
             char *s;
             float x, y, sc, hue;
@@ -150,11 +150,11 @@ typedef struct {
     } v;
 } DSCmd;
 
-/* Shared grayscale filter and screen-shake state. */
+/* shared grayscale filter and screen-shake state. */
 static int gfx_gray_on;
 static float gfx_shake_dx, gfx_shake_dy;
 static float gfx_shake_amp, gfx_shake_left, gfx_shake_dur;
-/* Per-command world-to-screen translation. HUD code leaves this at zero. */
+/* per-command world-to-screen translation. hud code leaves this at zero. */
 static float gfx_world_dx, gfx_world_dy;
 
 static uint32_t pack_c(uint32_t c) {
@@ -162,7 +162,7 @@ static uint32_t pack_c(uint32_t c) {
     if (!a)
         a = 255;
     if (gfx_gray_on) {
-        /* Rec. 601 luma weights. */
+        /* rec. 601 luma weights. */
         uint32_t y = (299 * r + 587 * g + 114 * b) / 1000;
         r = g = b = y;
     }

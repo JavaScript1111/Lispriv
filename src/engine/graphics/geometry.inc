@@ -14,7 +14,7 @@ static size_t geo_in, geo_icap;
 
 static int geo_push_vert(float x, float y, float u, float v, uint32_t c) {
 
-    /* Apply screen-shake offset. */
+    /* apply screen-shake offset. */
     x += gfx_shake_dx; y += gfx_shake_dy;
     if (geo_vn >= 65535)
         return 0;
@@ -287,7 +287,7 @@ static int geo_roundrect_sunlight(float x, float y, float w, float h, float rad,
     if (rad > h * 0.5f) rad = h * 0.5f;
     float hw = w * 0.5f, hh = h * 0.5f;
     float cx = x + hw, cy = y + hh;
-    /* Helper strips share the same top-right directional sun gradient as fighter cubes. */
+    /* helper strips share the same top-right directional sun gradient as fighter cubes. */
     if (rad < 0.5f) {
         GeoVert q[4] = {
             {x, y, 0, 0, sun_vert_color(x, y, cx, cy, hw, hh, strength)},
@@ -302,7 +302,7 @@ static int geo_roundrect_sunlight(float x, float y, float w, float h, float rad,
     if (n > 20) n = 20;
     static const float cxs[4] = {1, 0, 0, 1}, cys[4] = {1, 1, 0, 0};
     static const float a0s[4] = {0, (float)M_PI * 0.5f, (float)M_PI, (float)M_PI * 1.5f};
-    /* Draw rounded silhouette as a single fan around the center so the
+    /* draw rounded silhouette as a single fan around the center so the
      * directional gradient interpolates smoothly without internal seams. */
     size_t base = geo_vn;
     if (!geo_push_vert(cx, cy, 0, 0, sun_vert_color(cx, cy, cx, cy, hw, hh, strength)))
@@ -441,7 +441,7 @@ static int geo_tex_stretch(float x, float y, float ang, float scx, float scy, fl
     return geo_quad(q);
 }
 
-/* Draw a sub-rectangle but rotate it around its full texture's centre. */
+/* draw a sub-rectangle but rotate it around its full texture's centre. */
 static int geo_tex_region(float x, float y, float ang, float sc, float tw, float th_, float sx, float sy, float sw,
                           float sh, float ox, float oy, uint32_t c) {
     float px[4], py[4], uu[4], vv[4];
@@ -486,8 +486,8 @@ static int geo_tex_region(float x, float y, float ang, float sc, float tw, float
     return geo_quad(q);
 }
 
-/* The highlight quad follows the cube's rotated footprint, so no light leaks
- * beyond its corners. Its alpha is calculated from screen-space coordinates,
+/* the highlight quad follows the cube's rotated footprint, so no light leaks
+ * beyond its corners. its alpha is calculated from screen-space coordinates,
  * keeping the bright direction fixed at the screen's upper-right. */
 static int geo_tex_sunlight(float x, float y, float ang, float sc, float tw, float th_, float strength) {
     if (!isfinite(ang))
@@ -511,8 +511,8 @@ static int geo_tex_sunlight(float x, float y, float ang, float sc, float tw, flo
         q[i].v = vv[i];
         sun = 0.5f * ((q[i].x - cx) / hw + (cy - q[i].y) / hh);
         sun = fminf(1.0f, fmaxf(0.0f, sun));
-        /* Keep a visible base glint even when a rotated quad puts both
-         * vertices of its diagonal on the unlit side. Otherwise interpolation
+        /* keep a visible base glint even when a rotated quad puts both
+         * vertices of its diagonal on the unlit side. otherwise interpolation
          * can erase the sunlight across the middle of a fighter. */
         alpha = (0.08f + sun * 0.22f) * strength;
         q[i].c = ((uint32_t)(alpha * 255.0f + 0.5f) << 24) | 0x00ffffffu;
@@ -520,8 +520,8 @@ static int geo_tex_sunlight(float x, float y, float ang, float sc, float tw, flo
     return geo_quad(q);
 }
 
-/* Emit rounded-rectangle geometry with UV coordinates for textured rendering. */
-/* Rounded textured rectangle with an arbitrary source-UV window. */
+/* emit rounded-rectangle geometry with uv coordinates for textured rendering. */
+/* rounded textured rectangle with an arbitrary source-uv window. */
 static int geo_tex_uv_round(float x, float y, float w, float h, float rad, float u0, float v0, float u1, float v1,
                             uint32_t c) {
     if (!isfinite(x + y + w + h + rad + u0 + v0 + u1 + v1) || w <= 0 || h <= 0)
@@ -603,8 +603,8 @@ static int geo_tex_round(float x, float y, float sc, float tw, float th_, float 
     return geo_tex_uv_round(x, y, tw * sc, th_ * sc, rad, 0, 0, 1, 1, c);
 }
 
-/* The Battle Pass viewport is flat artwork, so its crop can own rounded
- * corners. Rotated sprite regions keep the ordinary precise region path. */
+/* the battle pass viewport is flat artwork, so its crop can own rounded
+ * corners. rotated sprite regions keep the ordinary precise region path. */
 static int geo_tex_region_round(float x, float y, float ang, float sc, float tw, float th_, float sx, float sy,
                                 float sw, float sh, float ox, float oy, float rad, uint32_t c) {
     if (fabsf(ang) > 0.00001f) {

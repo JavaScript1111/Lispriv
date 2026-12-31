@@ -1,4 +1,4 @@
-/* Online room browser with search, vertical scrolling, creation, and password join. */
+/* online room browser with search, vertical scrolling, creation, and password join. */
 #define ROOMS_MODE_LIST 0
 #define ROOMS_MODE_CREATE 1
 #define ROOMS_MODE_PASS 2
@@ -90,7 +90,7 @@ static const char *tr_rooms_seed_ph(void) {
     return language == 1 ? "Целое число, например 12345" : "A whole number, e.g. 12345";
 }
 
-/* Case-insensitive substring match against active search query. */
+/* case-insensitive substring match against active search query. */
 static double rooms_match_search(const char *name) {
     if (!rooms_search || rooms_search[0] == 0) return 1;
     if (!name || name[0] == 0) return 0;
@@ -253,7 +253,7 @@ static void draw_rooms(void) {
                 ctext_scaled(tr_rooms_no_match(), rooms_list_y() + 10, text_color, 0.55);
             } else {
                 rooms_scroll = clamp(rooms_scroll, 0, rooms_scroll_max());
-                /* Clip vertically, but leave room horizontally for the pressed scale and glow. */
+                /* clip vertically, but leave room horizontally for the pressed scale and glow. */
                 ds_gfx_scissor(0, rooms_list_y() - 2, screen_w, rooms_view_h() + 4);
                 double i = 0;
                 while (i < count) {
@@ -285,7 +285,7 @@ static void draw_rooms(void) {
         rooms_field_draw(tr_rooms_seed(), rooms_seed, tr_rooms_seed_ph(), rooms_form_y(3), rooms_field == 4);
         button_scaled(tr_rooms_create(), rooms_x(), rooms_btn_y(), rooms_w(), btn_h, 0.65);
     } else {
-        /* Keep the password prompt neutral: do not repeat “Rooms: <name>”
+        /* keep the password prompt neutral: do not repeat “rooms: <name>”
          * above the field while joining a protected room. */
         rooms_field_draw(tr_rooms_pass_req(), rooms_pass, "", rooms_form_y(0), rooms_field == 2);
         button_scaled(tr_rooms_join(), rooms_x(), rooms_btn_y() - 96, rooms_w(), btn_h, 0.65);
@@ -293,7 +293,7 @@ static void draw_rooms(void) {
     if (str_len(rooms_msg) > 0) ctext_scaled(rooms_msg, screen_h - 96, RGB(255,96,96), 0.55);
     draw_back();
     if (rooms_waiting != 0) {
-        /* The async create/join worker owns the form until it completes. */
+        /* the async create/join worker owns the form until it completes. */
         rect(0, 0, screen_w, screen_h, 0xB0000000u);
         ctext_scaled(tr_rooms_loading(), screen_h * 0.48, 0xFFFFFFFFu, 0.8);
     }

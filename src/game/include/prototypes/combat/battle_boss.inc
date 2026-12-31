@@ -1,5 +1,5 @@
-/* Grounds gauntlet size. Keep the engine-side save clamps in
- * src/engine/network/settings_storage.inc and the UI clamp in
+/* grounds gauntlet size. keep the engine-side save clamps in
+ * src/engine/network/settings_storage.inc and the ui clamp in
  * progress_rewards.inc in sync with this count. */
 #ifndef BOSS_LEVELS_COUNT
 #define BOSS_LEVELS_COUNT 8

@@ -85,7 +85,7 @@ def main(argv: list[str]) -> int:
         if count == 0 or index_size == 0:
             print(f"{binary.name}: пустое оглавление", file=sys.stderr)
             return 1
-        # The payload starts right after the image; the index is offset from
+        # the payload starts right after the image; the index is offset from
         # there, and both are measured from payload_end.
         payload_start = end - TRAILER.size - index_size - index_offset
         if payload_start <= 0:

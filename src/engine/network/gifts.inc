@@ -1,5 +1,5 @@
-/* Gift sticker inventory, shop purchases, sales, transfers, and admin grants.
- * Status: 0 idle, 1 running, 2 done, 3 error, 4 missing user, 5 low cups,
+/* gift sticker inventory, shop purchases, sales, transfers, and admin grants.
+ * status: 0 idle, 1 running, 2 done, 3 error, 4 missing user, 5 low cups,
  * 6 none owned, 7 invalid target, 8 collection full (999). */
 
 #define GIFT_N NET_GIFT_TYPE_COUNT
@@ -7,11 +7,11 @@
 static volatile int s_gift_status = 0;
 static char s_gift_recipient[24];
 static int s_gift_id = 0, s_gift_grant = 0;
-/* Cached sticker counts retained across refreshes. */
+/* cached sticker counts retained across refreshes. */
 static volatile int s_gift_counts[GIFT_N] = {0, 0, 0, 0, 0};
-/* Account nick owning the cached sticker counts. */
+/* account nick owning the cached sticker counts. */
 static char s_gift_nick[24];
-/* Generation counter used to discard stale refresh replies. */
+/* generation counter used to discard stale refresh replies. */
 static volatile int s_gift_gen = 0;
 static volatile int s_gift_load_gen = -1;
 static volatile int s_gift_cups = -1;
@@ -27,7 +27,7 @@ static int gift_price(int i) {
     return i >= 0 && i < GIFT_N ? prices[i] : 0;
 }
 
-/* A sold sticker returns half of its shop price. */
+/* a sold sticker returns half of its shop price. */
 static int gift_refund_for(int i) { return gift_price(i) / 2; }
 
 static int gift_nick_ok(const char *nick) {
@@ -58,19 +58,19 @@ static int gift_nick_same(const char *a, const char *b) {
     return a[i] == 0 && b[i] == 0;
 }
 
-/* Admins purchase stickers without spending cups. */
+/* admins purchase stickers without spending cups. */
 static int gift_nick_is_admin(const char *nick) {
     return gift_nick_same(nick, "Dimasi4ek229") == 1;
 }
 
-/* Only catalogued sticker ids can be sent, bought, sold or granted. */
+/* only catalogued sticker ids can be sent, bought, sold or granted. */
 static int gift_action_allowed(int id, const char *nick, int mode) {
     (void)nick;
     (void)mode;
     return id >= 0 && id < GIFT_N;
 }
 
-/* Fetch sticker counters from users/<nick>/gifts.json. */
+/* fetch sticker counters from users/<nick>/gifts.json. */
 static int gift_get_counts(const char *nick, int out[GIFT_N]) {
     char url[URL], resp[2048];
     int i;
@@ -93,7 +93,7 @@ static int gift_get_counts(const char *nick, int out[GIFT_N]) {
     return 1;
 }
 
-/* Write one sticker counter without touching sibling keys. */
+/* write one sticker counter without touching sibling keys. */
 static int gift_put_one(const char *nick, int id, int value) {
     char url[URL], body[32];
     snprintf(url, sizeof(url), "%s/users/%s/gifts/%s.json", net.base, nick, gift_id(id));
@@ -109,7 +109,7 @@ static int gift_recipient_exists(const char *nick) {
     return resp[0] == '{';
 }
 
-/* Build PATCH payload updating one slash-delimited gift path and optional cup balance. */
+/* build patch payload updating one slash-delimited gift path and optional cup balance. */
 static void gift_body(char *body, size_t cap, int cups, int id, int count) {
     if (cups < 0)
         snprintf(body, cap, "{\"gifts/%s\":%d}", gift_id(id), count);
@@ -141,7 +141,7 @@ static int gift_buy(const char *nick, int id) {
             LOGERR("gift buy for '%s': HTTP %d", nick, code);
         return 3;
     }
-    /* Record resulting server cup balance for shop UI sync. */
+    /* record resulting server cup balance for shop ui sync. */
     s_gift_cups = free_buy == 1 ? cups : cups - price;
     return 2;
 }
@@ -192,7 +192,7 @@ static int gift_send(const char *sender, const char *recipient, int id) {
     }
     theirs[id]++;
     if (gift_put_one(recipient, id, theirs[id]) != 200) {
-        /* Restore sender count on failed delivery. */
+        /* restore sender count on failed delivery. */
         mine[id]++;
         gift_put_one(sender, id, mine[id]);
         if (net_log_ok())
@@ -256,12 +256,12 @@ gift_done:
     return NULL;
 }
 
-/* Start asynchronous gift action; returns 1 if started, 0 if rejected. */
+/* start asynchronous gift action; returns 1 if started, 0 if rejected. */
 double net_gift_action(double gift, const char *recipient, double grant) {
     DSThread t;
     int mode = (int)grant;
-    /* Sticker transfers and purchases are profile writes.  Keep the guard at
-     * this public API as well as in the Account UI so a local nick can never
+    /* sticker transfers and purchases are profile writes.  keep the guard at
+     * this public api as well as in the account ui so a local nick can never
      * reuse an old authenticated process to alter a server collection. */
     if (net_local_profile_active() == 1)
         return 0;
@@ -290,7 +290,7 @@ double net_gift_action_status(void) {
     return (double)s;
 }
 
-/* Consume updated server cup balance from the last buy/sell (-1 if none). */
+/* consume updated server cup balance from the last buy/sell (-1 if none). */
 double net_gift_cups(void) {
     double v = (double)s_gift_cups;
     s_gift_cups = -1;
@@ -298,7 +298,7 @@ double net_gift_cups(void) {
 }
 
 
-/* Return number of sticker types. */
+/* return number of sticker types. */
 double net_gift_types(void) { return (double)GIFT_N; }
 
 double net_gift_price(double gift) {
@@ -328,7 +328,7 @@ static void *gift_counts_job(void *arg) {
         }
     }
     if (gen != s_gift_gen) {
-        /* Discard reply superseded by a newer local edit. */
+        /* discard reply superseded by a newer local edit. */
         return NULL;
     }
     if (ok) {
@@ -343,21 +343,21 @@ static void *gift_counts_job(void *arg) {
     return NULL;
 }
 
-/* Schedule asynchronous refresh of sticker counters. */
+/* schedule asynchronous refresh of sticker counters. */
 void net_gift_refresh(void) {
     char nick[24];
     lg_lock();
     snprintf(nick, sizeof(nick), "%s", lg.session_nick);
     lg_unlock();
     if (strcmp(nick, s_gift_nick) != 0) {
-        /* Reset cached counts on account switch. */
+        /* reset cached counts on account switch. */
         memset((void *)s_gift_counts, 0, sizeof(s_gift_counts));
         snprintf(s_gift_nick, sizeof(s_gift_nick), "%s", nick);
     }
     s_gift_gen = s_gift_gen + 1;
 }
 
-/* Update cached count for a single sticker and invalidate in-flight loads. */
+/* update cached count for a single sticker and invalidate in-flight loads. */
 void net_gift_count_add(double gift, double delta) {
     int i = (int)gift;
     if (i < 0 || i >= GIFT_N)

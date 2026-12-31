@@ -1,4 +1,4 @@
-/* Renderer entry point: Vulkan on Android, software rasterizer on PC. */
+/* renderer entry point: vulkan on android, software rasterizer on pc. */
 #define RGB(r,g,b) ((uint32_t)(r)<<16 | (uint32_t)(g)<<8 | (uint32_t)(b))
 #include "engine/graphics/types.inc"
 #include "engine/graphics/geometry.inc"

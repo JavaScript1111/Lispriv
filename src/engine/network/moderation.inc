@@ -2,11 +2,13 @@
 void net_logout(void) {
     char path[320];
     int was_local;
+    /* let the queued cloud snapshot fly before the session goes away. */
+    net_progress_flush();
     net_playtime_flush();
     lg_lock();
     was_local = lg.local_profile;
     lg_unlock();
-    /* Generic callers (such as the legal flow) must sign out a device-only
+    /* generic callers (such as the legal flow) must sign out a device-only
      * profile without erasing its named save or letting it silently autoload. */
     if (was_local) {
         net_local_profile_logout();
@@ -19,31 +21,20 @@ void net_logout(void) {
     lg.status = NET_LOGIN_IDLE;
     lg_unlock();
     playtime_reset_cache();
+    /* keep the local progress, ranks and achievements files: purchases that
+     * have not reached the cloud yet must survive sign-out. the owner
+     * marker written by session_save tells the next login whether the kept
+     * file still belongs to it (keep and merge, then push) or to another
+     * account (wipe in clear_local_pg_on_account_switch). the cloud-dirty
+     * flag is kept too, so unsynced progress is pushed on the next login
+     * instead of being silently dropped. */
     pg_lock();
-    pg.cups = pg.candies = pg.cls = pg.azum = pg.santa = pg.ebuc = 0;
-    pg.level = pg.levels_unlocked = pg.ordinary_level = pg.ordinary_levels_unlocked = 0;
-    pg.azum_level = pg.azum_levels_unlocked = pg.santa_level = pg.santa_levels_unlocked = 0;
-    pg.ebuc_level = pg.ebuc_levels_unlocked = pg.bp_level = pg.bp_xp = pg.azum_skin = 0;
-    pg.wheel_spins = pg.wheel_wins = 0;
-    pg.astra = pg.astra_level = pg.astra_levels_unlocked = 0;
-    pg.codecracker = pg.codecracker_level = pg.codecracker_levels_unlocked = 0;
-    pg.izum = pg.izum_level = pg.izum_levels_unlocked = 0;
-    for (int ri = 0; ri < 8; ri++) pg.rank_xp[ri] = 0;
-    pg.ranks_loaded = 1;
-    pg.loaded = 1;
+    pg.loaded = 0;
+    pg.ranks_loaded = 0;
     pg_unlock();
-    cloud_dirty_set(0);
-    progress_write(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-    {
-        int empty_ranks[8] = {0};
-        class_ranks_write_snapshot(empty_ranks);
-    }
     ds_mutex_lock(ach_lock);
-    ach_loaded = 1;
-    ach_flags = 0;
-    ach_revives = 0;
+    ach_loaded = 0;
     ds_mutex_unlock(ach_lock);
-    achievements_write(0, 0);
     promo_reset_local();
     if (lg.path[0])
         snprintf(path, sizeof(path), "%s/%s", lg.path, SESSION_FILE);
@@ -78,15 +69,15 @@ void net_set_data_path(const char *path) {
     }
 }
 
-/* A local account is one device-only profile.  It has a normal UI nick but no
- * password, Firebase session, auth.dat record, or cloud write path. */
+/* a local account is one device-only profile.  it has a normal ui nick but no
+ * password, firebase session, auth.dat record, or cloud write path. */
 static void local_profile_path(char *path, size_t cap) {
     data_file_path(path, cap, LOCAL_PROFILE_FILE);
 }
 
 static void local_profile_reset_cached_data(void) {
     pg_lock();
-    /* Keep Progress.lock intact; readers repopulate every data field. */
+    /* keep progress.lock intact; readers repopulate every data field. */
     pg.loaded = 0;
     pg.ranks_loaded = 0;
     pg_unlock();
@@ -132,8 +123,8 @@ double net_local_profile_create(const char *nick) {
     else
         snprintf(path, sizeof(path), "%s", SESSION_FILE);
     lg_unlock();
-    /* A local profile must not silently retain credentials or in-memory
-     * Firebase tokens for a cloud account. */
+    /* a local profile must not silently retain credentials or in-memory
+     * firebase tokens for a cloud account. */
     remove(path);
     fb_store_tokens("", "", 0);
     local_profile_write_nick(nick);
@@ -186,7 +177,7 @@ void net_local_profile_logout(void) {
     lg.local_profile = 0;
     lg.status = NET_LOGIN_IDLE;
     lg_unlock();
-    /* Signing out forgets only the active local identity; its named save
+    /* signing out forgets only the active local identity; its named save
      * remains on-device and is restored when that name is selected again. */
     remove(path);
     local_profile_reset_cached_data();
@@ -216,23 +207,17 @@ void net_autologin(const char *url) {
         net_local_profile_restore();
         return;
     }
-    if (settings_pin2_restore_for_nick(nick) > 0) {
-        LOG("autologin blocked by extra password for '%s'", nick);
-        return;
-    }
+    /* with an extra password set, restore the cached sign-in instead of a
+     * fresh cloud auth, so the account stays signed in across restarts. */
+    int pin2_locked = settings_pin2_restore_for_nick(nick) > 0;
     if (url && *url && !net.base[0]) {
         snprintf(net.base, sizeof(net.base), "%s", url);
         size_t bl = strlen(net.base);
         while (bl && net.base[bl - 1] == '/') net.base[--bl] = 0;
     }
-    if (pass[0] && url && *url) {
+    if (pass[0] && url && *url && !pin2_locked) {
         double res = net_auth(url, nick, pass);
         if (res == 2.0) {
-            if (net_load_pin2() > 0) {
-                net_auth_abort_session();
-                LOG("autologin paused for extra password: nick '%s'", nick);
-                return;
-            }
             LOG("autologin (cloud): nick '%s'", nick);
             return;
         }

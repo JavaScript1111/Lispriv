@@ -34,9 +34,9 @@ static void progress_read(void) {
     int astra = 0, astra_level = -1, astra_levels_unlocked = -1;
     int bp_xp = 0;
     int wheel_spins = 0, wheel_wins = 0;
-    /* Optional trailing CodeCracker ownership and level fields. */
+    /* optional trailing codecracker ownership and level fields. */
     int codecracker_level = -1, codecracker_levels_unlocked = -1, codecracker = 0;
-    /* Optional trailing Izum ownership and level fields. */
+    /* optional trailing izum ownership and level fields. */
     int izum_level = -1, izum_levels_unlocked = -1, izum = 0;
     int legacy_astra_class = 0;
     pg_lock();
@@ -82,8 +82,8 @@ static void progress_read(void) {
             } else if (n < 7) {
                 levels_unlocked = level;
             }
-            /* Older and partially extended saves can stop between any two
-             * fields. Keep every value actually read; only synthesize missing
+            /* older and partially extended saves can stop between any two
+             * fields. keep every value actually read; only synthesize missing
              * values, borrowing the active class's legacy level when needed. */
             if (n < 16) ebuc = cls == 3 ? 1 : 0;
             if (n < 19) astra = (cls == 4 || legacy_astra_class) ? 1 : 0;

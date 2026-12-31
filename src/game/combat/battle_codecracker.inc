@@ -46,8 +46,8 @@ static double codecracker_of_slot(double slot) {
     return arr_get(remotes, slot * remote_fields + 10) == CLASS_CODECRACKER;
 }
 
-/* Keep touch reach wider than separate_fighters()'s 24 px visual buffer
- * so Overclock contact damage can actually land in solo, online, and bosses. */
+/* keep touch reach wider than separate_fighters()'s 24 px visual buffer
+ * so overclock contact damage can actually land in solo, online, and bosses. */
 static double codecracker_touch_reach(double other_half) {
     return fmax(player->size * 2, player_half() + other_half + 36);
 }
@@ -79,7 +79,7 @@ static void codecracker_reset_hits(void) {
 static void codecracker_tick_super_timer(void) {
     double was = codecracker_super_t;
     codecracker_super_t = tick_down(codecracker_super_t);
-    /* A borrowed Overclock must not add another cooldown. */
+    /* a borrowed overclock must not add another cooldown. */
     if (was > 0 && codecracker_super_t <= 0) {
         codecracker_touch_hits = 0;
         if (player_class == CLASS_CODECRACKER) {

@@ -116,8 +116,8 @@ def test_pixels(assets: Path) -> None:
     stride = (width * 3 + 3) // 4 * 4
 
     def pixel(x: int, y: int) -> str:
-        row = pixels[(height - 1 - y) * stride : (height - y) * stride]  # BMP is bottom-up
-        blue, green, red = row[x * 3], row[x * 3 + 1], row[x * 3 + 2]  # and stores B,G,R
+        row = pixels[(height - 1 - y) * stride : (height - y) * stride]  # bmp is bottom-up
+        blue, green, red = row[x * 3], row[x * 3 + 1], row[x * 3 + 2]  # and stores b,g,r
         return f"{red:02x}{green:02x}{blue:02x}"
 
     check("фон залит цветом bg_screen", pixel(5, 5) == "1a1a2e", pixel(5, 5))
@@ -131,11 +131,11 @@ def test_pixels(assets: Path) -> None:
 def local_account_taps(nick: str = "LocalCube") -> list[str]:
     """Dismiss the startup warning and create a local profile on ST_LOGIN."""
     return [
-        "--touch", "220:360:686:0", "--touch", "223:360:686:1",   # accept warning -> ST_LOGIN
+        "--touch", "220:360:686:0", "--touch", "223:360:686:1",   # accept warning -> st_login
         "--touch", "345:380:898:0", "--touch", "348:380:898:1",   # switch to local account mode
         "--touch", "352:270:355:0", "--touch", "355:270:355:1",   # focus nick field
         "--type", f"357:{nick}",
-        "--touch", "365:270:431:0", "--touch", "368:270:431:1",   # create local profile -> ST_LOBBY
+        "--touch", "365:270:431:0", "--touch", "368:270:431:1",   # create local profile -> st_lobby
     ]
 
 
@@ -148,15 +148,15 @@ def test_menu_and_battle(assets: Path) -> None:
         [
             "--frames", "1050",
             *local_account_taps(),
-            "--touch", "400:270:336:0", "--touch", "403:270:336:1",   # Play
-            "--touch", "460:270:407:0", "--touch", "463:270:407:1",   # Solo (countdown runs ~485..665)
+            "--touch", "400:270:336:0", "--touch", "403:270:336:1",   # play
+            "--touch", "460:270:407:0", "--touch", "463:270:407:1",   # solo (countdown runs ~485..665)
             "--report", "236",
             "--report", "396",
             "--report", "430",
             "--report", "675",
             "--stick", "680:0:-1", "--stick", "740:0:0",              # walk up after countdown
             "--report", "745",
-            # Sweep 4 directions when the bot closes into melee range (spawn_enemy angle is random)
+            # sweep 4 directions when the bot closes into melee range (spawn_enemy angle is random)
             "--stick", "830:0:-1", "--atk", "832:1", "--atk", "836:0",
             "--stick", "865:1:0",  "--atk", "867:1", "--atk", "871:0",
             "--stick", "900:0:1",  "--atk", "902:1", "--atk", "906:0",
@@ -213,8 +213,8 @@ def test_controls(assets: Path) -> None:
     print("\n== 3b. PC controls (mouse / dash / super) ==")
     start = [
         *local_account_taps(),
-        "--touch", "400:270:336:0", "--touch", "403:270:336:1",   # Play
-        "--touch", "460:270:407:0", "--touch", "463:270:407:1",   # Solo
+        "--touch", "400:270:336:0", "--touch", "403:270:336:1",   # play
+        "--touch", "460:270:407:0", "--touch", "463:270:407:1",   # solo
         "--stick", "590:0:-1", "--stick", "595:0:0",              # face enemy so shield covers front
     ]
 
@@ -326,7 +326,7 @@ def test_brick_online(assets: Path) -> None:
             ["--frames", "2400", *taps, "--login", "500:Dimasi4ek229:admin",
              "--class", "600:3", "--room", f"900:{room}:1",
              "--report", "1500",
-             # turn diagonally and press ebuC's second super pad (292,690): fires immediately
+             # turn diagonally and press ebuc's second super pad (292,690): fires immediately
              "--stick", "1580:-0.7:-0.7", "--stick", "1592:0:0",
              "--touch", "1600:292:690:0:7", "--touch", "1608:292:690:1:7",
              "--report", "1615", "--report", "1750", "--report", "2000", "--report", "2300"],
@@ -513,7 +513,7 @@ def test_multitouch(assets: Path) -> None:
                 # finger 2: punch after the dash; no hidden guard may be raised
                 "--touch", "1070:408:822:0:2", "--touch", "1095:408:822:1:2",
                 "--report", "1100",
-                # finger 3: ebuC's second super pad (216, 690) while the stick is still held
+                # finger 3: ebuc's second super pad (216, 690) while the stick is still held
                 "--touch", "1180:292:690:0:3", "--touch", "1190:292:690:1:3",
                 "--report", "1181", "--report", "1400", "--report", "1750",
             ],
@@ -628,7 +628,7 @@ def test_longer_fights(assets: Path) -> None:
         result = harness(
             assets,
             SCRATCH / "long_fight",
-            # The first frames of the fight, before anyone has landed a hit.
+            # the first frames of the fight, before anyone has landed a hit.
             ["--frames", "900", *login_taps(), "--class", "750:3", "--goto", "800:1", "--report", "815"],
         )
         frame = parse_reports(result.stdout).get(815, {})
@@ -662,17 +662,17 @@ def test_admin_commands_and_disco(assets: Path) -> None:
                 "--frames", "1150", *login_taps(),
                 "--touch", "800:500:53:0", "--touch", "803:500:53:1",
                 "--touch", "850:423:412:0", "--touch", "853:423:412:1",
-                # Enter and publish a short admin banner from the restored write field.
+                # enter and publish a short admin banner from the restored write field.
                 "--touch", "920:200:492:0", "--touch", "923:200:492:1",
                 "--type", "925:HelloBanner",
                 "--touch", "950:444:492:0", "--touch", "953:444:492:1",
                 "--dump", f"970:{SCRATCH / 'ccp_admin_start.bmp'}",
-                # Event 1 is the second button in the horizontal strip.
+                # event 1 is the second button in the horizontal strip.
                 "--touch", "980:148:598:0", "--touch", "983:148:598:1",
-                # Drag to the far end and select the last event (7).
+                # drag to the far end and select the last event (7).
                 "--touch", "1020:400:598:0", "--touch", "1023:100:598:2", "--touch", "1026:100:598:1",
                 "--touch", "1040:466:598:0", "--touch", "1043:466:598:1",
-                # Return to the start and use event zero as the all-events-off control.
+                # return to the start and use event zero as the all-events-off control.
                 "--touch", "1080:100:598:0", "--touch", "1083:400:598:2", "--touch", "1086:400:598:1",
                 "--report", "1090",
                 "--touch", "1100:74:598:0", "--touch", "1103:74:598:1",
@@ -706,17 +706,17 @@ def test_hacker_raid_cinematic(assets: Path) -> None:
             [
                 "--frames", "12100", "--pace-ms", "1", *login_taps(),
                 "--touch", "800:500:53:0", "--touch", "803:500:53:1",
-                # God mode keeps the idle test pilot alive through the long scene.
+                # god mode keeps the idle test pilot alive through the long scene.
                 "--touch", "820:95:446:0", "--touch", "823:95:446:1",
                 "--touch", "850:423:412:0", "--touch", "853:423:412:1",
-                # Scroll the horizontal event strip to the end and tap event 7.
+                # scroll the horizontal event strip to the end and tap event 7.
                 "--wheel", "870:-5",
                 "--touch", "900:466:598:0", "--touch", "903:466:598:1",
                 "--touch", "950:10:10:0", "--touch", "953:10:10:1",
                 "--touch", "1000:270:336:0", "--touch", "1003:270:336:1",
                 "--touch", "1060:270:407:0", "--touch", "1063:270:407:1",
-                # The live event is intentionally scheduled 2.5 seconds ahead;
-                # pace the deterministic harness so that shared UTC deadline can pass.
+                # the live event is intentionally scheduled 2.5 seconds ahead;
+                # pace the deterministic harness so that shared utc deadline can pass.
                 "--report", "3700",
                 "--dump", f"6300:{SCRATCH / 'raid_props.bmp'}",
                 "--dump", f"6600:{SCRATCH / 'raid_second_console.bmp'}",
@@ -782,10 +782,10 @@ def test_login(assets: Path) -> None:
             [
                 "--frames", "900",
                 "--touch", "220:360:686:0", "--touch", "223:360:686:1",  # warning
-                "--touch", "400:270:558:0", "--touch", "403:270:558:1",  # "Account"
+                "--touch", "400:270:558:0", "--touch", "403:270:558:1",  # "account"
                 "--logininfo", "430",
-                # The password goes in without the suffix: the game adds it,
-                # as on a phone. The fake knows the admin password.
+                # the password goes in without the suffix: the game adds it,
+                # as on a phone. the fake knows the admin password.
                 "--login", "450:Dimasi4ek229:admin",
                 "--report", "700",
                 "--report", "890",
@@ -821,8 +821,8 @@ def test_online_rooms_loading(assets: Path) -> None:
     room_name = f"rm{stamp}"
     guest_nick = f"onl{stamp}"
     with fake_server():
-        # Set Dimasi4ek229 to Azum (cls=1) with Meme skin selected (azum_skin=1026 -> skin=3)
-        # so slot claiming exercises skin=3 against Firebase slot validation and SSE push.
+        # set dimasi4ek229 to azum (cls=1) with meme skin selected (azum_skin=1026 -> skin=3)
+        # so slot claiming exercises skin=3 against firebase slot validation and sse push.
         login = json.dumps({"email": "dimasi4ek229@cb4.game", "password": "admin|cb4v1"}).encode()
         token = json.loads(fake_request("/v1/accounts:signInWithPassword?key=K", login, "POST"))["idToken"]
         fake_request(
@@ -838,11 +838,11 @@ def test_online_rooms_loading(assets: Path) -> None:
                     "--frames", "2000",
                     "--touch", "220:360:686:0", "--touch", "223:360:686:1",
                     "--login", "450:Dimasi4ek229:admin",
-                    # Lobby -> Play (270,336) -> Online (270,480) -> ST_ROOMS (state=15)
+                    # lobby -> play (270,336) -> online (270,480) -> st_rooms (state=15)
                     "--touch", "640:270:336:0", "--touch", "643:270:336:1",
                     "--touch", "700:270:480:0", "--touch", "703:270:480:1",
                     "--report", "780",
-                    # Tap Create (152,839), type room name, and submit (270,427)
+                    # tap create (152,839), type room name, and submit (270,427)
                     "--touch", "800:152:839:0", "--touch", "803:152:839:1",
                     "--type", f"810:{room_name}",
                     "--touch", "830:270:427:0", "--touch", "833:270:427:1",
@@ -860,7 +860,7 @@ def test_online_rooms_loading(assets: Path) -> None:
                     "--touch", "640:270:336:0", "--touch", "643:270:336:1",
                     "--touch", "700:270:480:0", "--touch", "703:270:480:1",
                     "--report", "780",
-                    # Refresh room list (388,839), filter by room_name (270,160), tap row 0 (270,218)
+                    # refresh room list (388,839), filter by room_name (270,160), tap row 0 (270,218)
                     "--touch", "940:388:839:0", "--touch", "943:388:839:1",
                     "--touch", "1040:270:160:0", "--touch", "1043:270:160:1",
                     "--type", f"1048:{room_name}",

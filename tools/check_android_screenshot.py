@@ -86,7 +86,7 @@ def main() -> int:
     parser.add_argument("screenshot", type=Path)
     args = parser.parse_args()
     width, height, pixels = read_rgb(args.screenshot)
-    # Sampling keeps this cheap even on a high-resolution emulator/phone.
+    # sampling keeps this cheap even on a high-resolution emulator/phone.
     step = max(1, len(pixels) // 120_000)
     sample = pixels[::step]
     black = sum(max(rgb) < 12 for rgb in sample)

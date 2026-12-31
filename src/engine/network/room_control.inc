@@ -33,7 +33,7 @@ static void ban_write_async(const char *url, const char *nick, int banned) {
     DSThread t;
     if (!j)
         return;
-        /* Store plain URL; fb_http attaches and refreshes auth token. */
+        /* store plain url; fb_http attaches and refreshes auth token. */
         snprintf(j->url, sizeof(j->url), "%s", url);
     snprintf(j->nick, sizeof(j->nick), "%s", nick);
     j->banned = banned;
@@ -81,7 +81,7 @@ void net_ban_set(const char *nick, double banned) {
     }
 }
 
-/* Write active event mode to Firebase with bounded retries. */
+/* write active event mode to firebase with bounded retries. */
 static void *event_write_job(void *arg) {
     HttpJob *j = (HttpJob *)arg;
     int code = 0, attempt;
@@ -116,8 +116,8 @@ static void event_write_async(const char *url, const char *body) {
     free(j);
 }
 
-/* Global controls are scheduled slightly ahead so every connected client can
- * receive the new state before one shared UTC activation time. */
+/* global controls are scheduled slightly ahead so every connected client can
+ * receive the new state before one shared utc activation time. */
 #define GLOBAL_SYNC_LEAD_MS 2500
 #define EVENT_LOCAL_HOLD_MS 4000
 static long long event_local_until_ms;
@@ -132,7 +132,7 @@ void net_event_set(double mode) {
         return;
     if (m < 0)
         m = 0;
-    /* Event 5 was retired; later public event ids stay unchanged. */
+    /* event 5 was retired; later public event ids stay unchanged. */
     if (m == 5)
         m = 0;
     if (m > 7)
@@ -143,13 +143,13 @@ void net_event_set(double mode) {
     event_last_at_ms = at + GLOBAL_SYNC_LEAD_MS;
     lock();
     if (!net.base[0]) {
-        /* Offline solo keeps the old immediate local behaviour. */
+        /* offline solo keeps the old immediate local behaviour. */
         net.event = m;
         net.event_at = at;
         net.event_pending_at = 0;
     } else {
-        /* Online start and stop are both delayed to one absolute timestamp.
-         * A client that polls first no longer ends the event before the rest. */
+        /* online start and stop are both delayed to one absolute timestamp.
+         * a client that polls first no longer ends the event before the rest. */
         at += GLOBAL_SYNC_LEAD_MS;
         net.event_pending = m;
         net.event_pending_at = at;
@@ -178,15 +178,15 @@ static int banner_color_known(const char *word) {
 double net_chat_is_text_cmd(const char *msg) {
     if (!msg)
         return 0;
-    /* Only the quoted form counts as a command: text "my text" [color].
-     * An unquoted `text hello` is ordinary chat, not a banner. */
+    /* only the quoted form counts as a command: text "my text" [color].
+     * an unquoted `text hello` is ordinary chat, not a banner. */
     if (strlen(msg) >= 5 && strncmp(msg, "text ", 5) == 0) {
         const char *t = msg + 5;
         const char *close;
         while (*t == ' ' || *t == '\t') t++;
         if (*t != '"')
             return 0;
-        /* Reject empty or unterminated quoted banner text. */
+        /* reject empty or unterminated quoted banner text. */
         close = strchr(t + 1, '"');
         return close && close > t + 1;
     }
@@ -204,7 +204,7 @@ static void banner_split_cmd(const char *msg, char *text_out, size_t tcap, char 
     t = msg + 5;
     while (*t == ' ' || *t == '\t') t++;
 
-    /* The banner text must be quoted: text "my text" [color]. Without quotes
+    /* the banner text must be quoted: text "my text" [color]. without quotes
      * the message stays plain chat, so no banner text is produced. */
     if (*t != '"')
         return;
@@ -331,7 +331,7 @@ const char *net_chat_unban_target(const char *msg) {
     return s_ban_target_ret;
 }
 
-/* Admin command: passwd <nick> <new password> (no spaces in either). */
+/* admin command: passwd <nick> <new password> (no spaces in either). */
 static const char *passwd_args(const char *msg) {
     if (!msg || strncmp(msg, "passwd ", 7) != 0)
         return NULL;

@@ -27,7 +27,7 @@ boss_ball_life = 6.0;
 boss_ball_damage = 3;
 boss_ball_radius = 22;
 boss_scale = 2.3;
-/* Grounds 1 defaults; boss_setup_level overwrites the whole profile. */
+/* grounds 1 defaults; boss_setup_level overwrites the whole profile. */
 boss_fire_mode = 0;
 boss_fire_mode_enraged = 0;
 boss_move_mode = 0;

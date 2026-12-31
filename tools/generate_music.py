@@ -26,7 +26,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import audio_rights  # noqa: E402
+import audio_rights  # noqa: e402
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO = ROOT / "assets" / "audio" / "tracks"
@@ -220,7 +220,7 @@ def write_track(path: Path, left: array, right: array, fade_in: float, fade_out:
 
 
 # ---------------------------------------------------------------------------
-# Ordinary lobby theme - 28 bars at 96 BPM = 70 seconds. The same 7-chord
+# ordinary lobby theme - 28 bars at 96 bpm = 70 seconds. the same 7-chord
 # progression runs four times, but every section adds a little more colour so
 # the longer loop never sounds like a copy/paste of a 35-second fragment.
 # ---------------------------------------------------------------------------
@@ -272,7 +272,7 @@ def lobby_track() -> tuple[array, array]:
 
 
 # ---------------------------------------------------------------------------
-# New Year lobby theme - also 28 bars = 70 seconds, with the same gradual
+# new year lobby theme - also 28 bars = 70 seconds, with the same gradual
 # build: pure bells first, then sleigh shimmer, octave pads and a bright finale.
 # ---------------------------------------------------------------------------
 WINTER_ROOTS = (55, 52, 48, 50, 55, 48, 50)
@@ -336,7 +336,7 @@ def ambient_track(chords, seed_beats) -> tuple[array, array]:
     """
     left, right = stereo(AMBIENT_LENGTH)
     slot = AMBIENT_LENGTH / len(chords)
-    # Two seeded random walks: which pad voice moves and which shimmer note.
+    # two seeded random walks: which pad voice moves and which shimmer note.
     walk = []
     step = 0
     for i in range(64):
@@ -346,7 +346,7 @@ def ambient_track(chords, seed_beats) -> tuple[array, array]:
     scale = (0, 2, 4, 7, 9, 12, 14, 16)
     for index, root in enumerate(chords):
         start = index * slot
-        # Three detuned voices, each an octave-spread triad, breathing in.
+        # three detuned voices, each an octave-spread triad, breathing in.
         for voice, offset in enumerate((0, 7, 12)):
             note = root + offset
             drift = walk[(index * 3 + voice) % len(walk)]
@@ -357,11 +357,11 @@ def ambient_track(chords, seed_beats) -> tuple[array, array]:
             if drift >= 2:
                 add_tone(left, right, start + slot * 0.45, slot * 0.9, note + 19, 0.03,
                          0.35 if voice else -0.35, "sine", 1.8, 2.0)
-        # Long bass pedal under the chord, with a gentle fifth.
+        # long bass pedal under the chord, with a gentle fifth.
         add_tone(left, right, start, slot + 1.2, root - 12, 0.16, 0.0, "bass", 0.9, 2.0)
         add_tone(left, right, start + slot * 0.5, slot * 0.9, root - 5, 0.055, 0.0,
                  "sine", 1.2, 1.8)
-        # Shimmer: two soft bells per chord, panned across the field.
+        # shimmer: two soft bells per chord, panned across the field.
         for pulse in range(2):
             note = root + 24 + scale[seed_beats[(index * 2 + pulse) % len(seed_beats)] % len(scale)]
             add_bell(left, right, start + slot * (0.25 + 0.5 * pulse), 2.4, note, 0.05,
@@ -406,25 +406,25 @@ def duel_track() -> tuple[array, array]:
         section = 0 if index < 4 else (1 if index < 6 else (2 if index < 8 else 3))
         swell = (1.0, 1.08, 0.82, 1.16)[section]
 
-        # Warm three-voice pad, gently spread across the stereo field.
+        # warm three-voice pad, gently spread across the stereo field.
         for voice, note in enumerate(triad):
             pos = (voice - 1) * 0.55
             add_tone(left, right, start, slot + 0.12, note, 0.095 * swell, pos, "string", 0.28, 0.55)
             add_tone(left, right, start, slot + 0.12, note + 12, 0.038 * swell, -pos * 0.6,
                      "choir", 0.4, 0.6)
 
-        # Round bass: a low body plus a mid octave that phone speakers hear.
+        # round bass: a low body plus a mid octave that phone speakers hear.
         add_tone(left, right, start, slot + 0.1, root - 12, 0.15, 0.0, "bass", 0.03, 0.3)
         add_tone(left, right, start, slot + 0.1, root, 0.12, 0.0, "soft", 0.02, 0.25)
 
-        # Eighth-note arpeggio, alternating left/right for a wide picture.
+        # eighth-note arpeggio, alternating left/right for a wide picture.
         for pulse in range(16):
             t = start + pulse * beat / 2
             note = triad[(pulse // 2) % 3] + (12 if pulse % 4 == 3 else 0)
             add_pluck(left, right, t, beat * 0.46, note + 12, 0.115 * swell,
                       0.32 if pulse % 2 else -0.32)
 
-        # Singing lead with a soft bell an octave above on the strong beats.
+        # singing lead with a soft bell an octave above on the strong beats.
         for pulse, note in enumerate(phrase):
             t = start + pulse * beat
             dur = beat * (1.35 if pulse % 4 == 3 else 0.94)
@@ -436,7 +436,7 @@ def duel_track() -> tuple[array, array]:
             if section == 3 and pulse == 0:
                 add_tone(left, right, t, beat * 3.2, note - 12, 0.07, -0.15, "brass", 0.08, 0.7)
 
-        # Light but steady drums; the bridge (section 2) breathes.
+        # light but steady drums; the bridge (section 2) breathes.
         for b in range(8):
             t = start + b * beat
             if section != 2 or b % 2 == 0:
@@ -445,7 +445,7 @@ def duel_track() -> tuple[array, array]:
             if b % 2 == 1:
                 add_noise(left, right, t, 0.13, 0.105 * swell, -0.18, 14.0)
 
-        # A high shimmer in the last section glues the loop back to the start.
+        # a high shimmer in the last section glues the loop back to the start.
         if section == 3:
             for pulse in range(8):
                 add_bell(left, right, start + pulse * beat / 2, 0.8,
@@ -454,7 +454,7 @@ def duel_track() -> tuple[array, array]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    # The ambient beds are deliberately quieter than the themes (level ~1/3):
+    # the ambient beds are deliberately quieter than the themes (level ~1/3):
     # they sit under the interface, they never lead it.
     tracks = (
         ("lobby.wav", lobby_track, 0.025, 0.025, 1.0),

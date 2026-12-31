@@ -57,7 +57,7 @@ static int ds_vk_create_pipeline(VkShaderModule frag, VkPipelineLayout layout, i
     cb.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
     cb.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
     cb.colorBlendOp = VK_BLEND_OP_ADD;
-    /* Straight-alpha RGB blend; preserve destination alpha. */
+    /* straight-alpha rgb blend; preserve destination alpha. */
     cb.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
     cb.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
     cb.alphaBlendOp = VK_BLEND_OP_ADD;

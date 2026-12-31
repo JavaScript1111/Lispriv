@@ -1,4 +1,4 @@
-/* Queue unrotated texture clipped to a rounded rectangle. */
+/* queue unrotated texture clipped to a rounded rectangle. */
 void tex_round(float x, float y, const char *name, float s, float r) {
     if (!frame_open)
         return;
@@ -15,7 +15,7 @@ void tex_round(float x, float y, const char *name, float s, float r) {
     p->v.txr.tx = t;
 }
 
-/* Queue texture with alpha modulation. */
+/* queue texture with alpha modulation. */
 void tex_alpha(float x, float y, const char *name, float a, float s, double alpha) {
     if (!frame_open)
         return;
@@ -44,7 +44,7 @@ void tex_alpha(float x, float y, const char *name, float a, float s, double alph
     p->v.tx2.c = pack_c((byte << 24) | 0x00FFFFFF);
 }
 
-/* Set pixel clip rectangle in logical screen space; non-positive w/h resets full viewport. */
+/* set pixel clip rectangle in logical screen space; non-positive w/h resets full viewport. */
 void ds_gfx_scissor(double x, double y, double w, double h) {
     if (!frame_open)
         return;

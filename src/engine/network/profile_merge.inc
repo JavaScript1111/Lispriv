@@ -1,4 +1,4 @@
-/* Merge locally bought progress into a freshly fetched cloud profile. */
+/* merge locally bought progress into a freshly fetched cloud profile. */
 static int apply_user_json_keep_local(const char *resp) {
     int had = 0, restored = 0, dirty = cloud_dirty_get();
     int local_azum = 0, local_santa = 0, local_ebuc = 0, local_astra = 0, local_cc = 0, local_iz = 0, local_cls = 0;
@@ -58,14 +58,14 @@ static int apply_user_json_keep_local(const char *resp) {
     apply_user_json(resp);
     if (!had)
         return 0;
-    /* apply_user_json merged Rank XP by maximum. Flag a cloud push when this
-     * device had a higher counter, including profiles whose only progress is Rank. */
+    /* apply_user_json merged rank xp by maximum. flag a cloud push when this
+     * device had a higher counter, including profiles whose only progress is rank. */
     if (local_ranks[0] > num_int(resp, "rank0", 0) || local_ranks[1] > num_int(resp, "rank1", 0) ||
         local_ranks[2] > num_int(resp, "rank2", 0) || local_ranks[3] > num_int(resp, "rank3", 0) ||
         local_ranks[4] > num_int(resp, "rank4", 0) || local_ranks[6] > num_int(resp, "rank6", 0) ||
         local_ranks[7] > num_int(resp, "rank7", 0))
         restored = 1;
-    /* Do not overwrite cloud profile from an empty local state. */
+    /* do not overwrite cloud profile from an empty local state. */
     int local_has_progress = local_cups > 0 || local_candies > 0 || local_azum || local_santa || local_ebuc ||
                              local_astra || local_cc || local_iz || local_cls != 0 || local_bp > 0 || local_bpx > 0 ||
                              local_lv > 0 || local_lu > 0 || local_ol > 0 || local_ou > 0 || local_al > 0 ||
@@ -87,7 +87,7 @@ static int apply_user_json_keep_local(const char *resp) {
     cloud_iz = pg.izum;
 
     if (dirty) {
-        /* Keep the higher cup count between local and cloud. */
+        /* keep the higher cup count between local and cloud. */
         if (local_cups > pg.cups) {
             pg.cups = local_cups;
             restored = 1;

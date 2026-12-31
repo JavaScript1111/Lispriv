@@ -13,11 +13,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import disco_loops as dl  # noqa: E402
-from disco_arrange import Am, C, F, G, Track, render  # noqa: E402
+import disco_loops as dl  # noqa: e402
+from disco_arrange import Am, C, F, G, Track, render  # noqa: e402
 
 # ---------------------------------------------------------------------------
-# 01 Roller Rink Sunset - A minor, 120 BPM, 15 bars.  Old-school strings and
+# 01 roller rink sunset - a minor, 120 bpm, 15 bars.  old-school strings and
 # congas, brass hook in the second half.
 # ---------------------------------------------------------------------------
 T01 = Track(
@@ -56,7 +56,7 @@ T01 = Track(
 )
 
 
-# The set written to disk: the single loop the game uses.
+# the set written to disk: the single loop the game uses.
 TRACKS = (T01,)
 
 

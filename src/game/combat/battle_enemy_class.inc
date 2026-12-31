@@ -111,7 +111,7 @@ static void enemy_pick_random_class(void) {
     enemy_skin = enemy_pick_random_skin(enemy_class);
     enemy_codecracker_t = 0;
     enemy_codecracker_touch_cd = 0;
-    /* Levels are the same 0..max_level scale used by the player's classes. */
+    /* levels are the same 0..max_level scale used by the player's classes. */
     enemy_level = rand() % ((int)max_level + 1);
     enemy_revived = 0;
     enemy_revive_prot = 0;
@@ -160,7 +160,7 @@ static double enemy_apply_damage(double dmg) {
         dmg_from_k = 0;
         return 1;
     }
-    /* The shared death animation owns the round once it starts: a follow-up
+    /* the shared death animation owns the round once it starts: a follow-up
      * strike is presentation only and never removes more health. */
     if (death_active() == 1) {
         dmg_from_k = 0;
@@ -198,7 +198,7 @@ static double enemy_apply_damage(double dmg) {
         if (enemy_try_revive() == 1) {
             return 0;
         }
-        /* Only an ordinary punch triggers the death animation; other kills finish immediately. */
+        /* only an ordinary punch triggers the death animation; other kills finish immediately. */
         death_resolve_enemy();
         return 1;
     }
@@ -212,7 +212,7 @@ static double enemy_apply_damage_at(double dmg, double sx, double sy) {
     return enemy_apply_damage(dmg);
 }
 
-/* Enemy Azum cannot auto-revive. */
+/* enemy azum cannot auto-revive. */
 static double enemy_try_revive(void) { return 0; }
 
 static void enemy_start_snow(void) {
@@ -243,7 +243,7 @@ static void enemy_snow_explode(void) {
     if (circle_hits_player(enemy_boom_x, enemy_boom_y, super_radius) == 1) {
         if (revive_prot <= 0) {
             if (astra_parry_active() == 0) {
-                /* Ded Moroz's snowflake is no longer a hard freeze. It applies
+                /* ded moroz's snowflake is no longer a hard freeze. it applies
                  * only the lighter movement chill, leaving every ability usable. */
                 apply_santa_snow_slow(santa_freeze_time_for(enemy_level));
             }

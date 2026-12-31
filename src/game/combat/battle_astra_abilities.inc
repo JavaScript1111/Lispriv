@@ -1,4 +1,4 @@
-/* Astra counter-strike tuning, developer access gate, and lunge motion. */
+/* astra counter-strike tuning, developer access gate, and lunge motion. */
 
 static const double astra_ability_hp_factor = 0.95;
 static const double astra_ability_punch_factor = 0.93;
@@ -29,7 +29,7 @@ static double astra_ability_of_slot(double slot) {
     return astra_ability_of(arr_get(remotes, b + 10), arr_get(remotes, b + 11));
 }
 
-/* Check whether signed-in account has developer access. */
+/* check whether signed-in account has developer access. */
 static double astra_ability_is_dev(void) {
     if (net_login_status() != 2 || net_local_profile_active() == 1) {
         return 0;
@@ -37,12 +37,12 @@ static double astra_ability_is_dev(void) {
     return admin_slot(net_login_nick()) != 0 ? 1 : 0;
 }
 
-/* Refresh cached developer-access flag on account or battle changes. */
+/* refresh cached developer-access flag on account or battle changes. */
 static void astra_ability_refresh(void) { astra_ability_ok = astra_ability_is_dev(); }
 
 static double astra_ability_allowed(void) { return astra_ability_ok; }
 
-/* Gate developer-restricted seasonal content. */
+/* gate developer-restricted seasonal content. */
 static double dev_access(void) { return astra_ability_allowed(); }
 
 static double candies_on(void) {
@@ -53,7 +53,7 @@ static double astra_ability_on(void) { return player_class == CLASS_ASTRA; }
 
 static double astra_ability_local(void) { return astra_ability_on(); }
 
-/* Izum's borrowed Strike uses the same physical forward lunge as Astra. */
+/* izum's borrowed strike uses the same physical forward lunge as astra. */
 static double astra_lunge_local(void) {
     return astra_ability_local() == 1 ||
                    (player_class == CLASS_IZUM && izum_first_ability == IZUM_BORROW_STRIKE)
@@ -77,7 +77,7 @@ static double astra_strike_stun_for(double lv) {
     return s;
 }
 
-/* Physical forward dash handles sprite motion directly. */
+/* physical forward dash handles sprite motion directly. */
 static double astra_strike_shift(double active, double t) {
     (void)active;
     (void)t;
@@ -105,7 +105,7 @@ static double astra_ability_max_hp_for(double cls, double kit) {
     return astra_ability_hp_adjust(player_max_hp_for(cls), cls, kit);
 }
 
-/* Enemy Azum deliberately starts from the unreduced class base. This also
+/* enemy azum deliberately starts from the unreduced class base. this also
  * keeps future enemy-only class tuning from leaking into the local player. */
 static double enemy_astra_ability_max_hp_for(double cls, double kit) {
     return astra_ability_hp_adjust(class_base_hp_for(cls) * round_hp_mult(), cls, kit);
@@ -119,7 +119,7 @@ static double astra_ability_punch_damage_for(double cls, double lv, double kit) 
     return d;
 }
 
-/* Compute punch damage from synced class, level, and skin snapshot. */
+/* compute punch damage from synced class, level, and skin snapshot. */
 static double astra_ability_punch_damage_net(double cls, double lv, double skin) {
     return astra_ability_punch_damage_for(cls, lv, astra_ability_of(cls, skin));
 }
@@ -128,7 +128,7 @@ static double astra_ability_self_damage(void) {
     return astra_ability_punch_damage_for(player_class, player_level, astra_ability_local());
 }
 
-/* Start the forward dash immediately, with direction fixed at cast time. */
+/* start the forward dash immediately, with direction fixed at cast time. */
 static void astra_ability_lunge_start(void) {
     astra_ability_lunge_t = 0;
     astra_ability_lunge_fx = player->x;
@@ -173,7 +173,7 @@ static void astra_ability_lunge_tick(void) {
         astra_ability_lunge_fy = player->y;
         return;
     }
-    /* Smooth forward dash from the cast point to the aimed target. */
+    /* smooth forward dash from the cast point to the aimed target. */
     double u = clamp(astra_ability_lunge_t / ASTRA_DASH_TIME, 0, 1);
     double p = astra_dash_progress(u);
     ice_move_body(&player->x, &player->y, player_half(),

@@ -1,20 +1,20 @@
-/* Texture packs screen: pick which pack replaces the built-in assets. */
+/* texture packs screen: pick which pack replaces the built-in assets. */
 
 static double packs_open;
 static double packs_scroll;
 static double packs_sel = -1;
 static double packs_fs_open;
-/* The Packs window has its own closing animation: the sheet travels down and
+/* the packs window has its own closing animation: the sheet travels down and
  * dissolves into the lobby while the screen stays rendered and keeps eating
  * every touch until the animation is really over. */
 static double packs_closing;
 static double packs_close_t;
 static double packs_close_from = 1;
-/* Opening mirrors the close transition: the sheet slides in from above and
+/* opening mirrors the close transition: the sheet slides in from above and
  * fades into the lobby instead of appearing all at once. */
 static double packs_opening;
 static double packs_open_t;
-/* The Close button holds its dark press for a moment before the window
+/* the close button holds its dark press for a moment before the window
  * starts to leave, so the tap is clearly registered. */
 static double packs_close_press;
 #define PACKS_CLOSE_HOLD 0.07
@@ -41,8 +41,8 @@ static const char *tr_packs_nopicker(void) {
     return packs_tr("Системный выбор файла недоступен", "No system file picker here");
 }
 
-/* The hint under the title is a timed message: it must disappear on its own.
- * The engine ticks it once per frame while the Packs window is open. */
+/* the hint under the title is a timed message: it must disappear on its own.
+ * the engine ticks it once per frame while the packs window is open. */
 static void packs_tick_msg(void) {
     pack_import_tick();
     pack_export_tick();
@@ -51,18 +51,18 @@ static void packs_tick_msg(void) {
         packs_msg[0] = 0;
 }
 
-/* 0 while the Packs window rests, 1 when it has left the screen. */
+/* 0 while the packs window rests, 1 when it has left the screen. */
 static double packs_close_progress(void) {
     double p;
     if (packs_closing != 1) {
         return 0;
     }
     p = clamp((packs_close_t - PACKS_CLOSE_HOLD) / PACKS_CLOSE_TIME, 0, 1);
-    /* Smoothstep: the window eases away instead of snapping off. */
+    /* smoothstep: the window eases away instead of snapping off. */
     return p * p * (3 - 2 * p);
 }
 
-/* Opening and closing both ease the same sheet as one unit. */
+/* opening and closing both ease the same sheet as one unit. */
 static double packs_open_progress(void) {
     double p;
     if (packs_opening != 1) {
@@ -72,7 +72,7 @@ static double packs_open_progress(void) {
     return p * p * (3 - 2 * p);
 }
 
-/* How opaque the Packs window still is. */
+/* how opaque the packs window still is. */
 static double packs_alpha(void) {
     if (packs_closing == 1) {
         return packs_close_from * (1 - packs_close_progress());
@@ -83,7 +83,7 @@ static double packs_alpha(void) {
     return 1;
 }
 
-/* The controls keep their exact size and travel with the sheet. */
+/* the controls keep their exact size and travel with the sheet. */
 static double packs_slide(void) {
     double distance = screen_h + 52;
     if (packs_closing == 1) {
@@ -110,17 +110,17 @@ static void packs_tick(void) {
     }
     packs_close_t = packs_close_t + dt;
     if (packs_close_t < PACKS_CLOSE_HOLD) {
-        /* The Close button keeps its dark press while the window waits. */
+        /* the close button keeps its dark press while the window waits. */
         packs_close_press = 1;
         return;
     }
     if (packs_close_t < PACKS_CLOSE_HOLD + PACKS_CLOSE_TIME) {
-        /* The button stays dark for the whole leave: it must dissolve with
+        /* the button stays dark for the whole leave: it must dissolve with
          * the sheet instead of snapping back to full brightness. */
         packs_close_press = 1;
         return;
     }
-    /* The animation is over: the lobby takes the screen back. */
+    /* the animation is over: the lobby takes the screen back. */
     packs_open = 0;
     packs_fs_open = 0;
     packs_closing = 0;
@@ -133,7 +133,7 @@ static void packs_tick(void) {
     press_pulses_clear();
 }
 
-/* The layout never changes while the window is open: the sheet only travels
+/* the layout never changes while the window is open: the sheet only travels
  * as a whole, so every control keeps its resting place. */
 static double packs_card_w(void) { return fit_w(620); }
 static double packs_card_x(void) { return center_x(packs_card_w()); }
@@ -142,12 +142,12 @@ static double packs_card_y(void) { return packs_base_y() + packs_slide(); }
 static double packs_card_h(void) { return screen_h - 52; }
 static double packs_rows_top(void) { return packs_base_y() + 96 + packs_slide(); }
 static double packs_row_h(void) { return 52; }
-/* Three fixed rows: navigation, import/export, then the downloadable sample. */
+/* three fixed rows: navigation, import/export, then the downloadable sample. */
 static double packs_actions_y(double row) {
     return packs_base_y() + packs_card_h() - 24 - (3 - row) * (btn_h + 10) + packs_slide();
 }
 static double packs_rows_visible(void) {
-    /* Measured on the resting layout, so the number of rows never changes
+    /* measured on the resting layout, so the number of rows never changes
      * while the sheet is travelling. */
     double space = packs_base_y() + packs_card_h() - 24 - 3 * (btn_h + 10) - 40 - (packs_base_y() + 96);
     double rows = floor(space / packs_row_h());
@@ -167,8 +167,8 @@ static int hit_packs_lobby_button(double x, double y) {
     return hit_rect(x, y, 16, 16, 92, 34);
 }
 
-/* The lobby is already on the screen behind this window. While it closes, the
- * Packs backdrop dissolves into that lobby instead of cutting to it. */
+/* the lobby is already on the screen behind this window. while it closes, the
+ * packs backdrop dissolves into that lobby instead of cutting to it. */
 static void packs_screen_fill(double alpha) {
     double top = bg_screen;
     double bottom = bg_gradient_bottom;
@@ -188,7 +188,7 @@ static void packs_screen_fill(double alpha) {
         bands = 400;
     }
     step = h / bands;
-    /* The flat part and the gradient must not overlap, and the gradient bands
+    /* the flat part and the gradient must not overlap, and the gradient bands
      * must tile exactly: a fading backdrop blends exactly once with the
      * lobby underneath it. */
     rect(0, 0, screen_w, y0 > 0 ? y0 : 0, ui_alpha_color((uint32_t)top, alpha));
@@ -199,20 +199,20 @@ static void packs_screen_fill(double alpha) {
         rect(0, y, screen_w, y_next - y, ui_alpha_color((uint32_t)blend_color(top, bottom, t), alpha));
         i = i + 1;
     }
-    /* The winter snow belongs to the lobby underneath, so it must not linger
+    /* the winter snow belongs to the lobby underneath, so it must not linger
      * above a backdrop that is already dissolving. */
     if (alpha >= 0.999) {
         draw_christmas_under_notices();
     }
 }
 
-/* The pressed state of a Packs control is a darkening of its own face, the
- * same feedback every other button gives. The control never changes size. */
+/* the pressed state of a packs control is a darkening of its own face, the
+ * same feedback every other button gives. the control never changes size. */
 static uint32_t packs_press_color(double face, double p, double alpha) {
     return ui_alpha_color((uint32_t)shade(face, 1 - PRESS_SHADE * p), alpha);
 }
 
-/* Packs actions share the lobby button's spring and finger highlight. */
+/* packs actions share the lobby button's spring and finger highlight. */
 static void packs_button_scaled(const char *label, double x, double y, double w, double h, double scale) {
     double alpha = packs_alpha();
     double p = button_press_k(x, y, w, h);
@@ -245,7 +245,7 @@ static void packs_open_screen(void) {
     press_pulses_clear();
 }
 
-/* Start the closing animation. The screen stays open (and locked) until the
+/* start the closing animation. the screen stays open (and locked) until the
  * animation has finished. */
 static void packs_close_screen(void) {
     if (packs_open != 1 || packs_closing == 1) {
@@ -277,7 +277,7 @@ static void packs_touch_row(double row) {
 static void packs_import_press(void) {
 #if defined(__ANDROID__)
     if (net_fs_pick_import() == 1) {
-        /* Selection is asynchronous: wait for the descriptor returned after
+        /* selection is asynchronous: wait for the descriptor returned after
          * the file manager closes, rather than treating this as an import. */
         pack_import_begin_wait();
         packs_msg_set(packs_tr("Выбери .zip", "Choose a .zip"));
@@ -295,7 +295,7 @@ static void draw_packs_row(double row, const char *label, int active) {
     double alpha = packs_alpha();
     double p = button_press_k(x, y, w, h);
     double face = active ? ui_purple : card_bg;
-    /* A pack row is a selectable button too. It darkens on the press, exactly
+    /* a pack row is a selectable button too. it darkens on the press, exactly
      * like the shared buttons, and it never changes its own size. */
     button_face(x, y, w, h, packs_press_color(face, p, alpha));
     text_scaled(label, x + 16, y + 12, packs_press_color(text_color, p, alpha), 0.5);
@@ -308,8 +308,8 @@ static void draw_packs(void) {
     double rows = packs_rows_visible(), i;
     double total = (double)packs_count + 1;
     double alpha = packs_alpha();
-    /* Texture packs is a complete themed screen, not a dark overlay over the
-     * lobby. On close, its backdrop dissolves into the lobby underneath while
+    /* texture packs is a complete themed screen, not a dark overlay over the
+     * lobby. on close, its backdrop dissolves into the lobby underneath while
      * the sheet itself travels down as a single window. */
     packs_screen_fill(alpha);
     roundrect(cx, cy, cw, ch, 18, ui_alpha_color((uint32_t)card_bg, alpha));
@@ -341,7 +341,7 @@ static void draw_packs(void) {
                         2 * packs_action_w() + 10, btn_h, 0.40);
 }
 
-/* Every Packs control is an ordinary button: it claims itself on the touch
+/* every packs control is an ordinary button: it claims itself on the touch
  * and runs on the release. */
 #define PACKS_CTRL_NONE 0
 #define PACKS_CTRL_PREV 1
@@ -351,7 +351,7 @@ static void draw_packs(void) {
 #define PACKS_CTRL_EXPORT 5
 #define PACKS_CTRL_EXAMPLE 6
 #define PACKS_CTRL_CLOSE 7
-/* The visible rows start high enough to never meet the fixed controls. */
+/* the visible rows start high enough to never meet the fixed controls. */
 #define PACKS_CTRL_ROW0 100
 
 static double packs_control_at(double x, double y) {
@@ -401,7 +401,7 @@ static void packs_activate(double kind) {
         return;
     }
     if (kind == PACKS_CTRL_CLOSE) {
-        /* The Close button darkens first, then the window starts to leave. */
+        /* the close button darkens first, then the window starts to leave. */
         packs_close_press = 1;
         packs_close_screen();
         return;
@@ -418,7 +418,7 @@ static void touch_packs(double x, double y, double action, double id) {
         (void)ui_act_take(id);
         return;
     }
-    /* The window is on its way out: it eats every touch until it is gone. */
+    /* the window is on its way out: it eats every touch until it is gone. */
     if (packs_closing == 1 || packs_opening == 1) {
         press_points_drop(id);
         (void)ui_act_take(id);

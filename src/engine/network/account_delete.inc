@@ -1,5 +1,5 @@
-/* Asynchronous account and profile deletion.
- * Status: 0 idle, 1 running, 2 deleted, 3 error, 4 wrong password,
+/* asynchronous account and profile deletion.
+ * status: 0 idle, 1 running, 2 deleted, 3 error, 4 wrong password,
  * 5 device-only profile (there is no server account to delete). */
 
 static volatile int s_acct_del_status = 0;
@@ -99,7 +99,7 @@ static void *acct_delete_job(void *arg) {
         snprintf(url, sizeof(url), "%s/users/%s.json", net.base, nick);
         code = fb_http("DELETE", url, NULL, NULL, 0);
         if (code != 200) {
-                        /* Fallback when rules disallow DELETE: overwrite profile with zeroes. */
+                        /* fallback when rules disallow delete: overwrite profile with zeroes. */
                         if (code == 0 || put_default_user(url, nick, NULL) != 200) {
                 if (net_log_ok())
                     LOGERR("account delete: profile HTTP %d", code);
@@ -132,10 +132,10 @@ void net_delete_account(const char *password) {
     int local_profile;
     if (s_acct_del_status == 1)
         return;
-    /* Device-only profiles have no remote account to delete.  More
+    /* device-only profiles have no remote account to delete.  more
      * importantly, do not let a direct caller turn this server-only operation
-     * into a destructive local sign-out/wipe merely because the Account UI
-     * normally hides the Delete page. */
+     * into a destructive local sign-out/wipe merely because the account ui
+     * normally hides the delete page. */
     lg_lock();
     local_profile = lg.status == NET_LOGIN_OK && lg.local_profile == 1;
     lg_unlock();
@@ -154,7 +154,7 @@ void net_delete_account(const char *password) {
     s_acct_del_status = 3;
 }
 
-/* Poll deletion status; terminal results (2..4) reset to idle. */
+/* poll deletion status; terminal results (2..4) reset to idle. */
 double net_delete_account_status(void) {
     int s = s_acct_del_status;
     if (s >= 2)

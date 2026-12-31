@@ -1,4 +1,4 @@
-/* Translate PC keyboard and mouse combat actions into virtual touch events. */
+/* translate pc keyboard and mouse combat actions into virtual touch events. */
 #define PC_TOUCH_STICK 900
 #define PC_TOUCH_ATK 901
 #define PC_TOUCH_DASH 902
@@ -18,7 +18,7 @@ static int pc_ctl_super2_down = 0;
 static int pc_ctl_xmas_down = 0;
 
 #ifdef _WIN32
-/* Called when the window loses focus: the game must not keep a key held. */
+/* called when the window loses focus: the game must not keep a key held. */
 static void pc_ctl_release_all(void) {
     float x = 0, y = 0;
     if (pc_ctl_stick_on) {
@@ -28,7 +28,7 @@ static void pc_ctl_release_all(void) {
     }
     if (pc_ctl_atk_down) {
         game_pc_pads(&x, &y, NULL, NULL, NULL, NULL, NULL);
-        /* Focus loss cancels a held charge instead of releasing an unseen hit. */
+        /* focus loss cancels a held charge instead of releasing an unseen hit. */
         pc_touch(x, y, 3, PC_TOUCH_ATK);
         pc_ctl_atk_down = 0;
     }
@@ -60,7 +60,7 @@ static void pc_ctl_release_all(void) {
 }
 #endif
 
-/* Update virtual joystick touch state from directional input vector. */
+/* update virtual joystick touch state from directional input vector. */
 static void pc_ctl_stick(float dx, float dy) {
     float jx = 0, jy = 0, jr = 70, len;
     if (keyboard_visible() || !game_pc_in_battle()) {
@@ -94,7 +94,7 @@ static void pc_ctl_pad_touch(int which, int down) {
     if (*state == down)
         return;
     if (keyboard_visible() || !game_pc_in_battle()) {
-        /* Release held combat pad when leaving battle or opening text input. */
+        /* release held combat pad when leaving battle or opening text input. */
         down = 0;
         if (*state == down)
             return;
@@ -119,7 +119,7 @@ static void pc_ctl_pad_touch(int which, int down) {
     *state = down;
 }
 
-/* C throws a Christmas snowball through the same touch path as the pad. */
+/* c throws a christmas snowball through the same touch path as the pad. */
 static void pc_ctl_snowball(int down) {
     float x = 0, y = 0;
     if (keyboard_visible() || !game_pc_in_battle()) {
@@ -134,7 +134,7 @@ static void pc_ctl_snowball(int down) {
 }
 
 static void pc_ctl_attack(int down) { pc_ctl_pad_touch(0, down); }
-/* E dodges right; Z dodges left. A key repeat never retriggers a held pad. */
+/* e dodges right; z dodges left. a key repeat never retriggers a held pad. */
 static void pc_ctl_dash(int down) { pc_ctl_pad_touch(1, down); }
 #ifdef _WIN32
 static void pc_ctl_dodge_left(int down) {
@@ -154,7 +154,7 @@ static void pc_ctl_dodge_left(int down) {
 }
 #endif
 
-/* Trigger super pad only for classes that draw one. */
+/* trigger super pad only for classes that draw one. */
 static void pc_ctl_super(int down) {
     if (down == 0) {
         pc_ctl_pad_touch(2, 0);
@@ -166,7 +166,7 @@ static void pc_ctl_super(int down) {
         pc_ctl_super_down = 0;
 }
 
-/* R triggers the independently drawn second class super. */
+/* r triggers the independently drawn second class super. */
 static void pc_ctl_super2(int down) {
     if (down == 0) {
         pc_ctl_pad_touch(3, 0);

@@ -78,8 +78,8 @@ jobs:
               --notes "Automated Android APK and Windows EXE build (${{ github.sha }})." \
               --prerelease || true
           fi
-          # The latest-build tag is reused; point its release at the source that
-          # produced the executable so the GitHub page never looks outdated.
+          # the latest-build tag is reused; point its release at the source that
+          # produced the executable so the github page never looks outdated.
           gh release edit "$TAG" --target "${{ github.sha }}" --title "Latest Build (APK + EXE)" >/dev/null
           EXE="build/pc/CubicBattle4.exe"
           CHECKSUM="CubicBattle4.exe.sha256"
@@ -89,7 +89,7 @@ jobs:
           cat "$CHECKSUM"
           REPO="${{ github.repository }}"
 
-          # Remove package artifacts from older runs. The EXE is self-contained.
+          # remove package artifacts from older runs. the exe is self-contained.
           for NAME in CubicBattle4-Windows.zip windows.sha256; do
             ASSET_ID="$(gh api "repos/$REPO/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$NAME\") | .id" 2>/dev/null || true)"
             if [ -n "$ASSET_ID" ]; then
@@ -328,7 +328,7 @@ jobs:
           echo "local APK: $APK_NAME, $APK_SIZE bytes, sha256 $APK_SHA"
           REPO="${{ github.repository }}"
 
-          # Purge App Bundles from older runs: Android now publishes APK only.
+          # purge app bundles from older runs: android now publishes apk only.
           while IFS=$'\t' read -r ASSET_ID ASSET_NAME; do
             case "$ASSET_NAME" in
               *.aab|*.aab.sha256)

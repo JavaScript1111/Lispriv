@@ -92,7 +92,7 @@ struct DSStringNode {
     unsigned long gen;
 };
 static DSStringNode *ds_strings = NULL;
-/* Frame counter used to reclaim temporary strings. */
+/* frame counter used to reclaim temporary strings. */
 static unsigned long ds_string_gen = 0;
 static void platform_log(int is_error, const char *format, va_list args) {
     __android_log_vprint(is_error ? ANDROID_LOG_ERROR : ANDROID_LOG_INFO, "CubicBattle", format, args);
@@ -181,7 +181,7 @@ int ds_call_protected(DSProtectedFunction function, void *userdata, const char *
     ds_error_handler_active = 1;
     jumped = setjmp(ds_error_jump);
     if (jumped == 0) {
-                /* Clear stale background-thread runtime errors before each hook. */
+                /* clear stale background-thread runtime errors before each hook. */
                 ds_clear_runtime_error();
         function(userdata);
         ds_error_handler_active = 0;
@@ -230,7 +230,7 @@ static char *ds_strdup(const char *s) {
         memcpy(c, s, n);
     return c;
 }
-/* Static empty fallback returned on string allocation failure. */
+/* static empty fallback returned on string allocation failure. */
 static char ds_empty_string[1] = {0};
 static char *ds_track_string(char *s) {
     DSStringNode *node;
@@ -250,7 +250,7 @@ static char *ds_track_string(char *s) {
     ds_strings = node;
     return s;
 }
-/* Free temporary strings older than one frame. */
+/* free temporary strings older than one frame. */
 void ds_string_pool_tick(void) {
     DSStringNode **link = &ds_strings;
     ds_string_gen = ds_string_gen + 1;

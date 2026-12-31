@@ -1,6 +1,6 @@
-/* Ruby is a private roster entry. Keep its upgrade pair separate from the
+/* ruby is a private roster entry. keep its upgrade pair separate from the
  * legacy fixed-width progress record, and use optional profile fields so old
- * clients and deployed Firebase rules remain compatible. */
+ * clients and deployed firebase rules remain compatible. */
 #define RUBY_PROGRESS_FILE "ruby_progress.txt"
 
 static int ruby_progress_owner(const char *nick) {
@@ -53,8 +53,8 @@ void net_save_ruby_levels(double level, double unlocked) {
     normalize_level_pair(&lv, &un);
     if (un < old_un) un = old_un;
     ruby_progress_write(lv, un);
-    /* The caller's normal full progress patch carries these fields. A
-     * separate queued PATCH could replace the currency/progress update. */
+    /* the caller's normal full progress patch carries these fields. a
+     * separate queued patch could replace the currency/progress update. */
 }
 
 static void ruby_progress_merge_cloud(const char *json) {

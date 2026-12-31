@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_promo import ANDROID_LOG_H, JNI_H  # noqa: E402  shared JNI and log stubs
+from test_promo import ANDROID_LOG_H, JNI_H  # noqa: e402  shared jni and log stubs
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -79,20 +79,20 @@ def main():
         assert check.returncode == 0, check.stderr
         sys.stdout.write(check.stdout)
 
-        # No saved login: nothing to check and no network.
+        # no saved login: nothing to check and no network.
         empty = temp / "no-session"
         empty.mkdir()
         result = run(binary, str(empty))
         assert result.returncode == 0 and result.stdout.strip() == "PRESENCE=-1", result.stdout + result.stderr
 
-        # Nick only, no saved password: background sign-in is impossible.
+        # nick only, no saved password: background sign-in is impossible.
         nick_only = temp / "nick-only"
         nick_only.mkdir()
         (nick_only / "auth.dat").write_text("Azum\n", encoding="utf-8")
         result = run(binary, str(nick_only))
         assert result.returncode == 0 and result.stdout.strip() == "PRESENCE=-1", result.stdout + result.stderr
 
-        # Nick and password, but no JVM in this host process: sign-in cannot run,
+        # nick and password, but no jvm in this host process: sign-in cannot run,
         # the check fails cleanly, and the saved login must stay untouched.
         saved = temp / "saved"
         saved.mkdir()

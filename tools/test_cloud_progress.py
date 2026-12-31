@@ -623,6 +623,20 @@ static int run_http_guards(const char *dir, const char *base_url) {
     progress_read();
     assert(pg.cups == 0 && pg.azum == 0 && pg.ebuc == 0);
 
+    /* Sign-out must keep the local progress file: same-account re-login
+     * merges it back, a different account wipes it via the owner marker. */
+    assert((int)net_auth(base_url, "RichUser", "pass1234") == NET_LOGIN_OK);
+    assert((int)net_load_cups() == 500 && (int)net_load_azum() == 1);
+    net_logout();
+    progress_read();
+    assert(pg.cups == 500 && pg.azum == 1);
+    assert((int)net_auth(base_url, "RichUser", "pass1234") == NET_LOGIN_OK);
+    assert((int)net_load_cups() == 500 && (int)net_load_azum() == 1);
+    net_logout();
+    assert((int)net_auth(base_url, "ZeroFriend", "pass1234") == NET_LOGIN_OK);
+    assert((int)net_load_cups() == 0 && (int)net_load_azum() == 0 && (int)net_load_ebuc() == 0);
+    net_logout();
+
     /* Dead id_token on HTTP 401 when refresh fails clears id_token and retries GET unauthenticated. */
     snprintf(net.base, sizeof(net.base), "%s", base_url);
     net_set_firebase_key("test_key");
@@ -835,7 +849,7 @@ def main():
         saved = (codecracker / "progress.dat").read_text(encoding="utf-8").split()
         assert len(saved) == 30 and saved[22:25] == ["3", "3", "1"] and saved[25:] == ["0", "0", "0", "0", "0"], saved
 
-        # Historical files ended at different field boundaries. Preserve all
+        # historical files ended at different field boundaries. preserve all
         # fields already present and infer missing ownership from selection.
         partial_cases = {
             "partial-corrupt": [100, 5],

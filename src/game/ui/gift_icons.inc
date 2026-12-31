@@ -1,4 +1,4 @@
-/* Gift sticker sprite rendering and rarity colors. */
+/* gift sticker sprite rendering and rarity colors. */
 
 #define GIFT_TEX_PX 192.0
 
@@ -25,7 +25,7 @@ static void gift_shimmer_tick(void) {
     }
 }
 
-/* The same clock smoothly moves the gem through the full HSV color wheel. */
+/* the same clock smoothly moves the gem through the full hsv color wheel. */
 static double gift_shimmer_time(void) { return gift_shimmer_t; }
 
 static uint32_t gift_emerald_tint(void) {
@@ -47,7 +47,7 @@ static uint32_t gift_emerald_tint(void) {
     return RGB(0,0,0) | (ri << 16) | (gi << 8) | bi;
 }
 
-/* Draw a continuously cycling rainbow tint; hue is not stored in profiles. */
+/* draw a continuously cycling rainbow tint; hue is not stored in profiles. */
 static void gift_icon(double id, double x, double y, double s) {
     if (s <= 0) return;
     double sc = s / GIFT_TEX_PX;
@@ -78,7 +78,7 @@ static const char *gift_rarity_name(double id) {
     return "Common";
 }
 
-/* Return rarity label color for sticker `id`. */
+/* return rarity label color for sticker `id`. */
 static uint32_t gift_rarity_color(double id) {
     double r = gift_rarity(id);
     if (r == 1) return RGB(92,200,255);
@@ -86,7 +86,7 @@ static uint32_t gift_rarity_color(double id) {
     return RGB(255,255,255);
 }
 
-/* Draw centered rarity-colored sticker text inside box. */
+/* draw centered rarity-colored sticker text inside box. */
 static void gift_text_rarity(const char *s, double x, double y, double w, double h, double id, double sc) {
     double tw = text_ink_width(s) * sc;
     double th = text_ink_height(s) * sc;
@@ -95,7 +95,7 @@ static void gift_text_rarity(const char *s, double x, double y, double w, double
     text_scaled(s, tx, ty, gift_rarity_color(id), sc);
 }
 
-/* Left-aligned variant for the one-line cards. */
+/* left-aligned variant for the one-line cards. */
 static void gift_text_rarity_left(const char *s, double x, double y, double h, double id, double sc) {
     double th = text_ink_height(s) * sc;
     double tt = text_ink_top(s) * sc;

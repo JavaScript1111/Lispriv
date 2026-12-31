@@ -1,21 +1,21 @@
-/* Universal death animation.
+/* universal death animation.
  *
- * Every death in the game runs through this one shared pre-result state:
- * the local player, the ordinary Solo enemy, the Grounds boss, and both
- * sides of an online match. The sequence plays these beats:
+ * every death in the game runs through this one shared pre-result state:
+ * the local player, the ordinary solo enemy, the grounds boss, and both
+ * sides of an online match. the sequence plays these beats:
  *
  *   approach   the killer closes the last step toward the victim,
  *   strike     two cosmetic punches, with a short recovery between them,
  *   collapse   after the second hit, the victim tips over and quickly fades.
  *
  * finish_game() is deferred until the collapse finishes, so the result
- * curtain never covers the death animation.  While the sequence runs every
+ * curtain never covers the death animation.  while the sequence runs every
  * other combat system is frozen: the mode update entry points hand the frame
  * to death_update() instead of running their own combat, and the cosmetic
  * strike never starts a real attack.
  */
 
-/* How long each beat of the shared death sequence lasts. */
+/* how long each beat of the shared death sequence lasts. */
 #define DEATH_APPROACH_TIME 0.78
 #define DEATH_APPROACH_TURN_TIME 0.22
 #define DEATH_APPROACH_FACE_TIME 0.16
@@ -25,18 +25,18 @@
 #define DEATH_ZOMBIE_FADE_TIME 0.18
 #define DEATH_VICTIM_FADE_TIME 0.09
 #define DEATH_COLLAPSE_TIME 0.52
-/* Existing movement/projectile traces linger just long enough to read, then
+/* existing movement/projectile traces linger just long enough to read, then
  * ease to transparent during the opening approach instead of being cut. */
 #define DEATH_TRAIL_FADE_TIME 0.34
 
-/* Every finisher closes to a tighter shared spacing. The visual sprites may
+/* every finisher closes to a tighter shared spacing. the visual sprites may
  * overlap slightly, while their gameplay bodies still remain separated. */
 #define DEATH_MAX_STEP 112
 #define DEATH_STRIKE_OVERLAP 36
 #define DEATH_COLLAPSE_SLIDE 6
 #define DEATH_ZOMBIE_BACK_GAP 4
 
-/* Set only while resolving an ordinary melee punch hit; abilities, projectiles,
+/* set only while resolving an ordinary melee punch hit; abilities, projectiles,
  * dashes, poisons and hazards skip the death animation and finish immediately. */
 static double death_void_finisher = 0;
 static double death_punch_context = 0;
@@ -72,7 +72,7 @@ static void death_reset(void) {
     death_enemy_dash_trail = 0;
 }
 
-/* True only while the animation is still playing. DONE keeps the victim
+/* true only while the animation is still playing. done keeps the victim
  * hidden behind the result panel, but no longer blocks the result controls. */
 static double death_active(void) {
     return death_phase == DEATH_PHASE_APPROACH || death_phase == DEATH_PHASE_STRIKE ||
@@ -80,7 +80,7 @@ static double death_active(void) {
            death_phase == DEATH_PHASE_ZOMBIE_FADE_OUT || death_phase == DEATH_PHASE_ZOMBIE_FADE_IN;
 }
 
-/* Shared smooth opacity for every lingering trace. death_t is phase-local, so
+/* shared smooth opacity for every lingering trace. death_t is phase-local, so
  * only the first approach phase can return a non-zero value; later finisher
  * beats and the result screen keep all old trails fully gone. */
 static double death_trail_alpha(void) {
@@ -99,7 +99,7 @@ static double death_enemy_dash_trail_visible(void) {
     return death_active() == 1 && death_enemy_dash_trail == 1 && death_trail_alpha() > 0;
 }
 
-/* Fighter-look slot of the fighter that is dying, or -1. */
+/* fighter-look slot of the fighter that is dying, or -1. */
 static double death_victim_slot(void) {
     if (death_actor == DEATH_ACTOR_PLAYER) {
         return FLOOK_ME;
@@ -113,7 +113,7 @@ static double death_victim_slot(void) {
     return -1;
 }
 
-/* Fighter-look slot of the killer, or -1. */
+/* fighter-look slot of the killer, or -1. */
 static double death_killer_slot(void) {
     if (death_killer == DEATH_KILLER_LOCAL) {
         return FLOOK_ME;
@@ -127,8 +127,8 @@ static double death_killer_slot(void) {
     return -1;
 }
 
-/* Zombie Azum's finisher is keyed to the killer's selected skin, whether the
- * killer is local, the Solo bot, or a remote online player. */
+/* zombie azum's finisher is keyed to the killer's selected skin, whether the
+ * killer is local, the solo bot, or a remote online player. */
 static double death_killer_is_zombie_azum(void) {
     if (death_killer == DEATH_KILLER_LOCAL) {
         return player_class == CLASS_AZUM && current_skin() == SKIN_ZOMBIE;
@@ -172,7 +172,7 @@ static double death_victim_sprite_half(void) {
     return fighter_sprite_half(player_scale);
 }
 
-/* Close shared standoff used by local, bot, boss, and online finishers. The
+/* close shared standoff used by local, bot, boss, and online finishers. the
  * art overlaps a little so the punches connect instead of stopping far away. */
 static double death_strike_distance(void) {
     return (death_killer_sprite_half() + death_victim_sprite_half() - DEATH_STRIKE_OVERLAP) * 1.10;
@@ -212,14 +212,14 @@ static void death_pick_standoff_point(double vx, double vy, double dx, double dy
     *out_y = clamp(cand_y, margin, battle_world_h() - margin);
 }
 
-/* Unit vector from the killer toward the victim.  The victim falls away
+/* unit vector from the killer toward the victim.  the victim falls away
  * from the killer along it. */
 static void death_push_dir(double *dx, double *dy) {
     double x = death_vx - death_kx;
     double y = death_vy - death_ky;
     double d = sqrt(x * x + y * y);
     if (d < 1) {
-        /* No killer in reach: the fighter simply tips backwards. */
+        /* no killer in reach: the fighter simply tips backwards. */
         *dx = 0 - cos(death_vangle);
         *dy = 0 - sin(death_vangle);
         return;
@@ -228,7 +228,7 @@ static void death_push_dir(double *dx, double *dy) {
     *dy = y / d;
 }
 
-/* Turn an angle toward another one along the shortest arc. */
+/* turn an angle toward another one along the shortest arc. */
 static double death_turn_toward(double from, double to, double t) {
     double da = to - from;
     while (da > pi) {
@@ -240,11 +240,11 @@ static double death_turn_toward(double from, double to, double t) {
     return from + da * t;
 }
 
-/* Keep the killer inside the arena on every interpolated frame. The killer
+/* keep the killer inside the arena on every interpolated frame. the killer
  * walks smoothly to its standoff position (see death_killer_pose): even when
  * the fight ended at point-blank range and the cubes overlap, it backs out
  * gradually during the approach instead of teleporting to strike spacing.
- * Only the arena bounds are enforced here, so the interpolated walk is never
+ * only the arena bounds are enforced here, so the interpolated walk is never
  * snapped to the final position. */
 static void death_killer_keep_in_arena(double *x, double *y) {
     double margin = death_killer_sprite_half();
@@ -252,8 +252,8 @@ static void death_killer_keep_in_arena(double *x, double *y) {
     *y = clamp(*y, margin, battle_world_h() - margin);
 }
 
-/* Pose of the fighter that is dying: position, facing angle and fighter-look
- * slot.  A remote fighter keeps its last published position. */
+/* pose of the fighter that is dying: position, facing angle and fighter-look
+ * slot.  a remote fighter keeps its last published position. */
 static void death_victim_pose(double *x, double *y, double *ang, double *slot) {
     *x = 0;
     *y = 0;
@@ -282,7 +282,7 @@ static void death_victim_pose(double *x, double *y, double *ang, double *slot) {
     }
 }
 
-/* Pose of the killer: position, facing angle and fighter-look slot. */
+/* pose of the killer: position, facing angle and fighter-look slot. */
 static void death_killer_start_pose(double *x, double *y, double *ang, double *slot) {
     *x = 0;
     *y = 0;
@@ -311,8 +311,8 @@ static void death_killer_start_pose(double *x, double *y, double *ang, double *s
     }
 }
 
-/* Finish immediately with the dead victim hidden, skipping the multi-phase
- * death animation.  Used for every kill that is not an ordinary melee punch. */
+/* finish immediately with the dead victim hidden, skipping the multi-phase
+ * death animation.  used for every kill that is not an ordinary melee punch. */
 static void death_kill_instant(double actor, double victim_index, double result) {
     if (finished != 0 || death_active() == 1) {
         return;
@@ -324,7 +324,7 @@ static void death_kill_instant(double actor, double victim_index, double result)
     finish_game(result);
 }
 
-/* Start the shared death sequence.  `result` is the finish_game() result the
+/* start the shared death sequence.  `result` is the finish_game() result the
  * sequence delivers when the collapse ends; 0 resumes the match instead. */
 static void death_begin(double actor, double role, double killer, double victim_index, double killer_index,
                         double result) {
@@ -351,7 +351,7 @@ static void death_begin(double actor, double role, double killer, double victim_
     death_kx = kx;
     death_ky = ky;
     death_kangle = kang;
-    /* Preserve whether a procedural dash trace was visible on the lethal
+    /* preserve whether a procedural dash trace was visible on the lethal
      * frame; movement itself still stops immediately. */
     death_local_dash_trail = dash_active > 0 && dash_windup_t <= 0 ? 1 : 0;
     death_enemy_dash_trail = ((enemy_dash_active > 0 && enemy_dash_windup_t <= 0) || enemy_quick_dash_t > 0) ? 1 : 0;
@@ -364,7 +364,7 @@ static void death_begin(double actor, double role, double killer, double victim_
     punch_lunge_total = 0;
     punch_lunge_t = 0;
     punch_knockback_reset();
-    /* Every shared finisher releases the held finger and visibly returns the
+    /* every shared finisher releases the held finger and visibly returns the
      * joystick knob to its centre before the first animation frame. */
     drop_joy();
     astra_state = 0;
@@ -377,7 +377,7 @@ static void death_begin(double actor, double role, double killer, double victim_
     death_apply_killer_step();
 }
 
-/* The online fighter in this slot is the one that is falling over.  A dead
+/* the online fighter in this slot is the one that is falling over.  a dead
  * remote is normally not drawn at all, so the death sequence keeps its body
  * on screen until the collapse finishes. */
 static double death_remote_dying(double slot) {
@@ -390,7 +390,7 @@ static double death_remote_dying(double slot) {
     return death_victim_index == slot ? 1 : 0;
 }
 
-/* The nearest living remote fighter, or -1 when there is none. */
+/* the nearest living remote fighter, or -1 when there is none. */
 static double death_pick_living_remote(void) {
     double best = -1;
     double best_d = 0;
@@ -409,7 +409,7 @@ static double death_pick_living_remote(void) {
     return best;
 }
 
-/* The dead remote fighter that stood closest to the local player, or -1. */
+/* the dead remote fighter that stood closest to the local player, or -1. */
 static double death_pick_dead_remote(void) {
     double best = -1;
     double best_d = 0;
@@ -428,7 +428,7 @@ static double death_pick_dead_remote(void) {
     return best;
 }
 
-/* The local player is the one who dies.  In Solo and the Grounds boss the
+/* the local player is the one who dies.  in solo and the grounds boss the
  * shared enemy lands the finishing strike; online the punching remote (or
  * nearest living remote) does, which is the online victim role. */
 static void death_begin_player(void) {
@@ -446,7 +446,7 @@ static void death_begin_player(void) {
             killer = DEATH_KILLER_REMOTE;
             killer_index = s;
         } else {
-            /* Nobody is left to land the strike: the local player simply
+            /* nobody is left to land the strike: the local player simply
              * falls over where the last hit reached them. */
             killer = DEATH_KILLER_NONE;
         }
@@ -454,19 +454,19 @@ static void death_begin_player(void) {
     death_begin(DEATH_ACTOR_PLAYER, DEATH_ROLE_VICTIM, killer, -1, killer_index, 2);
 }
 
-/* The shared enemy is the one who dies: the ordinary Solo bot or the Grounds
- * boss.  The local player lands the finishing strike. */
+/* the shared enemy is the one who dies: the ordinary solo bot or the grounds
+ * boss.  the local player lands the finishing strike. */
 static void death_begin_enemy(void) {
     double actor = game_state == ST_BOSS ? DEATH_ACTOR_BOSS : DEATH_ACTOR_ENEMY;
     death_begin(actor, DEATH_ROLE_KILLER, DEATH_KILLER_LOCAL, -1, -1, 1);
 }
 
-/* An online fighter that the local player finished off dies. */
+/* an online fighter that the local player finished off dies. */
 static void death_begin_remote(double slot) {
     death_begin(DEATH_ACTOR_REMOTE, DEATH_ROLE_KILLER, DEATH_KILLER_LOCAL, slot, -1, 1);
 }
 
-/* Route a lethal hit to the death animation ONLY when caused by an ordinary
+/* route a lethal hit to the death animation only when caused by an ordinary
  * melee punch; every other kill source finishes immediately. */
 static void death_resolve_player(void) {
     if (death_punch_context == 1) {
@@ -511,7 +511,7 @@ static void death_track_online_local_punch(void) {
     }
 }
 
-/* Collapse progress of the fighter that is dying: 0 while it still stands,
+/* collapse progress of the fighter that is dying: 0 while it still stands,
  * 1 once it has fallen over. */
 static double death_collapse_of(double slot) {
     if (death_victim_slot() != slot) {
@@ -526,7 +526,7 @@ static double death_collapse_of(double slot) {
     return clamp(death_t / DEATH_COLLAPSE_TIME, 0, 1);
 }
 
-/* Fade quickly after the second hit and keep the victim fully hidden on the
+/* fade quickly after the second hit and keep the victim fully hidden on the
  * result screen instead of resetting the render state and showing them again. */
 static double death_fade_of(double slot) {
     if (death_victim_slot() != slot) {
@@ -542,7 +542,7 @@ static double death_fade_of(double slot) {
     return 1 - p;
 }
 
-/* The zombie killer vanishes after the first strike and fades back in behind
+/* the zombie killer vanishes after the first strike and fades back in behind
  * the victim; all other fighters remain fully visible. */
 static double death_killer_fade_of(double slot) {
     if ((death_zombie_finisher == 0 && death_void_finisher == 0) || death_killer_slot() != slot) {
@@ -559,7 +559,7 @@ static double death_killer_fade_of(double slot) {
     return 1;
 }
 
-/* Apply the shared death collapse to one fighter pose: the fighter tips over
+/* apply the shared death collapse to one fighter pose: the fighter tips over
  * away from the killer and slides back a little. */
 static void death_collapse_pose(double slot, double *x, double *y, double *ang) {
     double c = death_collapse_of(slot);
@@ -573,7 +573,7 @@ static void death_collapse_pose(double slot, double *x, double *y, double *ang) 
     *ang = *ang + (pi / 2) * 0.92 * c;
 }
 
-/* Scale the alpha byte of a packed tint colour so a fighter overlay fades
+/* scale the alpha byte of a packed tint colour so a fighter overlay fades
  * together with the body it belongs to. */
 static double death_tint_alpha(double tint, double alpha) {
     if (tint <= 0) {
@@ -582,7 +582,7 @@ static double death_tint_alpha(double tint, double alpha) {
     double a = floor(tint / 0x1000000);
     double rgb = tint - a * 0x1000000;
     double faded_a = floor(a * clamp(alpha, 0, 1));
-    /* A zero alpha byte is treated as opaque by pack_c(), so suppress the
+    /* a zero alpha byte is treated as opaque by pack_c(), so suppress the
      * overlay entirely once its fading alpha rounds down to zero. */
     if (faded_a < 1) {
         return 0;
@@ -590,8 +590,8 @@ static double death_tint_alpha(double tint, double alpha) {
     return faded_a * 0x1000000 + rgb;
 }
 
-/* Cosmetic strike pose for one fighter-look slot.  During the strike beat the
- * killer holds the attack sprite.  This is presentation only: it never starts
+/* cosmetic strike pose for one fighter-look slot.  during the strike beat the
+ * killer holds the attack sprite.  this is presentation only: it never starts
  * a real attack, deals damage, or plays a sound. */
 static double death_strike_pose(double slot, double base) {
     if (death_active() == 0) {
@@ -611,7 +611,7 @@ static double death_ease(double p) {
     return p * p * (3 - 2 * p);
 }
 
-/* Drawn pose of the killer follows a readable three-step path: rotate toward
+/* drawn pose of the killer follows a readable three-step path: rotate toward
  * the approach, walk to a point beside the victim, then face the victim. */
 static void death_killer_pose(double *x, double *y, double *ang) {
     double vx = death_vx - death_kx;
@@ -626,7 +626,7 @@ static void death_killer_pose(double *x, double *y, double *ang) {
         dy = sin(death_kangle);
     }
 
-    /* Even if the two cubes overlap, move out to the fixed strike spacing
+    /* even if the two cubes overlap, move out to the fixed strike spacing
      * instead of clamping the walk to the current gap and leaving them
      * interpenetrating. */
     double stop = death_strike_distance();
@@ -673,7 +673,7 @@ static void death_killer_pose(double *x, double *y, double *ang) {
         *y = ny;
         *ang = victim_angle;
     } else if (death_t < DEATH_APPROACH_TURN_TIME) {
-        /* Turn in place first; do not slide forward while the body is facing
+        /* turn in place first; do not slide forward while the body is facing
          * away from the route. */
         double turn = death_ease(death_t / DEATH_APPROACH_TURN_TIME);
         *x = death_kx;
@@ -685,7 +685,7 @@ static void death_killer_pose(double *x, double *y, double *ang) {
         *y = death_ky + (ny - death_ky) * walk;
         *ang = path_angle;
     } else {
-        /* Finish the short sidestep, then turn from the travel heading toward
+        /* finish the short sidestep, then turn from the travel heading toward
          * the opponent before the strike animation begins. */
         double face = death_ease((death_t - (DEATH_APPROACH_TIME - DEATH_APPROACH_FACE_TIME)) /
                                  DEATH_APPROACH_FACE_TIME);
@@ -696,7 +696,7 @@ static void death_killer_pose(double *x, double *y, double *ang) {
     death_killer_keep_in_arena(x, y);
 }
 
-/* Move the killer for real.  The local player and the shared enemy own their
+/* move the killer for real.  the local player and the shared enemy own their
  * own position, so they walk it; a remote fighter belongs to the other
  * client and only shifts on screen. */
 static void death_apply_killer_step(void) {
@@ -713,7 +713,7 @@ static void death_apply_killer_step(void) {
     }
 }
 
-/* Advance the shared death sequence. The victim fades quickly during the
+/* advance the shared death sequence. the victim fades quickly during the
  * longer collapse beat; only after that beat does finish_game() run. */
 static void death_zombie_teleport_behind(void) {
     double back = death_strike_distance() + DEATH_ZOMBIE_BACK_GAP;

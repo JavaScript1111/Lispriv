@@ -1,4 +1,4 @@
-/* WinHTTP HTTPS/HTTP transport with shared keep-alive session for Windows builds. */
+/* winhttp https/http transport with shared keep-alive session for windows builds. */
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif

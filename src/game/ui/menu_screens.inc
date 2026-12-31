@@ -1,6 +1,6 @@
 static void draw_menu_button(double row, const char *label) {
     double w = menu_btn_w();
-    /* Draw lobby button at uniform text scale. */
+    /* draw lobby button at uniform text scale. */
     button(label, menu_x(), menu_row(row), w, btn_h);
 }
 
@@ -40,7 +40,6 @@ static void draw_lobby_money(void) {
     money_pair(cup_s, cd_s, ui_button_draw_x(lobby_label_x(lw + rw + money_gap), y), y, money_scale, money_gap);
 }
 
-
 static void draw_lobby(void) {
     check_achievements();
     screen_fill();
@@ -52,11 +51,6 @@ static void draw_lobby(void) {
     text("Cubic Battle 4", ui_button_draw_x(lobby_label_x(text_ink_width("Cubic Battle 4")), title_y), title_y,
          text_color);
     if (christmas_active() == 1) {
-        /* New Year inscription at the very top of the lobby, above the title. */
-        const char *greet = tr_new_year_greeting();
-        double greet_y = 50;
-        text_scaled(greet, ui_button_draw_x(lobby_label_x(text_ink_width(greet) * 0.7), greet_y), greet_y,
-                    christmas_gold + RGB(0,0,0), 0.7);
         const char *banner = tr_christmas_banner();
         double banner_y = title_y + 34;
         text_scaled(banner, ui_button_draw_x(lobby_label_x(text_ink_width(banner) * 0.6), banner_y), banner_y,
@@ -88,8 +82,8 @@ static void draw_modes(void) {
     button(tr_solo(), menu_x(), modes_row(1), menu_btn_w(), modes_btn_h());
     button(tr_online(), menu_x(), modes_row(2), menu_btn_w(), modes_btn_h());
     button(tr_top(), menu_x(), modes_row(3), menu_btn_w(), modes_btn_h());
-    /* The theme switch lives here, behind the Play button, where the old winter
-     * toggle used to be. A locked New Year theme stays in the cycle but is
+    /* the theme switch lives here, behind the play button, where the old winter
+     * toggle used to be. a locked new year theme stays in the cycle but is
      * drawn grey: it is selected, yet the game keeps the ordinary look. */
     if (active_theme_mode() == 1 && winter_theme_on() == 0) {
         button_disabled_scaled(tr_theme_label(), menu_x(), modes_row(4), menu_btn_w(), modes_btn_h(),
@@ -99,14 +93,14 @@ static void draw_modes(void) {
                       fit_text_scale(tr_theme_label(), menu_btn_w() - 24, 0.8));
     }
     button("Grounds", menu_x(), modes_row(5), menu_btn_w(), modes_btn_h());
-    /* The promo code lives in the bottom-right corner, out of the column. */
+    /* the promo code lives in the bottom-right corner, out of the column. */
     button(tr_promo(), promo_corner_x(), promo_corner_y(), promo_corner_w(), btn_h);
 }
 
 static void draw_settings(void) {
     screen_fill();
     button(tr_back(), menu_x(), settings_row_y(0), menu_btn_w(), settings_btn_h());
-    /* One control is enough: it displays the current language and advances
+    /* one control is enough: it displays the current language and advances
      * through the supported languages on each press. */
     button_scaled(tr_language_mode_name(), menu_x(), settings_row_y(1), menu_btn_w(), settings_btn_h(),
                   fit_text_scale(tr_language_mode_name(), menu_btn_w() - 24, 0.72));
@@ -114,7 +108,7 @@ static void draw_settings(void) {
     button_scaled(tr_legal(), menu_x(), settings_row_y(3), menu_btn_w(), settings_btn_h(),
                   fit_text_scale(tr_legal(), menu_btn_w() - 24, 0.8));
 
-    /* MSAA is permanent, so Settings only needs the useful volume controls. */
+    /* msaa is permanent, so settings only needs the useful volume controls. */
     double vy = settings_row_y(4);
     double vh = settings_btn_h();
     double side = settings_volume_side_w();
@@ -124,7 +118,7 @@ static void draw_settings(void) {
                   fit_text_scale(volume, settings_volume_label_w() - 12, 0.68));
     button_scaled("+", settings_volume_plus_x(), vy, side, vh, fit_text_scale("+", side - 8, 0.8));
 
-    /* UST is replaced by the built-in Android video recorder. */
+    /* ust is replaced by the built-in android video recorder. */
     const char *record = recording_settings_label();
     button_scaled(record, menu_x(), settings_row_y(5), menu_btn_w(), settings_btn_h(),
                   fit_text_scale(record, menu_btn_w() - 24, 0.76));
@@ -142,10 +136,10 @@ static void draw_card_look(double look, double x, double y, double scale) {
     rect(x, y, side, side, fighter_fallback_rgb);
 }
 
-/* Draw rounded class portrait, falling back to battle sprite until card art uploads. */
+/* draw rounded class portrait, falling back to battle sprite until card art uploads. */
 static void draw_class_render(double cls, double skin, double x, double y, double target_px) {
     if (class_card_render_ready(cls, skin) == 1) {
-        /* Keep all class portraits at the same size inside their cards. */
+        /* keep all class portraits at the same size inside their cards. */
         tex_round(x, y, class_card_tex(cls, skin), target_px / CARD_RENDER_PX,
                   target_px * card_render_radius_frac);
         return;
@@ -153,11 +147,11 @@ static void draw_class_render(double cls, double skin, double x, double y, doubl
     draw_card_look(card_look(cls, skin), x, y, target_px / 50);
 }
 
-/* Draw shop class card with pressed-colour feedback and stable geometry. */
+/* draw shop class card with pressed-colour feedback and stable geometry. */
 static void draw_class_card(double vi) {
     double cls = visible_class_at(vi);
     double top = classes_top();
-    /* Shop cards are screen content too: travel with the outgoing screen as a
+    /* shop cards are screen content too: travel with the outgoing screen as a
      * complete unit, including portrait, labels and their action pill. */
     double x = ui_button_draw_x(classes_card_x(vi), top);
     double w = classes_card_w();
@@ -165,14 +159,14 @@ static void draw_class_card(double vi) {
     if (player_class == cls && class_owned_of(cls) == 1) {
         selected = 1;
     }
-    /* Claim the nested select button before its enclosing swipe card. */
+    /* claim the nested select button before its enclosing swipe card. */
     (void)button_press_k(x + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h * 1.05);
     double p = button_press_k(x, top, w, class_card_h);
     uint32_t tc = shade(text_color, 1 - PRESS_SHADE * p);
     card_state(x, top, w, class_card_h, selected, 0, 1 - PRESS_SHADE * p);
     double sprite = class_render_px();
     double sx = x + (w - sprite) / 2;
-    /* Render base class appearance in shop regardless of equipped skin. */
+    /* render base class appearance in shop regardless of equipped skin. */
     draw_class_render(cls, SKIN_NORMAL, sx, class_sprite_y(), sprite);
     centered_text(class_name_of(cls), x, w, class_title_y(),
                   cls == CLASS_AZUM && azum_buff_active == 1 ? shade(RGB(255,48,48), 1 - PRESS_SHADE * p) : tc,
@@ -183,7 +177,7 @@ static void draw_class_card(double vi) {
     centered_text(ds_concat(ds_concat(tr_level(), " "), ds_num_to_string((double)(class_level_of(cls)))), x, w,
                   class_level_y(), tc, 0.45);
     if (flash_sale_active == 1 && class_owned_of(cls) == 0) {
-        /* A discounted price is red, so the sale is visible at a glance. */
+        /* a discounted price is red, so the sale is visible at a glance. */
         button_scaled_card(class_pick_label(cls), x + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h * 1.05,
                            0.55, RGB(255,48,48));
     } else {
@@ -194,7 +188,7 @@ static void draw_class_card(double vi) {
 
 static void draw_class_stats(void) {
     double y = stat_motto_y();
-    /* Stars and their description are one footer group: do not leave either
+    /* stars and their description are one footer group: do not leave either
      * behind while the rest of the class shop enters or exits to the right. */
     double x_offset = ui_button_draw_x(0, y);
     draw_imbalance_stars(x_offset);
@@ -230,7 +224,7 @@ static void draw_classes(void) {
         ds_gfx_scissor(0, 0, 0, 0);
     }
     if (classes_scroll_needed() == 1) {
-        /* Draw proportional horizontal scrollbar when strip overflows viewport. */
+        /* draw proportional horizontal scrollbar when strip overflows viewport. */
         double track_w = classes_viewport_w();
         double track_y = top - 14;
         double track_x = ui_button_draw_x(screen_margin, top);
@@ -258,13 +252,13 @@ static void draw_level_row(double n) {
     if (player_level == n && n <= levels_unlocked) {
         selected = 1;
     }
-    /* A level row is picked like a button, so it answers the touch like one. */
+    /* a level row is picked like a button, so it answers the touch like one. */
     double p = button_press_k(x, y, w, level_row_h);
     uint32_t tc = shade(text_color, 1 - PRESS_SHADE * p);
     card_state(x, y, w, level_row_h, selected, 0, 1 - PRESS_SHADE * p);
     centered_text(ds_concat(ds_concat(tr_level(), " "), ds_num_to_string((double)(n))), x, w, y + 10, tc, 0.62);
     centered_text(tr_class_level_effect(player_class, n), x, w, y + 34, tc, 0.46);
-    /* During the flash sale the unlock price is red, like class prices. */
+    /* during the flash sale the unlock price is red, like class prices. */
     uint32_t status_c = tc;
     if (flash_sale_active == 1 && n == class_unlocked_of(player_class) + 1) {
         status_c = shade(RGB(255,48,48), 1 - PRESS_SHADE * p);
@@ -297,7 +291,7 @@ static void draw_skin_card(double index) {
     if (current_skin() == skin) {
         selected = 1;
     }
-    /* Claim the select pill before the containing card. */
+    /* claim the select pill before the containing card. */
     double pill_w = w * 0.72;
     double pill_x = x + (w - pill_w) / 2;
     double pill_y = top + (skin_status_y() - skins_top() - 5) * card_scale;
@@ -308,8 +302,8 @@ static void draw_skin_card(double index) {
     double sprite = 50 * skin_preview_scale() * card_scale;
     double sx = x + (w - sprite) / 2;
     double preview_y = top + (skin_preview_y() - skins_top()) * card_scale;
-    /* Only use dedicated art belonging to this exact class/skin pair.
-     * Other skins fall back to their own fighter, never another skin's art. */
+    /* only use dedicated art belonging to this exact class/skin pair.
+     * other skins fall back to their own fighter, never another skin's art. */
     if (skin == SKIN_NORMAL || (player_class == CLASS_AZUM && (skin == SKIN_MEME || skin == SKIN_ZOMBIE)) ||
         (player_class == CLASS_EBUC && skin == SKIN_SPECIAL) ||
         (player_class == CLASS_ASTRA && (skin == SKIN_SPECIAL || skin == SKIN_ASTRA_ARCTIC))) {
@@ -349,7 +343,7 @@ static void draw_skins(void) {
     draw_back();
 }
 
-/* Keep every wheel label in the wheel's moving group rather than using a
+/* keep every wheel label in the wheel's moving group rather than using a
  * stationary centred-text helper during the screen transition. */
 static void draw_wheel_text(const char *label, double y, uint32_t color, double scale, double x_offset) {
     text_scaled(label, center_x(text_ink_width(label) * scale) + x_offset, y, color, scale);
@@ -359,7 +353,7 @@ static void draw_wheel(void) {
     screen_fill();
     double radius = wheel_ui_radius();
     double cy = wheel_ui_center_y();
-    /* The title, wheel art, sector labels, result and Spin control travel as
+    /* the title, wheel art, sector labels, result and spin control travel as
      * one group from/to the right. */
     double x_offset = ui_button_draw_x(0, cy);
     const char *title = language == 1 ? "Колесо фортуны" : "Fortune wheel";
@@ -374,7 +368,7 @@ static void draw_wheel(void) {
         rotation = wheel_spin_start + wheel_spin_delta * eased;
     }
 
-    /* Pumpkin Cube is exclusive, so the Wheel holds only cup rewards. */
+    /* pumpkin cube is exclusive, so the wheel holds only cup rewards. */
     const uint32_t colors[6] = {RGB(51,132,216), RGB(55,167,131), RGB(57,170,184),
                                 RGB(216,92,104), RGB(130,99,199), RGB(218,160,39)};
     const char *values[6] = {"+1", "+3", "+5", "+10", "+15", "+100"};
@@ -390,7 +384,7 @@ static void draw_wheel(void) {
 
     const uint32_t wheel_outline = RGB(0,0,0);
     const double wheel_outline_px = 4;
-    /* A single neutral-grey rim backs every sector; all dividers use the same stroke. */
+    /* a single neutral-grey rim backs every sector; all dividers use the same stroke. */
     circle(cx, cy, radius + wheel_outline_px, wheel_outline);
     const double slice_count = 6;
     const double slice_degrees = 360.0 / slice_count;
@@ -432,10 +426,10 @@ static void draw_wheel(void) {
         slice = slice + 1;
     }
 
-    /* Monochrome hub: a near-black solid centre with a neutral grey outline. */
+    /* monochrome hub: a near-black solid centre with a neutral grey outline. */
     circle(cx, cy, radius * 0.23 - 2, RGB(16,16,16));
     ring(cx, cy, radius * 0.23, wheel_outline_px, wheel_outline);
-    /* Pointer reaches the outer rim instead of stopping short of it. */
+    /* pointer reaches the outer rim instead of stopping short of it. */
     line(cx, cy - radius - wheel_outline_px, cx, cy - radius + 24, wheel_outline_px, wheel_outline);
 
     const char *spins = ds_concat(language == 1 ? "Прокрутки: " : "Spins: ",
@@ -527,7 +521,7 @@ static void draw_leaderboard_profile(void) {
     else cls = floor(cls);
     if (skin != floor(skin)) skin = SKIN_NORMAL;
     else skin = floor(skin);
-    if (cls == 5) cls = CLASS_ASTRA; /* legacy Astra ID */
+    if (cls == 5) cls = CLASS_ASTRA; /* legacy astra id */
     if (class_id_valid(cls) != 1) cls = CLASS_ORDINARY;
     if (skin_valid_for_class(cls, skin) != 1 ||
         (cls == CLASS_AZUM && skin == SKIN_MEME && meme_skin_nick(nick) != 1)) {
@@ -552,7 +546,7 @@ static void draw_leaderboard_profile(void) {
 
     double close_size = 36;
     roundrect(x + w - close_size - 12, y + 17, close_size, close_size, 12, pill_bg);
-    /* Draw the close mark as geometry so no platform font can replace it with
+    /* draw the close mark as geometry so no platform font can replace it with
      * a question-mark glyph. */
     double close_cx = x + w - 12 - close_size / 2;
     double close_cy = y + 17 + close_size / 2;

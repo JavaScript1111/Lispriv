@@ -156,7 +156,7 @@ static int ds_vk_build_geometry(void) {
         case DS_CMD_TEX_SUNLIGHT: {
             Texture *t = c->v.tx.tx;
             if (t && t->gpu.uploaded && t->gpu.desc) {
-                /* The cube texture's alpha masks the light: its highlight may
+                /* the cube texture's alpha masks the light: its highlight may
                  * brighten a cube, never the transparent rectangle around it. */
                 pipeline = 2;
                 desc = (const void *)(uintptr_t)t->gpu.desc;
@@ -500,9 +500,9 @@ static void ds_vk_record_present_blit(VkCommandBuffer cmd) {
         bl.dstOffsets[1].x = (int32_t)vk_sw_extent.width;
         bl.dstOffsets[1].y = (int32_t)vk_sw_extent.height;
         bl.dstOffsets[1].z = 1;
-        /* At native 1:1 there is nothing to resample. Keep it exact; the
-         * selected MSAA/SMAA path has already smoothed the rendered scene.
-         * A resized smooth frame uses linear sampling instead. */
+        /* at native 1:1 there is nothing to resample. keep it exact; the
+         * selected msaa/smaa path has already smoothed the rendered scene.
+         * a resized smooth frame uses linear sampling instead. */
         int scaled = source_w != vk_sw_extent.width || source_h != vk_sw_extent.height;
         VkFilter filter = vk_render_mode != 0 && scaled ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
         vkCmdBlitImage(cmd, source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, sw_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,

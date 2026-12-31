@@ -1,5 +1,5 @@
-/* Authenticated decryption for packaged non-PNG assets.
- * XChaCha20-Poly1305 provides confidentiality and tamper detection; the asset
+/* authenticated decryption for packaged non-png assets.
+ * xchacha20-poly1305 provides confidentiality and tamper detection; the asset
  * path is authenticated as associated data to prevent swapping files. */
 #include <stdlib.h>
 #include <string.h>
@@ -7,9 +7,7 @@
 #include "third_party/monocypher.h"
 #include "engine/graphics/asset_pack_key.h"
 
-#define CB4_ASSET_CRYPT_HEADER_SIZE 44u /* magic + 24-byte nonce + 16-byte MAC */
-#define CB4_ASSET_CRYPT_NONCE_SIZE 24u
-#define CB4_ASSET_CRYPT_MAC_SIZE 16u
+#define CB4_ASSET_CRYPT_HEADER_SIZE 44u /* magic + 24-byte nonce + 16-byte mac */
 #define CB4_ASSET_CRYPT_MAGIC "C4E1"
 
 static int cb4_asset_unwrap(const char *name, const uint8_t *input, size_t input_size,
@@ -24,7 +22,7 @@ static int cb4_asset_unwrap(const char *name, const uint8_t *input, size_t input
     *plain_size_out = 0;
     if (input_size < CB4_ASSET_CRYPT_HEADER_SIZE ||
         memcmp(input, CB4_ASSET_CRYPT_MAGIC, 4) != 0)
-        return 0; /* Loose development assets and public PNGs remain readable. */
+        return 0; /* loose development assets and public pngs remain readable. */
 
     text_size = input_size - CB4_ASSET_CRYPT_HEADER_SIZE;
     plain = (uint8_t *)malloc(text_size ? text_size : 1);

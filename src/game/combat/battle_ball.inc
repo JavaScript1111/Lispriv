@@ -1,5 +1,5 @@
-/* ebuC's bouncing projectile is its second super; turret placement stays on
- * the first pad.  There is no hidden dual-mode switch anymore. */
+/* ebuc's bouncing projectile is its second super; turret placement stays on
+ * the first pad.  there is no hidden dual-mode switch anymore. */
 
 #define BALL_SPEED 620.0
 #define BALL_BOUNCE_ACCEL 1.04
@@ -88,7 +88,7 @@ static void ult_ball_trail_push(UltBall *b, double x, double y) {
         b->trail_a[(int)i] = b->trail_a[(int)(i - 1)];
         i = i - 1;
     }
-    /* Offset trail sparks slightly so projectile does not occlude its own trail. */
+    /* offset trail sparks slightly so projectile does not occlude its own trail. */
     b->trail_x[0] = x + (rand() % 21 - 10);
     b->trail_y[0] = y + (rand() % 21 - 10);
     b->trail_a[0] = 1;
@@ -115,7 +115,7 @@ static double ball_fire(void) {
     ball.active = 1;
     ball.shot = ball.shot + 1;
     if (game_state == ST_ONLINE) {
-        /* Publish projectile launch parameters for remote clients. */
+        /* publish projectile launch parameters for remote clients. */
         net_publish_brick(player->x / battle_world_w(), player->y / battle_world_h(), dx, dy, ball.shot);
     }
     if (borrowed == 1) {
@@ -128,14 +128,14 @@ static double ball_fire(void) {
     return 1;
 }
 
-/* Launch bot ebuC's bouncing projectile toward the player. */
+/* launch bot ebuc's bouncing projectile toward the player. */
 static void enemy_ball_fire(void) {
     double a;
     if (finished != 0 || enemy_ball.active == 1 || game_state != ST_SOLO) {
         return;
     }
-    /* Lead with measured velocity just like the bot's snowflake and Azum dash.
-     * It predicts motion already seen; it never reads future input. */
+    /* lead with measured velocity just like the bot's snowflake and azum dash.
+     * it predicts motion already seen; it never reads future input. */
     double d = dist(enemy->x, enemy->y, player->x, player->y);
     double lead = clamp(d / BALL_SPEED, 0, 0.35);
     double tx = clamp(player->x + enemy->pvx * lead, player->size, battle_world_w() - player->size);
@@ -154,7 +154,7 @@ static void enemy_ball_fire(void) {
     ability_snd(BALL_SOUND);
 }
 
-/* ebuC's brick keeps its bounce-powered damage; only ordinary punches use
+/* ebuc's brick keeps its bounce-powered damage; only ordinary punches use
  * the fixed three-snowball value. */
 static double ball_damage_for(double bounces) {
     double n = bounces < 0 ? 0 : floor(bounces);
@@ -188,7 +188,7 @@ static void ult_ball_burst(UltBall *b, int is_enemy) {
     }
 }
 
-/* Check swept projectile segment against living remote fighters. */
+/* check swept projectile segment against living remote fighters. */
 static double ball_seg_hits_online_foe(double ox, double oy, double nx, double ny, double r) {
     double s = 0;
     while (s < max_players) {
@@ -213,7 +213,7 @@ static void ult_ball_step(UltBall *b, int is_enemy) {
     }
     b->t = b->t + dt;
     b->spin = b->spin + dt * 6;
-    /* Substep projectile motion and test swept segments against fighters. */
+    /* substep projectile motion and test swept segments against fighters. */
     left = 1;
     while (left > 0 && b->active == 1) {
         double ox = b->x;
@@ -297,8 +297,8 @@ static void ult_ball_draw_body(UltBall *b, double snow_style) {
     }
     if (b->active == 1 && death_active() == 0) {
         if (snow_style == 1) {
-            /* Elf ebuC gets a clean snowball-white orb and a soft snowy halo;
-             * regular ebuC and Izum's borrowed Ball keep the blue projectile. */
+            /* elf ebuc gets a clean snowball-white orb and a soft snowy halo;
+             * regular ebuc and izum's borrowed ball keep the blue projectile. */
             circle(b->x, b->y, BALL_RADIUS + 4, 0x24FFFFFFu);
             circle(b->x, b->y, BALL_RADIUS, RGB(251,251,251));
         } else {
@@ -335,9 +335,9 @@ static void draw_enemy_ball(void) {
     if (game_state != ST_SOLO) {
         return;
     }
-    /* The "ebuC's bounces" cheat predicts the PLAYER's own ball only: the
+    /* the "ebuc's bounces" cheat predicts the player's own ball only: the
      * enemy's bounce path is never revealed, so the foe keeps its surprise.
-     * Only the ball body and its trail are drawn here. */
+     * only the ball body and its trail are drawn here. */
     snow_style = enemy_class == CLASS_EBUC && enemy_skin == SKIN_SPECIAL ? 1 : 0;
     ult_ball_draw_body(&enemy_ball, snow_style);
 }
@@ -358,7 +358,7 @@ static void ult_ball_fade(UltBall *b) {
     }
 }
 
-/* Fade projectile trail particles between casts. */
+/* fade projectile trail particles between casts. */
 static void ball_fade_tick(void) { ult_ball_fade(&ball); }
 
 static void enemy_ball_fade_tick(void) { ult_ball_fade(&enemy_ball); }

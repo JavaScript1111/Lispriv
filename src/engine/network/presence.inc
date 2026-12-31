@@ -1,4 +1,4 @@
-/* Background online-presence check invoked by PresenceJobService. */
+/* background online-presence check invoked by presencejobservice. */
 
 static int presence_sign_in(const char *nick, const char *pass) {
     char url[FB_URL_MAX], body[512], resp[2048], email[96], epass[192];
@@ -21,7 +21,7 @@ static int presence_sign_in(const char *nick, const char *pass) {
     return 0;
 }
 
-/* Check online presence: 2 own account, 1 other player, 0 empty, -1 no credentials, -2 error. */
+/* check online presence: 2 own account, 1 other player, 0 empty, -1 no credentials, -2 error. */
 int net_presence_check(const char *data_dir) {
     char path[320], nick[LOGIN_NICK_MAX + 2] = "", pass[64] = "";
     char url[FB_URL_MAX], players[16384];

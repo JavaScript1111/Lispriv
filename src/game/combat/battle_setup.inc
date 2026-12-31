@@ -4,21 +4,21 @@ static void reset_battle(void) {
         player_class = CLASS_ORDINARY;
         sync_selected_class();
     }
-    /* "Damage x5" is a temporary CCP test switch, not a combat loadout.
-     * Leaving it armed after a prior admin-panel experiment turned a normal
+    /* "damage x5" is a temporary ccp test switch, not a combat loadout.
+     * leaving it armed after a prior admin-panel experiment turned a normal
      * 1.5-damage punch into 7.5 (capped at 5), which is close to half of a
-     * 12-HP CodeCracker bar.  A new match must always begin with standard
+     * 12-hp codecracker bar.  a new match must always begin with standard
      * damage; an admin can still explicitly enable the test switch in that
      * match. */
     cheat_damage = 0;
-    /* Refresh the developer permission once when a battle starts. */
+    /* refresh the developer permission once when a battle starts. */
     astra_ability_refresh();
     codecracker_refresh();
     codecracker_look_reset();
     player->x = battle_world_center_x();
     player->y = battle_world_center_y();
     player->angle = 0;
-        /* Reset stored velocity at battle start. */
+        /* reset stored velocity at battle start. */
         player_vel_reset();
     reset_remote_smooth();
     ball_reset();
@@ -77,7 +77,7 @@ static void reset_battle(void) {
     azum_revive_fx_t = 0;
     revive_prot = 0;
     cups_awarded = 0;
-    /* Mark battle stained if any admin cheat is active at start. */
+    /* mark battle stained if any admin cheat is active at start. */
     admin_battle_stain_reset();
     match_seen_foe = 0;
     foes_seen_t = 0;
@@ -221,11 +221,11 @@ static void reset_battle(void) {
         arr_push(codecracker_touch_cds, 0);
         cci = cci + 1;
     }
-    /* Keep the stick away from the left dodge on narrow landscapes. */
+    /* keep the stick away from the left dodge on narrow landscapes. */
     joy.x = screen_w < 700 ? 70 : 130;
     joy.y = screen_h - (screen_w < 700 ? 65 : 150);
     joy.r = 70;
-    /* Keep dodge buttons level with and left of punch and reserve a gap
+    /* keep dodge buttons level with and left of punch and reserve a gap
      * between the upper abilities for the seasonal snowball. */
     atk_x = screen_w - 132;
     atk_y = screen_h - 138;
@@ -363,10 +363,10 @@ static void init_online(void) {
     chat_set_open(0);
     chat_bubbles_reset();
     online_ready = 0;
-    /* Reset seen-banner timestamp so active server banner displays on join. */
+    /* reset seen-banner timestamp so active server banner displays on join. */
     banner_seen_ts = 0;
     banner_t = 0;
-    /* Apply the room's theme and obstacle seed before connecting so every
+    /* apply the room's theme and obstacle seed before connecting so every
      * client renders the same battle and builds the same permanent walls. */
     room_theme_active = 0;
     room_meta_loaded = 0;

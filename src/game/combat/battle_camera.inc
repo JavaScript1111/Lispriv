@@ -1,14 +1,14 @@
-/* A battle is larger than the display. The camera keeps the local fighter in
- * view while the render translation leaves HUD and touch controls in screen
- * space. World coordinates stay authoritative for simulation and networking. */
+/* a battle is larger than the display. the camera keeps the local fighter in
+ * view while the render translation leaves hud and touch controls in screen
+ * space. world coordinates stay authoritative for simulation and networking. */
 
-/* Reduce the already compact arena by another 25%, including the minimum
- * dimensions used on smaller phones. */
-#define BATTLE_WORLD_SCALE 1.224
-#define BATTLE_WORLD_MIN_W 489.6
-#define BATTLE_WORLD_MIN_H 275.4
+/* the arena is 20% larger than the display (plus the minimum dimensions
+ * used on smaller phones). */
+#define BATTLE_WORLD_SCALE 1.61568
+#define BATTLE_WORLD_MIN_W 646.272
+#define BATTLE_WORLD_MIN_H 363.528
 
-/* A further 5% slower exponential follow makes camera movement gentler while
+/* a further 5% slower exponential follow makes camera movement gentler while
  * it continues to track the local player and clamp only at map edges. */
 #define BATTLE_CAMERA_FOLLOW 4.0375
 
@@ -55,7 +55,7 @@ static void battle_camera_follow(void) {
     }
     wanted_x = clamp(player->x - screen_w * 0.5, 0, battle_camera_max_x());
     wanted_y = clamp(player->y - screen_h * 0.5, 0, battle_camera_max_y());
-    /* Exponential smoothing is independent of frame rate.  The target is
+    /* exponential smoothing is independent of frame rate.  the target is
      * always the fighter's centre; only the clamped arena limits can keep it
      * from moving farther at an edge. */
     k = 1.0 - exp(-fmax(0, dt) * BATTLE_CAMERA_FOLLOW);

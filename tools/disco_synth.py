@@ -31,7 +31,7 @@ def midi(note: float) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Wavetables.  Each table is additive, so the harmonic count can be capped for
+# wavetables.  each table is additive, so the harmonic count can be capped for
 # high notes and the top octave does not turn into aliasing noise.
 # ---------------------------------------------------------------------------
 def _partials(kind: str, cap: int) -> tuple[tuple[float, float], ...]:
@@ -101,7 +101,7 @@ def harmonics_for(freq: float) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Core oscillators and envelopes.
+# core oscillators and envelopes.
 # ---------------------------------------------------------------------------
 def tone(
     kind: str,
@@ -274,7 +274,7 @@ def normalise(buf: array, target_rms: float) -> array:
     rms = math.sqrt(sum(value * value for value in buf) / len(buf))
     if rms > 1e-9:
         gain = target_rms / rms
-        # Never let a transient clip: cap the peak at 0.95.
+        # never let a transient clip: cap the peak at 0.95.
         peak = max(abs(value) for value in buf)
         gain = min(gain, 0.95 / peak if peak > 0 else gain)
         for i in range(len(buf)):
@@ -293,7 +293,7 @@ def sum_arrays(*parts: tuple[array, float]) -> array:
 
 
 # ---------------------------------------------------------------------------
-# Drum kit.
+# drum kit.
 # ---------------------------------------------------------------------------
 def kick(amp: float = 0.9, dur: float = 0.4, pitch: float = 50.0) -> array:
     n = int(dur * RATE)

@@ -6,7 +6,7 @@ static double title_y(void) { return back_y + btn_h + title_gap; }
 
 static double wheel_ui_radius(void) {
     double radius = fmin(screen_w * 0.42, screen_h * 0.30);
-    /* The wheel is now only cup rewards: leave breathing room under the title
+    /* the wheel is now only cup rewards: leave breathing room under the title
      * rather than reserving a block for an odds table. */
     double fit = (screen_h - title_y() - 36 - 70 - btn_h) * 0.5;
     radius = fmin(radius, fmin(fit, 330));
@@ -28,7 +28,7 @@ static double content_top(void) { return title_y() + list_top_gap; }
 
 static double menu_btn_w(void) { return btn_w; }
 
-/* The new theme centres the menu; the old one keeps it at the left margin. */
+/* the new theme centres the menu; the old one keeps it at the left margin. */
 static double menu_x(void) {
     if (new_theme == 1) {
         return center_x(btn_w);
@@ -67,7 +67,7 @@ static double settings_btn_h(void) {
 }
 
 static double settings_top(void) {
-        /* The settings list starts at the same height as the Play button. */
+        /* the settings list starts at the same height as the play button. */
     return menu_top();
 }
 
@@ -99,7 +99,7 @@ static double lobby_wheel_button_y(void) {
     return y;
 }
 
-/* Center lobby caption horizontally over the button column. */
+/* center lobby caption horizontally over the button column. */
 static double lobby_label_x(double w) {
     return menu_x() + (btn_w - w) / 2;
 }
@@ -114,7 +114,7 @@ static double classes_card_w(void) {
     double n = classes_page_size();
     double total_gap = class_gap * (n - 1);
     double w = (screen_w - 2 * screen_margin - total_gap) / n;
-    /* Preserve the reserved off-screen card even on very wide displays. */
+    /* preserve the reserved off-screen card even on very wide displays. */
     return fmax(w, class_card_min_w);
 }
 
@@ -127,7 +127,7 @@ static double classes_card_x(double vi) {
     return classes_row_x() + vi * (classes_card_w() + class_gap);
 }
 
-/* Compute shop card portrait render size scaled to card width. */
+/* compute shop card portrait render size scaled to card width. */
 static double class_render_px(void) {
     double w = classes_card_w();
     double t = (w - class_card_min_w) / (class_card_max_w - class_card_min_w);
@@ -157,13 +157,13 @@ static double hit_class_card(double px, double py, double vi) {
     return hit_button(px, py, classes_card_x(vi), classes_top(), classes_card_w(), class_card_h);
 }
 
-/* Test whether point hits the buy/select pill inside shop card `vi`. */
+/* test whether point hits the buy/select pill inside shop card `vi`. */
 static double hit_class_pill(double px, double py, double vi) {
     return hit_button(px, py, classes_card_x(vi) + class_pick_inset(), class_pick_y(), class_pick_w(), class_pick_h * 1.05);
 }
 
 static double classes_swipe_zone(double px, double py) {
-    /* Enable horizontal strip dragging only when cards overflow viewport. */
+    /* enable horizontal strip dragging only when cards overflow viewport. */
     return classes_scroll_needed() == 1 && px >= screen_margin && px <= screen_w - screen_margin &&
            py >= classes_top() && py <= classes_top() + class_card_h;
 }
@@ -291,7 +291,7 @@ static double login_x(void) { return center_x(login_w) + login_ox; }
 
 static double login_nick_y(void) { return screen_h / 2 - (login_local_mode == 0 ? 145 : 100) + login_oy; }
 
-/* Login fields stay fixed with the backdrop; their action controls use the
+/* login fields stay fixed with the backdrop; their action controls use the
  * shared in-place squeeze/fade rather than travelling to the right. */
 static double login_content_offset(void) { return ui_button_draw_x(login_x(), login_nick_y()) - login_x(); }
 static double login_draw_x(double x) { return x + login_content_offset(); }
@@ -313,7 +313,7 @@ static double login_btn_y(void) {
 }
 
 static double login_btn_x(void) { return center_x(login_btn_w); }
-/* The local/online chooser is a secondary action. Keep it out of the form
+/* the local/online chooser is a secondary action. keep it out of the form
  * itself, in the lower-right corner, so the main button remains the obvious
  * sign-in/create action. */
 static double login_mode_w(void) { return fit_w(240); }
@@ -333,7 +333,7 @@ static double hit_login_btn(double px, double py) {
     return hit_button(px, py, login_btn_x(), login_btn_y(), login_btn_w, btn_h);
 }
 
-/* Keep the original five rows in place where they fit. On short screens,
+/* keep the original five rows in place where they fit. on short screens,
  * shrink the rows and reserve space below them for the promo button. */
 static double modes_btn_h(void) {
     return fmin(btn_h, fmax(24, (screen_h - 2 * screen_margin - btn_h - modes_rows * btn_gap) / modes_rows));
@@ -352,7 +352,7 @@ static double hit_modes_row(double px, double py, double i) {
     return hit_button(px, py, menu_x(), modes_row(i), menu_btn_w(), modes_btn_h());
 }
 
-/* Promo code: its own button in the bottom right corner of the modes screen. */
+/* promo code: its own button in the bottom right corner of the modes screen. */
 static double promo_corner_w(void) { return fit_w(220); }
 
 static double promo_corner_x(void) { return screen_w - screen_margin - promo_corner_w(); }
@@ -363,7 +363,7 @@ static double hit_promo_corner(double px, double py) {
     return hit_button(px, py, promo_corner_x(), promo_corner_y(), promo_corner_w(), btn_h);
 }
 
-/* Lobby bottom-right battle pass button width. */
+/* lobby bottom-right battle pass button width. */
 static double bpass_corner_w(void) { return fit_w(240); }
 
 static double bpass_corner_x(void) { return screen_w - screen_margin - bpass_corner_w(); }
@@ -374,7 +374,7 @@ static double hit_bpass_corner(double px, double py) {
     return hit_button(px, py, bpass_corner_x(), bpass_corner_y(), bpass_corner_w(), btn_h);
 }
 
-/* The warning has two actions: Documents on the left, consent on the right. */
+/* the warning has two actions: documents on the left, consent on the right. */
 static double warn_row_w(void) { return fit_w(920); }
 
 static double warn_docs_w(void) { return clamp(warn_row_w() * 0.34, 150, 300); }

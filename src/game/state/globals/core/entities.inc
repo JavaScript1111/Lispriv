@@ -4,13 +4,13 @@ Punch *punch;
 Gift *gift;
 double enemy_class;
 double enemy_level;
-/* Selected once per solo match; bots may use their class's valid special skin. */
+/* selected once per solo match; bots may use their class's valid special skin. */
 double enemy_skin;
 double enemy_super_cd;
 double enemy_super2_cd;
 double enemy_izum_ability;
 double enemy_izum_reroll_cd;
-/* CodeCracker bot overclock and contact cadence are separate from the local player. */
+/* codecracker bot overclock and contact cadence are separate from the local player. */
 double enemy_codecracker_t;
 double enemy_codecracker_touch_cd;
 double enemy_super_kind;
@@ -53,16 +53,16 @@ double atk2_x;
 double atk2_y;
 double atk3_x;
 double atk3_y;
-/* Ruby's third super pad: the crash ability. */
+/* ruby's third super pad: the crash ability. */
 double atk4_x;
 double atk4_y;
-/* Ruby's fourth and fifth super pads: class switch and invisibility. */
+/* ruby's fourth and fifth super pads: class switch and invisibility. */
 double atk5_x;
 double atk5_y;
 double atk6_x;
 double atk6_y;
 double joy_id;
-/* Run uses a separate finger from the movement joystick. */
+/* run uses a separate finger from the movement joystick. */
 double dodge_left_cd, dodge_right_cd, dodge_invuln;
 double dodge_slider_id, dodge_slider_start, dodge_slider_offset;
 int dodge_slider_fired;
@@ -71,8 +71,8 @@ double blk_y;
 double blk_id;
 double punch_left;
 double punch_cd;
-/* Eased ordinary-punch motion: a short forward step plus separate smooth
- * knockback tracks for the local fighter and the Solo/Grounds opponent. */
+/* eased ordinary-punch motion: a short forward step plus separate smooth
+ * knockback tracks for the local fighter and the solo/grounds opponent. */
 double punch_lunge_left;
 double punch_lunge_total;
 double punch_lunge_t;
@@ -107,9 +107,9 @@ double ppoison_a;
 double poison_a;
 double player_stun;
 double pstun_a;
-/* Red full-screen flash after the local player takes damage. */
+/* red full-screen flash after the local player takes damage. */
 double player_hurt_a;
-/* Motion blur: how far the fighter moved during the last frame. */
+/* motion blur: how far the fighter moved during the last frame. */
 double mb_px;
 double mb_py;
 double mb_ex;
@@ -121,13 +121,13 @@ double mb_edy;
 double mb_ok;
 double player_was_hit;
 double player_block;
-/* Short pulse set when a block/parry actually absorbs a hit. */
+/* short pulse set when a block/parry actually absorbs a hit. */
 double block_success_t;
-/* Player velocity and initial speed at braking start. */
+/* player velocity and initial speed at braking start. */
 double player_vx;
 double player_vy;
 double player_stop_from;
-/* Player facing unit vector. */
+/* player facing unit vector. */
 double player_dir_x;
 double player_dir_y;
 double dmg_from_x;
@@ -146,7 +146,7 @@ double dash_y0;
 double dash_cd;
 double dash_travel;
 double enemy_dash_travel;
-/* Player's short universal dash and its follow-up movement boost. */
+/* player's short universal dash and its follow-up movement boost. */
 double quick_dash_t;
 double santa_back_active, santa_back_hit;
 double enemy_santa_back_active, enemy_santa_back_hit;
@@ -154,7 +154,7 @@ double quick_dash_dx;
 double quick_dash_dy;
 double quick_dash_cd;
 double quick_dash_boost_t;
-/* Set by the Santa/CodeCracker second super: dash motion, no free run boost. */
+/* set by the santa/codecracker second super: dash motion, no free run boost. */
 double quick_dash_boost_suppressed;
 double astra_state;
 double astra_t;
@@ -175,7 +175,7 @@ double astra_parry_t;
 double astra_parry_blocked;
 double astra_strike_unlock_t;
 double astra_grab_ready_t;
-/* Astra forward lunge timer, start point, dash direction, and target. */
+/* astra forward lunge timer, start point, dash direction, and target. */
 double astra_ability_lunge_t;
 double astra_ability_lunge_fx;
 double astra_ability_lunge_fy;

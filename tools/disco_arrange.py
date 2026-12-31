@@ -26,12 +26,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import disco_loops as dl  # noqa: E402
-from disco_loops import Mixer  # noqa: E402
+import disco_loops as dl  # noqa: e402
+from disco_loops import Mixer  # noqa: e402
 
 # ---------------------------------------------------------------------------
-# Harmony shorthand.  A chord is (bass root, triad/seventh); note numbers are
-# MIDI, so 57 is A3, 60 is middle C, 69 is A4.
+# harmony shorthand.  a chord is (bass root, triad/seventh); note numbers are
+# midi, so 57 is a3, 60 is middle c, 69 is a4.
 # ---------------------------------------------------------------------------
 Am = (45, (57, 60, 64))
 Am7 = (45, (57, 60, 64, 67))
@@ -79,7 +79,7 @@ class Track:
                  pad2=None, spice=None, ornament=None, swing: float = 0.0):
         self.name = name
         self.bars = bars
-        # A whole number of bars must fit in 30 s, so the loop point is beat one
+        # a whole number of bars must fit in 30 s, so the loop point is beat one
         # and the tempo follows from the bar count: rings = 30 s / (8 * bars).
         self.bpm = 8 * bars
         self.bar = dl.SECONDS / bars if bars else 0.0
@@ -174,11 +174,11 @@ def arrange(m: Mixer, t: Track) -> None:
             continue
         dl.pattern(m, start_bar * bar, bar, t.bars - start_bar, rows, voice, amp,
                    pan, send)
-    # Fill on the last bar: extra snare/clap and a tom-ish conga run.
+    # fill on the last bar: extra snare/clap and a tom-ish conga run.
     last = (t.bars - 1) * bar
     dl.pattern(m, last, bar, 1, "............xxxx", "snare", t.drums.get("snare", ("", 0.3))[1],
                send=0.2)
-    # Short fill on the last bar only when the loop is not a bare two-bar intro.
+    # short fill on the last bar only when the loop is not a bare two-bar intro.
     if t.ornament != "nofill":
         dl.pattern(m, last, bar, 1, "..............x.", "conga_hi", 0.18, 0.35, 0.1)
         dl.pattern(m, last, bar, 1, "...............x", "conga_lo", 0.2, -0.35, 0.1)
@@ -209,7 +209,7 @@ def arrange(m: Mixer, t: Track) -> None:
                         h["amp"] * HOOK_TRIM * h["double"], h.get("kind", "brass"),
                         h.get("pan", 0.0) * -1 - 0.1, gate=h.get("gate", 0.88),
                         send=h.get("send", 0.28) * 0.6, attack=0.03)
-    # Pickup that lands on the loop point.
+    # pickup that lands on the loop point.
     if h.get("pickup"):
         dl.lead(m, total - bar / 8.0, bar, ((0, h["pickup"], 2),), h["amp"] * HOOK_TRIM * 0.8,
                 h.get("kind", "brass"), h.get("pan", 0.0), send=0.35)
@@ -244,8 +244,8 @@ def echo_beat(t: Track) -> float:
     return t.bar / 4.0
 
 
-# Section balance, measured with the stem report in docs/music.md: drums land
-# around -16 dBFS RMS, bass -20, pads and hook -24, effects -30.
+# section balance, measured with the stem report in docs/music.md: drums land
+# around -16 dbfs rms, bass -20, pads and hook -24, effects -30.
 PAD_TRIM = 2.7
 HOOK_TRIM = 3.0
 STAB_TRIM = 2.2

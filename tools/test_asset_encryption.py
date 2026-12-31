@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools.encrypt_assets import encrypt_tree  # noqa: E402
+from tools.encrypt_assets import encrypt_tree  # noqa: e402
 
 
 def main() -> int:
@@ -49,7 +49,7 @@ def main() -> int:
             cwd=ROOT,
             check=True,
         )
-        # The encryptor replaced the original, so write its expected bytes to a
+        # the encryptor replaced the original, so write its expected bytes to a
         # temporary file and validate normal decrypt, path binding and tamper detection.
         expected = root / "expected.bin"
         expected.write_bytes(original)

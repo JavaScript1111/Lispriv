@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TRACKS = ROOT / "assets" / "audio" / "tracks"
 
-# File stem -> (BPM, bars).  Note that 8 * bars == BPM, so 30 s is whole bars.
+# file stem -> (bpm, bars).  note that 8 * bars == bpm, so 30 s is whole bars.
 LOOPS = {
     "disco_01_roller_rink_sunset": (120, 15),
 }
@@ -57,16 +57,16 @@ def check_loop(name: str, bpm: int, bars: int) -> None:
         f"{name}: at {bpm} BPM the file holds {musical_bars:.3f} bars, {bars} expected"
     )
 
-    # Seam click: the jump at the boundary must not stand out from the signal.
+    # seam click: the jump at the boundary must not stand out from the signal.
     steps = sorted(abs(left[i + 1] - left[i]) for i in range(0, frames - 1, 11))
     seam = abs(left[0] - left[-1])
     limit = percentile(steps, 0.9995)
-    # A real loop scores around 0.1, a file cut mid-bar scores above 0.5.
+    # a real loop scores around 0.1, a file cut mid-bar scores above 0.5.
     assert seam <= limit * 0.35 + 64, (
         f"{name}: seam jump {seam} against an ordinary step of {limit} - that clicks"
     )
 
-    # The end of the file must not be silent, or the loop breathes at the seam.
+    # the end of the file must not be silent, or the loop breathes at the seam.
     tail = frames // 20
     tail_rms = math.sqrt(sum(value * value for value in left[-tail:]) / tail)
     total_rms = math.sqrt(sum(value * value for value in left) / frames)

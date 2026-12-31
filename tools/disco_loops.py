@@ -18,19 +18,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import audio_rights  # noqa: E402
-import disco_synth as ds  # noqa: E402
+import audio_rights  # noqa: e402
+import disco_synth as ds  # noqa: e402
 
 ROOT = Path(__file__).resolve().parents[1]
-# Music lives in its own folder under assets/audio; stage_assets.py copies it
-# into the APK/PC packages as sounds/tracks.
+# music lives in its own folder under assets/audio; stage_assets.py copies it
+# into the apk/pc packages as sounds/tracks.
 OUT = ROOT / "assets" / "audio" / "tracks"
 RATE = ds.RATE
 SECONDS = 30.0
 FRAMES = int(SECONDS * RATE)
 TAU = math.tau
 
-# One line of 16 characters is one 4/4 bar of sixteenth notes.
+# one line of 16 characters is one 4/4 bar of sixteenth notes.
 VELOCITY = {"X": 1.15, "x": 1.0, "8": 1.0, "o": 0.72, ":": 0.5, "-": 0.34}
 
 
@@ -192,7 +192,7 @@ class Mixer:
 
 
 # ---------------------------------------------------------------------------
-# Shared one-shot kit, built once per run.
+# shared one-shot kit, built once per run.
 # ---------------------------------------------------------------------------
 KIT: dict[str, array] = {}
 

@@ -138,7 +138,7 @@ static void acct_close(void) {
     press_pulses_clear();
 }
 static void acct_back(void) {
-    /* Close sticker preview modal before leaving gifts page. */
+    /* close sticker preview modal before leaving gifts page. */
     if (acct_gift_view_open == 1) {
         acct_gift_view_open = 0;
         return;
@@ -153,13 +153,13 @@ static void acct_back(void) {
 static double acct_top(void) { return back_y + btn_h + 24; }
 static double acct_w(void) { return fit_w(620); }
 static double acct_base_x(void) { return center_x(acct_w()); }
-/* Account pages are deliberately stationary. They open only through an
+/* account pages are deliberately stationary. they open only through an
  * explicit lobby action, so their fields never slide in from the right. */
 static double acct_x(void) { return acct_base_x(); }
 static double acct_content_offset(void) { return 0; }
 static double acct_draw_x(void) { return acct_base_x(); }
 
-/* Keep every Account button on the same stationary modal column. */
+/* keep every account button on the same stationary modal column. */
 static void acct_button_scaled(const char *label, double logical_x, double y, double w, double h, double scale) {
     button_scaled_card(label, logical_x + acct_content_offset(), y, w, h, scale, text_color);
 }
@@ -224,8 +224,8 @@ static double hit_acct_pin_del(double x, double y) {
     return acct_open == ACCT_PIN && net_load_pin2() > 0 &&
            hit_button(x, y, acct_x() + acct_w() * 0.52, acct_below_fields(), acct_w() * 0.48, btn_h) == 1;
 }
-/* The Account panel mixes text fields, a drag knob and ordinary buttons.
- * Every ordinary control claims itself on the touch and runs on the release. */
+/* the account panel mixes text fields, a drag knob and ordinary buttons.
+ * every ordinary control claims itself on the touch and runs on the release. */
 #define ACCT_CTRL_NONE 0
 #define ACCT_CTRL_BACK 1
 #define ACCT_CTRL_MENU0 2
@@ -241,7 +241,7 @@ static double acct_control_at(double x, double y) {
     if (back_hit(x, y) == 1) {
         return ACCT_CTRL_BACK;
     }
-    /* A busy panel shows a notice instead of its actions. */
+    /* a busy panel shows a notice instead of its actions. */
     if (acct_busy != 0 || acct_done == 1 || acct_gift_busy != 0) {
         return ACCT_CTRL_NONE;
     }
@@ -402,7 +402,7 @@ static void acct_sign_out(void) {
         net_logout();
     progress_reset_on_signout();
     acct_close();
-    /* Signing out never exposes a guest lobby: choose a local or online
+    /* signing out never exposes a guest lobby: choose a local or online
      * account before any game screen becomes available again. */
     require_account_login();
 }
@@ -449,7 +449,7 @@ static void acct_activate(double kind) {
     if (kind == ACCT_CTRL_GIFT_INSPECT) { acct_gift_view_open = 1; return; }
 }
 static void touch_account(double x, double y, double action, double id) {
-    /* Dismiss sticker preview modal on any press. */
+    /* dismiss sticker preview modal on any press. */
     if (acct_gift_view_open == 1) {
         if (action == 0) {
             acct_gift_view_open = 0;
@@ -457,7 +457,7 @@ static void touch_account(double x, double y, double action, double id) {
         }
         return;
     }
-    /* Route move/release events to collection scroll handler first. */
+    /* route move/release events to collection scroll handler first. */
     if (action != 0 && touch_acct_gift_list(x, y, action, id) == 1) return;
     if (action == 2) {
         if (id == acct_drag) {
@@ -477,7 +477,7 @@ static void touch_account(double x, double y, double action, double id) {
             (void)ui_act_take(id);
             return;
         }
-        /* An ordinary control acts when the finger lifts on it. */
+        /* an ordinary control acts when the finger lifts on it. */
         double kind = ui_act_release(id, acct_control_at(x, y));
         if (kind == ACCT_CTRL_NONE) {
             return;
@@ -523,7 +523,7 @@ static void acct_poll_delete(void) {
         acct_busy = 0;
         acct_done = 1;
         acct_msg_set(tr_delete_done());
-        progress_from_storage(); /* Reload wiped local progress. */
+        progress_from_storage(); /* reload wiped local progress. */
     } else if (st >= 3) {
         acct_busy = 0;
         acct_msg_set(st == 4 ? tr_acct_wrong() : tr_acct_failed());
@@ -608,7 +608,7 @@ static void draw_acct_msg(void) {
 static void draw_account(void) {
     screen_fill();
     press_overlay = 3;
-    /* Back belongs to the same stationary Account modal as every other
+    /* back belongs to the same stationary account modal as every other
      * control, including when the underlying screen is changing. */
     acct_button_scaled(tr_back(), (screen_w - btn_w) / 2, back_y, btn_w, btn_h, 1);
     const char *title = acct_open == ACCT_PASS ? tr_acct_change()

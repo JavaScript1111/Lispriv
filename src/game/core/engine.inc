@@ -1,27 +1,27 @@
 static void play_button_click(void) {
     if (button_click_ok == 1) {
-        /* Play preloaded UI click sound on press. */
+        /* play preloaded ui click sound on press. */
         snd_play(BUTTON_CLICK_SOUND);
     }
 }
 
 static const char *lobby_music_for_theme(void) {
-    /* The New Year music plays only when the New Year theme is selected AND
+    /* the new year music plays only when the new year theme is selected and
      * the seasonal content flag is confirmed online (or locally if offline).
-     * When entering the Shop (packs_open == 1) or during network theme checks,
-     * the music should remain New Year's if it was already playing, and only
-     * switch to ordinary AFTER the check completes and winter_theme_on() == 0.
-     * To prevent the music from jumping to ordinary while the theme request
-     * is pending or while in the Shop, we preserve the current music if the
-     * transition is in progress, or if we're in the Shop and the theme was
-     * New Year's previously.
+     * when entering the shop (packs_open == 1) or during network theme checks,
+     * the music should remain new year's if it was already playing, and only
+     * switch to ordinary after the check completes and winter_theme_on() == 0.
+     * to prevent the music from jumping to ordinary while the theme request
+     * is pending or while in the shop, we preserve the current music if the
+     * transition is in progress, or if we're in the shop and the theme was
+     * new year's previously.
      */
     if (active_theme_mode() == 1 && winter_theme_on() == 1) {
         return LOBBY_MUSIC_WINTER;
     }
-    /* If we are in the Shop (packs_open == 1) and the music was already
+    /* if we are in the shop (packs_open == 1) and the music was already
      * the winter music, keep it playing until the check finishes and the
-     * theme is officially switched off. This avoids the "ordinary" restart
+     * theme is officially switched off. this avoids the "ordinary" restart
      * during the network request or shop navigation.
      */
     if (packs_open == 1 && lobby_music_current != NULL && strcmp(lobby_music_current, LOBBY_MUSIC_WINTER) == 0) {
@@ -56,7 +56,7 @@ static void start_music(void) {
     }
 }
 
-/* A remembered local or online session resumes at the lobby. Opening Account is
+/* a remembered local or online session resumes at the lobby. opening account is
  * an explicit lobby action, never an automatic destination on app relaunch. */
 static void startup_open_session_screen(void) {
     if (net_login_status() == 2 && (net_local_profile_active() == 1 || net_load_pin2() == 0)) {
@@ -69,7 +69,7 @@ static void startup_open_session_screen(void) {
 }
 
 static void logic_init(void) {
-    /* Texture pack first: every later asset load picks pack files over built-in ones. */
+    /* texture pack first: every later asset load picks pack files over built-in ones. */
     packs_init();
     ui_act_reset();
     ds_log("init: loading textures");
@@ -82,13 +82,10 @@ static void logic_init(void) {
     }
     ability_sounds_init();
     net_set_firebase_key(FB_KEY);
-    if (net_load_pin2() == 0) {
-        net_autologin(FIREBASE);
-    } else {
-        /* A password lock protects cached cloud sign-in only; a local profile
-         * has no password and must still restore from this device. */
-        net_local_profile_restore();
-    }
+    /* always restore the saved session: with an extra password set the
+     * cached sign-in is used instead of a fresh cloud auth, and a device
+     * local profile is restored when no cloud session exists. */
+    net_autologin(FIREBASE);
     progress_from_storage();
     settings_from_storage();
     startup_open_session_screen();
@@ -107,9 +104,9 @@ static void logic_init(void) {
     ds_log("init: ready");
 }
 
-/* Quiet ambient bed under the menus: the ordinary bed on the normal theme, the
- * winter bed on the New Year theme. It fades out for a fight, for the winter
- * jingle (which is the New Year lobby's own music) and for the disco loop. */
+/* quiet ambient bed under the menus: the ordinary bed on the normal theme, the
+ * winter bed on the new year theme. it fades out for a fight, for the winter
+ * jingle (which is the new year lobby's own music) and for the disco loop. */
 static const char *ambient_for_theme(void) {
     return winter_theme_on() == 1 ? AMBIENT_WINTER : AMBIENT_ORDINARY;
 }
@@ -301,7 +298,7 @@ static void logic_draw(void) {
         !(game_state == ST_BOSS_LEVELS && winter_theme_on() == 1)) {
         draw_vignette();
     }
-    draw_countdown();
+    draw_lobby_greeting();
     if (packs_open == 1) {
         if (packs_fs_open == 1)
             draw_fs_picker();
@@ -314,9 +311,9 @@ static void logic_draw(void) {
     if (studio_open == 1) {
         draw_studio();
     }
-    /* Draw winter snow above studio splash but below epilepsy warning. */
+    /* draw winter snow above studio splash but below epilepsy warning. */
     draw_christmas_over_notices();
-    /* Draw legal documents modal above notices and screens. */
+    /* draw legal documents modal above notices and screens. */
     if (docs_open == 1) {
         draw_docs();
     }
@@ -324,24 +321,24 @@ static void logic_draw(void) {
         draw_account();
     }
     if (t_fade > 0) {
-        /* The curtain fades in while buttons leave, then fades away over the
+        /* the curtain fades in while buttons leave, then fades away over the
          * next static screen. */
         double a = t_fade * t_fade * (3 - 2 * t_fade);
         rect(0, 0, screen_w, screen_h, (1 + floor(a * 254)) * 0x1000000);
     }
-    /* Progress banners must remain visible while a completed fight is fading
+    /* progress banners must remain visible while a completed fight is fading
      * away; drawing them before the curtain made achievement notices vanish. */
     draw_achievement_toast();
 
-    /* Recording keeps the captured battle free of floating controls. */
-    /* Recording never changes live moderation/admin presentation. */
+    /* recording keeps the captured battle free of floating controls. */
+    /* recording never changes live moderation/admin presentation. */
     admin_draw();
     draw_recording_overlay();
-    /* Claimed touches remain held across draw frames until up/cancel. */
+    /* claimed touches remain held across draw frames until up/cancel. */
     press_points_clear_unclaimed();
 }
 
-/* Post an exit notification on half of app exits. */
+/* post an exit notification on half of app exits. */
 static void bye_notice_roll(void) {
     const char *nick;
     double pick;
@@ -366,7 +363,7 @@ static void bye_notice_roll(void) {
 
 static double logic_back(void) {
     if (recording_back() == 1) return 1;
-    /* Route back key to admin panel first when open. */
+    /* route back key to admin panel first when open. */
     if (admin_panel_open == 1) {
         admin_panel_close();
         return 1;
@@ -379,7 +376,7 @@ static double logic_back(void) {
         return 1;
     }
     if (packs_open == 1) {
-        /* The Packs window closes with its own animation; the file picker is
+        /* the packs window closes with its own animation; the file picker is
          * a plain child screen and steps out immediately. */
         if (packs_fs_open == 1) {
             fs_close_picker();
@@ -407,7 +404,7 @@ static double logic_back(void) {
         return 1;
     }
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
-        /* The shared death animation owns the round: the back button must not
+        /* the shared death animation owns the round: the back button must not
          * cut the death sequence short. */
         if (death_active() == 1) {
             return 1;
@@ -415,7 +412,7 @@ static double logic_back(void) {
         if (finished != 0 && finish_t < alert_hold) {
             return 1;
         }
-        /* The boss level returns to the levels screen, not the lobby. */
+        /* the boss level returns to the levels screen, not the lobby. */
         start_transition(game_state == ST_BOSS ? ST_BOSS_LEVELS : ST_LOBBY);
         return 1;
     }
@@ -439,8 +436,8 @@ static double logic_back(void) {
     if (game_state == ST_LOGIN) {
         keyboard_hide();
         keyboard_clear();
-        /* Until a local or online account exists, Login is the only allowed
-         * screen after the warning; Back cannot reveal a guest session. */
+        /* until a local or online account exists, login is the only allowed
+         * screen after the warning; back cannot reveal a guest session. */
         if (net_login_status() != 2) {
             return 1;
         }
@@ -455,14 +452,14 @@ static double logic_back(void) {
         start_transition(ST_LOBBY);
         return 1;
     }
-    /* Close app when back is pressed in lobby. */
+    /* close app when back is pressed in lobby. */
     return 0;
 }
 
 static void logic_touch(double x, double y, double action, double id) {
     if (action == 3 && id < 0) press_points_clear();
     if (recording_touch(x, y, action, id) == 1) return;
-    /* Queue touch-down coordinates for button press animations; ignore drag-over. */
+    /* queue touch-down coordinates for button press animations; ignore drag-over. */
     if (action == 0) {
         press_points_add(x, y, id);
     } else if (action == 1 || action == 3) {
@@ -470,10 +467,10 @@ static void logic_touch(double x, double y, double action, double id) {
     } else if (action == 2) {
         press_points_move(x, y, id);
     }
-    /* Route touch to admin orb and panel first. */
+    /* route touch to admin orb and panel first. */
     if (admin_touch(x, y, action, id) == 1) {
         press_points_drop(id);
-        /* The admin orb owns this finger: no menu control waits for it. */
+        /* the admin orb owns this finger: no menu control waits for it. */
         (void)ui_act_take(id);
         return;
     }
@@ -521,18 +518,18 @@ static void logic_touch(double x, double y, double action, double id) {
         press_points_drop(id);
         return;
     }
-    /* Advance active lobby NPC dialogue without triggering underlying menu rows. */
+    /* advance active lobby npc dialogue without triggering underlying menu rows. */
     double dialog_skip = game_state == ST_LOBBY && new_theme == 1 && cube_npc_dialogue_active == 1;
     if (dialog_skip == 1) {
         press_points_drop(id);
     }
-    /* Combat keeps its own press semantics for the game pads; the battle
+    /* combat keeps its own press semantics for the game pads; the battle
      * buttons inside it wait for the release like every other control. */
     if (game_state == ST_SOLO || game_state == ST_ONLINE || game_state == ST_BOSS) {
         touch_game(x, y, action, id);
         return;
     }
-    /* Every ordinary control claims itself on the touch and runs on the
+    /* every ordinary control claims itself on the touch and runs on the
      * release, so the whole gesture reaches the screen. */
     if (game_state == ST_LOBBY) {
         touch_lobby(x, y, action, id);

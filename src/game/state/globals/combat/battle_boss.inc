@@ -27,9 +27,9 @@ double boss_ball_life;
 double boss_ball_damage;
 double boss_ball_radius;
 double boss_scale;
-/* Per-boss profile (set by boss_setup_level): how this boss shoots, how it
- * moves and what its shots/lasers look like. Fire/move modes switch to the
- * *_enraged variant past half HP, so both phases play differently. */
+/* per-boss profile (set by boss_setup_level): how this boss shoots, how it
+ * moves and what its shots/lasers look like. fire/move modes switch to the
+ * *_enraged variant past half hp, so both phases play differently. */
 double boss_fire_mode;
 double boss_fire_mode_enraged;
 double boss_move_mode;

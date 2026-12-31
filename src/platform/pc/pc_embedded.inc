@@ -1,11 +1,11 @@
-/* Assets appended to the executable by tools/embed_assets.py.
+/* assets appended to the executable by tools/embed_assets.py.
  *
- * The reader below opens its own binary once, reads the trailer
- * ("CB4EMBED", file count, index size, index offset) and then serves any name that is not
- * on disk. That is what makes a bare CubicBattle4.exe playable: no assets
+ * the reader below opens its own binary once, reads the trailer
+ * ("cb4embed", file count, index size, index offset) and then serves any name that is not
+ * on disk. that is what makes a bare cubicbattle4.exe playable: no assets
  * folder, and the game still has its textures, font, music and effects.
  *
- * A file on disk always wins, so a loose assets folder and a texture pack keep
+ * a file on disk always wins, so a loose assets folder and a texture pack keep
  * overriding the baked-in copy. */
 
 #ifndef PC_EMBED_HEADERS
@@ -47,11 +47,11 @@ static unsigned long long pc_embed_u64(const unsigned char *p) {
     return v;
 }
 
-/* When CubicBattle4.exe is Authenticode-signed, Windows / osslsigncode places
- * the WIN_CERTIFICATE table at the very end of the file and records its file
- * offset in PE OptionalHeader.DataDirectory[4] (IMAGE_DIRECTORY_ENTRY_SECURITY).
- * Strip that certificate tail (plus up to 7 alignment zero bytes) so the
- * CB4EMBED trailer right before it is found identically on signed and unsigned
+/* when cubicbattle4.exe is authenticode-signed, windows / osslsigncode places
+ * the win_certificate table at the very end of the file and records its file
+ * offset in pe optionalheader.datadirectory[4] (image_directory_entry_security).
+ * strip that certificate tail (plus up to 7 alignment zero bytes) so the
+ * cb4embed trailer right before it is found identically on signed and unsigned
  * binaries. */
 static long long pc_embedded_end_offset(FILE *f, long long fsize) {
     unsigned char mz[64];
@@ -91,7 +91,7 @@ static long long pc_embedded_end_offset(FILE *f, long long fsize) {
     return (long long)cert_off;
 }
 
-/* Parse the trailer and the index. Missing payload is not an error: a build
+/* parse the trailer and the index. missing payload is not an error: a build
  * during development simply has nothing embedded. */
 static void pc_embedded_load(void) {
     unsigned char tail[28];
@@ -161,7 +161,7 @@ static void pc_embedded_load(void) {
         fclose(f);
         return;
     }
-    /* The payload starts right after the image; the index sits at
+    /* the payload starts right after the image; the index sits at
        payload + index_offset and is index_size bytes long. */
     pc_embedded_payload = (long)(payload_end - (long long)sizeof(tail) - (long long)index_size -
                                  (long long)index_offset);
@@ -218,7 +218,7 @@ static const PcEmbeddedFile *pc_embedded_find(const char *name) {
 
 int pc_assets_embedded(const char *name) { return pc_embedded_find(name) ? 1 : 0; }
 
-/* Append the embedded names under `dir` as newline separated names, the same
+/* append the embedded names under `dir` as newline separated names, the same
  * shape a folder listing has, so both sources can share one reader. */
 void pc_embedded_dir_list(const char *dir, char *out, int cap) {
     unsigned int i;
@@ -248,7 +248,7 @@ void pc_embedded_dir_list(const char *dir, char *out, int cap) {
     }
 }
 
-/* Read an embedded file into a fresh buffer. 1 on success. */
+/* read an embedded file into a fresh buffer. 1 on success. */
 static int pc_asset_read_embedded(const char *name, unsigned char **out, long *size) {
     const PcEmbeddedFile *found = pc_embedded_find(name);
     unsigned char *buffer;

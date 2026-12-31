@@ -1,5 +1,5 @@
-/* Ruby's pulse redirects existing projectiles outwards without changing their
- * owner, damage, bounce count or remaining lifetime. Offline only: remote
+/* ruby's pulse redirects existing projectiles outwards without changing their
+ * owner, damage, bounce count or remaining lifetime. offline only: remote
  * shots require synchronized trajectory changes before they can be deflected. */
 static int ruby_deflect_velocity(double cx, double cy, double x, double y, double r,
                                  double *vx, double *vy) {
@@ -22,7 +22,7 @@ static void ruby_deflect_gift(Gift *g, double cx, double cy) {
             double fwd = super_speed * g->t;
             double lat = snow_is_zigzag(g->shot) == 1 ? snow_zigzag_lateral(g->t) : 0;
             g->dx = dx; g->dy = dy;
-            /* Preserve elapsed time and position even for zigzag snowflakes. */
+            /* preserve elapsed time and position even for zigzag snowflakes. */
             g->x0 = g->x - dx * fwd + dy * lat;
             g->y0 = g->y - dy * fwd - dx * lat;
         }

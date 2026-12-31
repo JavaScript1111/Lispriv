@@ -321,7 +321,7 @@ static void tick_quick_dash(void) {
             if (quick_dash_boost_suppressed == 0) {
                 quick_dash_boost_t = quick_dash_boost_time;
             } else {
-                /* Escape bursts do not gain the normal dash run boost. */
+                /* escape bursts do not gain the normal dash run boost. */
                 player_vel_reset();
             }
             quick_dash_boost_suppressed = 0;
@@ -358,7 +358,7 @@ static void tick_candies(void) {
 }
 
 static void update_game(void) {
-    /* The shared death animation owns the frame while it runs: every other
+    /* the shared death animation owns the frame while it runs: every other
      * combat system stays frozen until the collapse delivers the result. */
     if (death_active() == 1) {
         death_update();
@@ -368,7 +368,7 @@ static void update_game(void) {
         tick_alert_hold();
         return;
     }
-    /* Repair embedded fighters even if an intro or event freezes the frame. */
+    /* repair embedded fighters even if an intro or event freezes the frame. */
     ice_push_point(&player->x, &player->y, fmax(player_half(), player->size));
     ice_push_point(&enemy->x, &enemy->y, fmax(enemy_half(), enemy->size));
     tick_alert_hold();
@@ -384,7 +384,7 @@ static void update_game(void) {
     tick_status_fades();
     tick_hurt_fades();
     update_aim();
-    /* Events update only while the round is live; they cannot strike again
+    /* events update only while the round is live; they cannot strike again
      * once finish_game has committed the result. */
     update_event();
     if (battle_intro_tick() == 1) {
@@ -441,7 +441,7 @@ static void update_game(void) {
             }
             heal_after_attack();
         } else if (enemy_in_punch() == 1) {
-            /* A punch can hit once per animation. */
+            /* a punch can hit once per animation. */
             punch->hit = 1;
             if (ice_blocks_punch(punch->x, punch->y, punch->dx, punch->dy, punch_reach, punch_width,
                                  enemy->x, enemy->y) == 1) {
@@ -491,12 +491,12 @@ static void update_game(void) {
     }
     update_enemy();
     separate_fighters(1);
-    /* Winter ice is solid for everybody: the player stops at its face and
+    /* winter ice is solid for everybody: the player stops at its face and
      * the bot walks around it. */
     hack_button_push(&enemy->x, &enemy->y, enemy_half());
     ice_tick();
-    /* Separation, abilities or newly spawned obstacles can overlap a body
-     * after movement. Recover both fighters even while they are stationary. */
+    /* separation, abilities or newly spawned obstacles can overlap a body
+     * after movement. recover both fighters even while they are stationary. */
     ice_push_point(&player->x, &player->y, fmax(player_half(), player->size));
     ice_push_point(&enemy->x, &enemy->y, fmax(enemy_half(), enemy->size));
 }

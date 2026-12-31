@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent
 ASSET_GROUPS = (
     ("textures", Path()),
     ("fonts", Path("fonts")),
-    # Music and sound effects live in their own folders inside the audio tree.
+    # music and sound effects live in their own folders inside the audio tree.
     ("audio/tracks", Path("sounds/tracks")),
     ("audio/sfx", Path("sounds/sfx")),
     ("hack", Path("hack")),
@@ -59,8 +59,8 @@ def stage_assets(source: Path, destination: Path) -> list[Path]:
         staged += copy_asset_group(source / directory, destination, prefix)
     if not staged:
         raise ValueError(f"В каталоге нет ресурсов для APK: {source}")
-    # Include required notices in the packaged resource tree before encryption,
-    # so they follow the same policy as every non-PNG asset.
+    # include required notices in the packaged resource tree before encryption,
+    # so they follow the same policy as every non-png asset.
     notices = destination / "licenses"
     notices.mkdir(parents=True, exist_ok=True)
     for relative in (

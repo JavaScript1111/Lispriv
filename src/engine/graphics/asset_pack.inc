@@ -1,13 +1,13 @@
-/* Texture pack files: <pack>/<asset name> wins over the packaged asset. */
+/* texture pack files: <pack>/<asset name> wins over the packaged asset. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "engine/graphics/asset_crypto.inc"
-/* The implementation is kept in the renderer translation unit so both APK
- * and EXE builds use exactly the same audited AEAD implementation. */
+/* the implementation is kept in the renderer translation unit so both apk
+ * and exe builds use exactly the same audited aead implementation. */
 #include "third_party/monocypher.c"
 
-/* Active texture pack folder: its files replace packaged assets by name. */
+/* active texture pack folder: its files replace packaged assets by name. */
 static char asset_pack_dir[320];
 
 void ds_assets_pack_dir(const char *dir) {
@@ -69,7 +69,7 @@ static const char *norm_name(const char *n) {
     }
     return n;
 }
-/* Pack file wins over the packaged asset, full relative path first, then bare name. */
+/* pack file wins over the packaged asset, full relative path first, then bare name. */
 static int open_pack_file(const char *n, uint8_t **out, size_t *sz) {
     char path[512];
     const char *slash;
@@ -89,14 +89,14 @@ static int open_pack_file(const char *n, uint8_t **out, size_t *sz) {
     return read_file_bytes(path, out, sz);
 }
 
-/* Shared with the audio loader, which reads through AAssetManager directly. */
+/* shared with the audio loader, which reads through aassetmanager directly. */
 int ds_asset_unwrap(const char *name, const uint8_t *input, size_t input_size,
                     uint8_t **plain_out, size_t *plain_size_out) {
     return cb4_asset_unwrap(name, input, input_size, plain_out, plain_size_out);
 }
 
-/* List the files of one asset folder, newline separated. Both platforms have
- * AAssetManager_openDir, so the texture pack exporter needs no per-platform
+/* list the files of one asset folder, newline separated. both platforms have
+ * aassetmanager_opendir, so the texture pack exporter needs no per-platform
  * code; subfolders are not listed, and every asset the game packs by default
  * (textures, gift stickers) sits directly in the asset root. */
 int ds_asset_list(const char *dir, char *out, int cap) {
@@ -179,7 +179,7 @@ static int open_builtin_asset(const char *n, uint8_t **out, size_t *sz) {
     return 1;
 }
 
-/* The exporter reads built-in packaged files directly, bypassing any active
+/* the exporter reads built-in packaged files directly, bypassing any active
  * custom pack so exported/example archives always hold real game textures. */
 int ds_asset_extract(const char *name, void *buf, int cap) {
     uint8_t *plain = NULL;
@@ -205,17 +205,6 @@ static int open_asset(const char *n, uint8_t **out, size_t *sz) {
     return open_builtin_asset(n, out, sz);
 }
 
-int ds_asset_size(const char *name) {
-    uint8_t *data = NULL;
-    size_t sz = 0;
-    int size;
-    if (!open_asset(name, &data, &sz))
-        return -1;
-    size = (int)sz;
-    free(data);
-    return size;
-}
-
 int ds_asset_read(const char *name, void *buf, int cap) {
     uint8_t *enc = NULL;
     size_t sz = 0;
@@ -239,7 +228,7 @@ static Texture *find_tx(const char *n) {
     return NULL;
 }
 
-/* Decode a PNG from the asset chain into a texture record. */
+/* decode a png from the asset chain into a texture record. */
 static Texture *load_png(const char *req) {
     const char *n = norm_name(req);
     if (!n) {
@@ -313,10 +302,10 @@ static Texture *load_png(const char *req) {
             t->opaque = 0;
     }
     stbi_image_free(dec);
-    /* Apply grayscale filter if active. */
+    /* apply grayscale filter if active. */
     texture_gray_apply(t);
     ds_vk_pending_texture(t);
     ds_log("texture loaded: %s (%dx%d)", n, t->w, t->h);
     return t;
 }
-/* Drop a mod texture override and load the packaged asset again. */
+/* drop a mod texture override and load the packaged asset again. */

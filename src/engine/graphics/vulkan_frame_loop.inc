@@ -140,7 +140,7 @@ static int ds_vk_init_backend(ANativeWindow *window) {
         return 0;
     }
     VkFenceCreateInfo ufi = {VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
-    /* Start unsignaled; each upload submit signals and waits on this fence. */
+    /* start unsignaled; each upload submit signals and waits on this fence. */
     ufi.flags = 0;
     if (!ds_vk_check_result(vkCreateFence(vk_device, &ufi, NULL, &vk_upload_fence), "vkCreateFence(upload)")) {
         ds_vk_shutdown_backend();

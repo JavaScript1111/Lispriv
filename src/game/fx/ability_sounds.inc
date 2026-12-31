@@ -1,21 +1,21 @@
-/* Local player ability sound effects. */
+/* local player ability sound effects. */
 
-/* Play preloaded ability sound if available. */
+/* play preloaded ability sound if available. */
 static void ability_snd(const char *name) {
     if (snd_load(name) == 1) {
         snd_play(name);
     }
 }
 
-/* Ability sounds are one-shots, but a long sample can outlive a screen
- * transition. Stop every combat voice together when leaving the fight. */
+/* ability sounds are one-shots, but a long sample can outlive a screen
+ * transition. stop every combat voice together when leaving the fight. */
 static void ability_sounds_stop(void) {
     const char *names[] = {
         PUNCH_SOUND, DASH_SOUND, GRAB_SOUND, GIFT_SOUND, STATION_SOUND,
         SNOWFLAKE_SOUND, SNOWBALL_SOUND, BALL_SOUND, SHIELD_SOUND, STRIKE_SOUND,
         BACK_DASH_SOUND, REROLL_SOUND, CANCEL_SOUND, OVERCLOCK_SOUND,
         ZOMBIE_PUNCH_SOUND, ZOMBIE_DASH_SOUND, AZUM_MEME_DASH_SOUND,
-        "puppet_punch.wav", "puppet_strings.wav", "void_punch.wav", "void_reroll.wav"
+        "puppet_punch.wav", "puppet_strings.wav", "void_punch.wav", "void_reroll.wav", JUMP_SOUND
     };
     int count = (int)(sizeof(names) / sizeof(names[0]));
     int i = 0;
@@ -25,14 +25,14 @@ static void ability_sounds_stop(void) {
     }
 }
 
-/* Preload ability sound samples at startup. */
+/* preload ability sound samples at startup. */
 static void ability_sounds_init(void) {
     const char *names[] = {
         PUNCH_SOUND, DASH_SOUND, GRAB_SOUND, GIFT_SOUND, STATION_SOUND,
         SNOWFLAKE_SOUND, SNOWBALL_SOUND, BALL_SOUND, SHIELD_SOUND, STRIKE_SOUND,
         BACK_DASH_SOUND, REROLL_SOUND, CANCEL_SOUND, OVERCLOCK_SOUND,
         ZOMBIE_PUNCH_SOUND, ZOMBIE_DASH_SOUND, AZUM_MEME_DASH_SOUND,
-        "puppet_punch.wav", "puppet_strings.wav", "void_punch.wav", "void_reroll.wav"
+        "puppet_punch.wav", "puppet_strings.wav", "void_punch.wav", "void_reroll.wav", JUMP_SOUND
     };
     int count = (int)(sizeof(names) / sizeof(names[0]));
     int i = 0;
@@ -73,7 +73,7 @@ static void dash_snd(void) {
     }
 }
 
-/* The Meme shout belongs only to the standard dash ability, not every
+/* the meme shout belongs only to the standard dash ability, not every
  * quick-dash or class-specific escape that reuses dash_snd(). */
 static void standard_dash_ability_snd(void) {
     if (player_is_meme_azum() == 1) {

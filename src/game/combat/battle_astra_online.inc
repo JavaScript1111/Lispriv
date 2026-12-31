@@ -1,4 +1,4 @@
-/* Online sync for Astra's counter-strike. */
+/* online sync for astra's counter-strike. */
 
 static void push_astra_grab(void) {
     if ((class_is_astra(player_class) == 0 && player_class != CLASS_IZUM) || astra_seq <= 0) {

@@ -1,8 +1,8 @@
-/* Event 7 part 2: the raid's world junk - falling menu buttons as solid
+/* event 7 part 2: the raid's world junk - falling menu buttons as solid
  * cover, the 45-degree candy-cane compensation, and the scene tick that
  * drives everything from glitch to clean victory. */
 
-/* Menu junk the avalanche drops: real menu rows plus the hacker's fantasies. */
+/* menu junk the avalanche drops: real menu rows plus the hacker's fantasies. */
 static const char *hack_junk_ru[10] = {"Выйти в меню",   "Купить премиум",  "Настройки звука",
                                        "Выбор карты",   "Удалить Cubic Battle", "Получить 1 000 000 звёзд",
                                        "Настройки",     "Магазин",         "Достижения",
@@ -18,7 +18,7 @@ static const char *hack_junk_label(double idx) {
         i = 0;
     }
     if (i >= 6) {
-        /* Rows 6..9 reuse the live menu strings so the junk looks native. */
+        /* rows 6..9 reuse the live menu strings so the junk looks native. */
         if (i == 6) {
             return tr_settings();
         }
@@ -67,7 +67,7 @@ static void hack_reset(void) {
     hack_cane_candy = 3;
     arr_clear(hack_buttons);
     arr_clear(hack_canes);
-    /* Hacker starts top-left. Azum's delayed console sits top-right on a
+    /* hacker starts top-left. azum's delayed console sits top-right on a
      * wide screen, or below the hacker console on a portrait phone. */
     hack_term_x[0] = 8;
     hack_term_y[0] = hack_term_head() + 6;
@@ -146,7 +146,7 @@ static void hack_tick_buttons(void) {
     }
 }
 
-/* Solid cover: push a round fighter out of every landed junk button. */
+/* solid cover: push a round fighter out of every landed junk button. */
 static void hack_button_push(double *px, double *py, double half) {
     double i = 0;
     while (i < HACK_BTN_MAX) {
@@ -190,7 +190,7 @@ static void hack_button_push(double *px, double *py, double half) {
     }
 }
 
-/* Steer the solo bot around the junk pile instead of into it. */
+/* steer the solo bot around the junk pile instead of into it. */
 static void hack_avoid_vector(double x, double y, double *vx, double *vy) {
     double i = 0;
     while (i < HACK_BTN_MAX) {
@@ -217,7 +217,7 @@ static void hack_avoid_vector(double x, double y, double *vx, double *vy) {
     }
 }
 
-/* Bounce ebuC's ball and the snowballs off the junk pile, like ice. */
+/* bounce ebuc's ball and the snowballs off the junk pile, like ice. */
 static double hack_bounce_ball(double *x, double *y, double rad, double *vx, double *vy) {
     double i = 0;
     double hit = 0;
@@ -255,7 +255,7 @@ static double hack_bounce_ball(double *x, double *y, double rad, double *vx, dou
     return hit;
 }
 
-/* Junk buttons click with their native sound and do absolutely nothing. */
+/* junk buttons click with their native sound and do absolutely nothing. */
 static double hack_touch(double x, double y, double action, double id) {
     double i;
     if (hack_cinematic_lock() == 1) {
@@ -341,7 +341,7 @@ static void hack_tick_canes(void) {
             arr_set(hack_canes, b + HC_X, x);
             arr_set(hack_canes, b + HC_Y, y);
         } else {
-            /* Landed canes wait a while, then pop empty-handed. */
+            /* landed canes wait a while, then pop empty-handed. */
             double land_t = arr_get(hack_canes, b + HC_LAND) + dt;
             arr_set(hack_canes, b + HC_LAND, land_t);
             if (land_t > HACK_CANE_LIFE) {
@@ -394,7 +394,7 @@ static void update_hacker_event(void) {
                hack_payload_ok == 1 ? "ok" : "broken");
     }
     if (finished != 0) {
-        /* Round already over: let the last pops play out, nothing else. */
+        /* round already over: let the last pops play out, nothing else. */
         hack_tick_canes();
         return;
     }
@@ -427,7 +427,7 @@ static void update_hacker_event(void) {
     }
     if (hack_t >= hack_rain_at()) {
         if (hack_boomed == 0) {
-            /* Terminals and the whole junk pile explode at once. */
+            /* terminals and the whole junk pile explode at once. */
             hack_boomed = 1;
             hack_cloud_on = 0;
             {

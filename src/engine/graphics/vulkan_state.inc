@@ -87,12 +87,12 @@ static VkPipeline vk_pipe_smaa;
 
 static VkPipeline vk_pipe_replace;
 static VkDescriptorSetLayout vk_desc_layout;
-/* Shared nearest sampler for sprite and SMAA source textures. */
+/* shared nearest sampler for sprite and smaa source textures. */
 static VkSampler vk_sampler;
 
-/* Rendering modes: pixelated nearest output, MSAA, or SMAA.  Some mobile
- * drivers advertise multisampling but cannot allocate a full-size MSAA target.
- * Remember a process-local fallback so a failed first frame is not retried
+/* rendering modes: pixelated nearest output, msaa, or smaa.  some mobile
+ * drivers advertise multisampling but cannot allocate a full-size msaa target.
+ * remember a process-local fallback so a failed first frame is not retried
  * forever against a black native surface. */
 static int vk_render_mode;
 static VkSampleCountFlagBits vk_msaa_samples = VK_SAMPLE_COUNT_1_BIT;
@@ -105,12 +105,12 @@ static VkFramebuffer vk_off_fb;
 static VkFormat vk_off_format = VK_FORMAT_R8G8B8A8_UNORM;
 static uint32_t vk_off_w, vk_off_h;
 
-/* Hardware-MSAA color attachment, resolved into vk_off_image. */
+/* hardware-msaa color attachment, resolved into vk_off_image. */
 static VkImage vk_msaa_image;
 static VkDeviceMemory vk_msaa_mem;
 static VkImageView vk_msaa_view;
 
-/* SMAA-like edge pass output and its input descriptor. */
+/* smaa-like edge pass output and its input descriptor. */
 static VkRenderPass vk_smaa_renderpass;
 static VkImage vk_smaa_image;
 static VkDeviceMemory vk_smaa_mem;
@@ -202,7 +202,7 @@ static VkSampleCountFlagBits ds_vk_best_msaa_samples(VkFormat format) {
     VkSampleCountFlags samples;
     if (vk_phys == VK_NULL_HANDLE)
         return VK_SAMPLE_COUNT_1_BIT;
-    /* Device-wide limits alone are not enough: the selected swapchain format
+    /* device-wide limits alone are not enough: the selected swapchain format
      * must support samples for an optimal-tiled color attachment too. */
     if (vkGetPhysicalDeviceImageFormatProperties(vk_phys, format, VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL,
                                                  VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, 0, &image_props) != VK_SUCCESS)

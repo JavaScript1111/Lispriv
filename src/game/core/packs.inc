@@ -1,16 +1,16 @@
-/* Texture packs: any packed asset can be replaced by a file with the same
- * name inside <data>/packs/<pack>/. Archives dropped into that folder are
+/* texture packs: any packed asset can be replaced by a file with the same
+ * name inside <data>/packs/<pack>/. archives dropped into that folder are
  * unpacked on start, so a pack can be shipped as a single .zip. */
 
 #include <stdio.h>
 
 #define PACKS_MAX 32
 #define PACK_NAME_MAX 40
-/* The bundled textures total ~5.4 MB (including the 1.34 MB New Year
- * battle-pass panorama).  Keep the import buffer aligned with the 12 MB
+/* the bundled textures total ~5.4 mb (including the 1.34 mb new year
+ * battle-pass panorama).  keep the import buffer aligned with the 12 mb
  * exported base pack so exported packs can always be imported again. */
 #define PACK_ZIP_MAX (12 * 1024 * 1024)
-/* A single pack texture may be the full-size battle-pass panorama. */
+/* a single pack texture may be the full-size battle-pass panorama. */
 #define PACK_CHUNK_MAX (2 * 1024 * 1024)
 #define PACKS_LIST_MAX 4096
 #define PACK_LABEL_FILE "PACK_NAME.txt"
@@ -37,7 +37,7 @@ static int packs_root(void) {
     return packs_dir[0] ? 1 : 0;
 }
 
-/* Folder that belongs to a pack name. */
+/* folder that belongs to a pack name. */
 static void packs_dir_of(const char *name, char *dst, size_t cap) {
     char root[256];
     if (packs_root() == 1)
@@ -112,7 +112,7 @@ static void packs_add(const char *name) {
     packs_count = packs_count + 1;
 }
 
-/* Make every folder of a relative path ("pack/textures"), so an archive with
+/* make every folder of a relative path ("pack/textures"), so an archive with
  * subfolders can be unpacked: a pack is usually textures/ + gifts/. */
 static void packs_mkdir_parents(const char *rel) {
     char path[192];
@@ -147,7 +147,7 @@ static int packs_entry_safe(const char *entry) {
     return 1;
 }
 
-/* Unpack <data>/packs/<name>.zip into <data>/packs/<name>/; 1 on success. */
+/* unpack <data>/packs/<name>.zip into <data>/packs/<name>/; 1 on success. */
 static int packs_unzip(const char *name) {
     static unsigned char zip[PACK_ZIP_MAX];
     static char entries[PACKS_LIST_MAX];
@@ -194,7 +194,7 @@ static int packs_unzip(const char *name) {
     return ok;
 }
 
-/* List packs, unpacking archives dropped next to the folders. Every folder in
+/* list packs, unpacking archives dropped next to the folders. every folder in
  * <data>/packs is a pack; a .zip next to it is unpacked once and then counts as
  * one too, so an exported archive can simply be dropped into the folder. */
 static void packs_scan(void) {
@@ -253,7 +253,7 @@ static void packs_load_active(void) {
         snprintf(packs_active, sizeof(packs_active), "%s", got);
 }
 
-/* Point the asset loader at the active pack and refresh what is already on screen. */
+/* point the asset loader at the active pack and refresh what is already on screen. */
 static void packs_apply(void) {
     char dir[320];
     if (packs_active[0]) {
@@ -281,7 +281,7 @@ static void packs_set_active(const char *name) {
     ds_log("texture pack active: %s", packs_active[0] ? packs_active : "(none)");
 }
 
-/* Import a .zip picked in the file manager: store it and unpack right away. */
+/* import a .zip picked in the file manager: store it and unpack right away. */
 static void packs_import_zip(const unsigned char *data, int len, const char *source) {
     char base[PACK_NAME_MAX + 1], rel[160];
     int i = 0, o = 0;
@@ -324,7 +324,7 @@ static void packs_import_zip(const unsigned char *data, int len, const char *sou
     ds_log("texture pack imported: %s", base);
 }
 
-/* Android returns the chosen document after the system picker closes. Keep the
+/* android returns the chosen document after the system picker closes. keep the
  * request alive until that file descriptor arrives instead of reporting an
  * import result before a file has even been selected. */
 static int pack_import_pending;
@@ -362,9 +362,9 @@ static void pack_import_tick(void) {
 }
 
 /* --- texture pack export ---------------------------------------------------
- * The built-in textures are the base of every pack, so the game hands them out
- * as a ready .zip: unzip it, repaint the PNGs you want, zip it back and import
- * it through the packs screen. Entries are stored uncompressed, exactly what
+ * the built-in textures are the base of every pack, so the game hands them out
+ * as a ready .zip: unzip it, repaint the pngs you want, zip it back and import
+ * it through the packs screen. entries are stored uncompressed, exactly what
  * the pack reader expects. */
 
 #define PACK_EXPORT_MAX (12 * 1024 * 1024)
@@ -377,7 +377,7 @@ static void pack_import_tick(void) {
 #define PACK_EXPORT_NAME_FILE PACK_LABEL_FILE
 #define PACK_EXAMPLE_FILE "cb4_example_pack.zip"
 
-/* Raw texture bytes and the archive are two buffers on purpose: zip_build
+/* raw texture bytes and the archive are two buffers on purpose: zip_build
  * writes the local headers from the start of its output, so it must not share
  * memory with the data it is copying. */
 static unsigned char pack_export_data[PACK_EXPORT_MAX];
@@ -389,7 +389,7 @@ static ZipEntry pack_export_entries[PACK_EXPORT_FILES];
 static char pack_export_names[PACK_EXPORT_FILES][PACK_EXPORT_NAME_MAX];
 static char pack_export_sources[PACK_EXPORT_FILES][PACK_EXPORT_NAME_MAX];
 
-/* This file travels inside every exported archive. The filename, not a sprite's
+/* this file travels inside every exported archive. the filename, not a sprite's
  * appearance, is what connects it to a fighter and a pose. */
 static const unsigned char pack_export_guide[] =
     "CUBIC BATTLE 4 TEXTURE PACK - FILE NAMES\n"
@@ -458,7 +458,7 @@ static const unsigned char pack_export_guide[] =
 static const unsigned char pack_export_name[] = "Обычный\n";
 static const unsigned char pack_example_name[] = "Пример\n";
 
-/* Fallback list of built-in game textures if asset directory enumeration is
+/* fallback list of built-in game textures if asset directory enumeration is
  * unavailable in a minimal environment. */
 static const char *pack_example_sprites[] = {
     "ordinary.png", "ordinary_punch.png", "ordinary_gold.png", "ordinary_gold_punch.png",
@@ -476,7 +476,7 @@ static const char *pack_example_sprites[] = {
 };
 #define PACK_EXAMPLE_FILES ((int)(sizeof(pack_example_sprites) / sizeof(pack_example_sprites[0])))
 
-/* Remember one PNG by the name the loader asks for it. */
+/* remember one png by the name the loader asks for it. */
 static int pack_export_add(int used, const char *source) {
     const char *file = strrchr(source, '/');
     int n, i;
@@ -492,13 +492,13 @@ static int pack_export_add(int used, const char *source) {
     return 1;
 }
 
-/* Build a texture pack archive in memory from the real built-in game textures.
- * Returns its size, or -1 with the message set. */
+/* build a texture pack archive in memory from the real built-in game textures.
+ * returns its size, or -1 with the message set. */
 static int pack_archive_build(const unsigned char *label, unsigned int label_len) {
     static char listing[PACK_EXPORT_LIST];
     int used = 0, p = 0, i, total = 0, size, count = 0;
     if (ds_asset_list("", listing, sizeof(listing)) > 0) {
-        /* Listing lines are "f|<name>|" / "d|<name>|". */
+        /* listing lines are "f|<name>|" / "d|<name>|". */
         while (listing[p] && used < PACK_EXPORT_PNG_MAX) {
             char kind = listing[p], name[160];
             int k = 0;
@@ -512,7 +512,7 @@ static int pack_archive_build(const unsigned char *label, unsigned int label_len
                 p = p + 1;
             if (kind != 'f' || k == 0 || packs_ends_with(name, ".png") != 1)
                 continue;
-            /* Flat on purpose: the pack loader looks files up by their bare asset
+            /* flat on purpose: the pack loader looks files up by their bare asset
              * name (grass.png, gift_bear.png), so the archive mirrors that. */
             if (pack_export_add(used, name) == 1)
                 used = used + 1;
@@ -543,7 +543,7 @@ static int pack_archive_build(const unsigned char *label, unsigned int label_len
         packs_msg_set(packs_tr("Текстуры не читаются", "Cannot read the textures"));
         return -1;
     }
-    /* Add the guide and display name after the PNGs. */
+    /* add the guide and display name after the pngs. */
     if (count + 2 > PACK_EXPORT_FILES) {
         packs_msg_set(packs_tr("Слишком много текстур", "Too many textures"));
         return -1;
@@ -574,19 +574,19 @@ static int pack_archive_build(const unsigned char *label, unsigned int label_len
     return size;
 }
 
-/* Build the full archive in memory. Returns its size, or -1 with the message set. */
+/* build the full archive in memory. returns its size, or -1 with the message set. */
 static int pack_export_build(void) {
     packs_msg_set(packs_tr("Готовлю пак...", "Building the pack..."));
     return pack_archive_build(pack_export_name, (unsigned int)(sizeof(pack_export_name) - 1));
 }
 
-/* Build the ready-made example pack from the real built-in game textures. */
+/* build the ready-made example pack from the real built-in game textures. */
 static int pack_example_build(void) {
     packs_msg_set(packs_tr("Готовлю пример...", "Building example..."));
     return pack_archive_build(pack_example_name, (unsigned int)(sizeof(pack_example_name) - 1));
 }
 
-/* Finish an export that waits for the Android document picker: the picker
+/* finish an export that waits for the android document picker: the picker
  * returns its file descriptor a few frames later, so the bytes are handed over
  * once it shows up and the request is dropped when the player backs out. */
 static void pack_export_tick(void) {
@@ -610,12 +610,12 @@ static void pack_export_tick(void) {
     if (fd >= 0)
         net_fs_close_fd(fd);
     if (pack_export_wait > 120.0) {
-        /* Too long for a dialog that is still open: the player cancelled. */
+        /* too long for a dialog that is still open: the player cancelled. */
         pack_export_size = 0;
     }
 }
 
-/* Save bytes already built in pack_export_zip under the requested file name. */
+/* save bytes already built in pack_export_zip under the requested file name. */
 static void pack_export_save_ready(const char *suggested) {
 #if defined(__ANDROID__)
     if (net_fs_pick_export(suggested) != 1) {
@@ -640,7 +640,7 @@ static void pack_export_save_ready(const char *suggested) {
 #endif
 }
 
-/* Save the editable full archive: system dialog on PC or document picker on Android. */
+/* save the editable full archive: system dialog on pc or document picker on android. */
 static void pack_export_save(void) {
     int size = pack_export_build();
     if (size <= 0)
@@ -650,7 +650,7 @@ static void pack_export_save(void) {
     pack_export_save_ready(PACK_EXPORT_FILE);
 }
 
-/* Save the ready-made circles example through the same platform picker. */
+/* save the ready-made circles example through the same platform picker. */
 static void pack_example_save(void) {
     int size = pack_example_build();
     if (size <= 0)
@@ -660,7 +660,7 @@ static void pack_example_save(void) {
     pack_export_save_ready(PACK_EXAMPLE_FILE);
 }
 
-/* Called once on start, before the first frame is drawn. */
+/* called once on start, before the first frame is drawn. */
 static void packs_init(void) {
     packs_root();
     packs_load_active();

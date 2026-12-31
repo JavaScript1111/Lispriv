@@ -1,4 +1,4 @@
-/* The boss shield is defined later in the combined combat translation unit. */
+/* the boss shield is defined later in the combined combat translation unit. */
 static double boss_shield_t;
 
 #define PUNCH_LUNGE_TIME 0.16
@@ -7,7 +7,7 @@ static double boss_shield_t;
 static double player_push_distance;
 static double enemy_push_distance;
 
-/* Independent left/right cooldowns behind the horizontal dodge slider. */
+/* independent left/right cooldowns behind the horizontal dodge slider. */
 #define WALK_SPEED_FACTOR 0.70
 #define DODGE_TIME 0.40
 #define DODGE_COOLDOWN 2.0
@@ -17,8 +17,8 @@ static double dodge_pad_y(void) { return atk_y; }
 
 static double player_walk_speed(void) {
     double spd = joy_speed * CUBE_SPEED_MULT;
-    /* +5% at healthy HP, smoothly falling to 75% of that speed at
-     * approximately three ordinary punches remaining. Dodges are unchanged. */
+    /* +5% at healthy hp, smoothly falling to 75% of that speed at
+     * approximately three ordinary punches remaining. dodges are unchanged. */
     spd *= WALK_SPEED_FACTOR * 1.05 * (1 - 0.25 * player_low_hp_amount());
     if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_STONE) spd *= 0.1;
     if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_ICE) spd *= 0.3;
@@ -40,7 +40,7 @@ static double player_walk_speed(void) {
         if (player_freeze > 0) {
             spd = spd * player_freeze_slow;
         }
-        /* Santa's snowflake is only a lighter movement chill. Unlike a real
+        /* santa's snowflake is only a lighter movement chill. unlike a real
          * freeze it does not lock attacks, dashes, or class abilities. */
         if (player_santa_slow > 0) {
             spd = spd * santa_snow_slow;
@@ -52,7 +52,7 @@ static double player_walk_speed(void) {
     return spd;
 }
 
-/* Apply Santa's snowflake chill separately from `player_freeze`: the latter
+/* apply santa's snowflake chill separately from `player_freeze`: the latter
  * deliberately blocks abilities, while this lighter slow must not. */
 static void apply_santa_snow_slow(double t) {
     if (t > player_santa_slow) {
@@ -236,7 +236,7 @@ static void punch_knockback_reset(void) {
     punch_enemy_push_dy = 0;
 }
 
-/* Return this frame's eased slice of the fixed knockback distance. */
+/* return this frame's eased slice of the fixed knockback distance. */
 static double punch_knockback_step(double *left, double distance) {
     if (*left <= 0) return 0;
     double old_p = clamp(1 - *left / PUNCH_KNOCKBACK_TIME, 0, 1);
@@ -289,10 +289,10 @@ static void punch_knockback_player(double dx, double dy) {
 }
 
 static void move_player(void) {
-    /* Also recover during stun, throws and ability locks, before early exits. */
+    /* also recover during stun, throws and ability locks, before early exits. */
     ice_push_point(&player->x, &player->y, fmax(player_half(), player->size));
     tick_punch_knockback();
-    /* Knockback owns the local body's movement for its brief eased travel;
+    /* knockback owns the local body's movement for its brief eased travel;
      * joystick movement resumes as soon as the recoil finishes. */
     if (punch_player_push_left > 0) {
         player_vel_reset();
@@ -324,7 +324,7 @@ static void move_player(void) {
         return;
     }
     if (quick_dash_t > 0) {
-        /* Clamp the last frame so dash travel stays stable. */
+        /* clamp the last frame so dash travel stays stable. */
         double old_x = player->x, old_y = player->y;
         double step = dt;
         if (step > quick_dash_t) {
@@ -365,7 +365,7 @@ static void move_player(void) {
     }
     if (dash_active > 0) {
         if (dash_windup_t > 0) {
-            /* Brief pre-dash windup: hold origin so Azum coils before launching. */
+            /* brief pre-dash windup: hold origin so azum coils before launching. */
             player_vx = 0;
             player_vy = 0;
             player_stop_from = 0;
@@ -410,7 +410,7 @@ static void move_player(void) {
             dash_travel = azum_dash_speed * azum_dash_time;
         }
         if (crashed == 1) {
-            /* Resolve dash hit along the segment BEFORE wall/ice crash cancels the dash. */
+            /* resolve dash hit along the segment before wall/ice crash cancels the dash. */
             if (game_state == ST_SOLO || game_state == ST_BOSS) {
                 tick_dash_solo_hit();
             }
@@ -432,9 +432,30 @@ static void move_player(void) {
     tick_dust(dash_dx, dash_dy, 1);
     return;
     }
-    player_walk_move(player_walk_speed());
+    if (ruby_override_on == 1) {
+        double jm = sqrt(joy.dx * joy.dx + joy.dy * joy.dy);
+        if (jm > 0.15) {
+            player->angle = atan2(joy.dy, joy.dx);
+        }
+        if (ruby_jump_skip >= 0) {
+            /* mid-jump over an obstacle: fly straight (the arena border
+             * clamps below still apply, so the run never leaves the map). */
+            player->x = player->x + ruby_override_vx * dt;
+            player->y = player->y + ruby_override_vy * dt;
+        } else {
+            ice_move_body(&player->x, &player->y, player_half(),
+                          player->x + ruby_override_vx * dt, player->y + ruby_override_vy * dt);
+        }
+        if (player->x < player->size) player->x = player->size;
+        if (player->x > battle_world_w() - player->size) player->x = battle_world_w() - player->size;
+        if (player->y < player->size) player->y = player->size;
+        if (player->y > battle_world_h() - player->size) player->y = battle_world_h() - player->size;
+    } else {
+        player_walk_move(player_walk_speed());
+    }
     tick_punch_lunge();
-    ice_push_point(&player->x, &player->y, player_half());
+    if (ruby_jump_skip < 0)
+        ice_push_point(&player->x, &player->y, player_half());
     {
         double x0 = player->x;
         double y0 = player->y;
@@ -448,12 +469,12 @@ static void move_player(void) {
     }
 }
 
-/* Online resolution moves only the local fighter. */
+/* online resolution moves only the local fighter. */
 static void separate_fighters(double both) {
     double dx = player->x - enemy->x;
     double dy = player->y - enemy->y;
     double d = sqrt(dx * dx + dy * dy);
-    /* Keep visible space between the fighters, not merely avoid collider
+    /* keep visible space between the fighters, not merely avoid collider
      * overlap; sprite artwork extends beyond the body hitboxes. */
     double need = player_half() + enemy_half() + 24;
     double ux, uy, push;
@@ -592,7 +613,7 @@ static void enemy_move(double vx, double vy) {
     double f = CUBE_SPEED_MULT * enemy_freeze_factor() * enemy->speed_var;
     if (enemy_level >= 2 && enemy_class == CLASS_ORDINARY) f *= 1 + ordinary_speed_bonus;
     else if (enemy_level >= 2 && enemy_class == CLASS_AZUM) f *= 1 + azum_speed_bonus;
-    /* The junk pile and the ice cubes both bend the route: the bot walks
+    /* the junk pile and the ice cubes both bend the route: the bot walks
      * around an ice block instead of passing through it. */
     hack_avoid_vector(enemy->x, enemy->y, &vx, &vy);
     ice_avoid_vector(enemy->x, enemy->y, aim_tx, aim_ty, &vx, &vy);
@@ -733,8 +754,8 @@ static void enemy_track_player(void) {
         vx = vx / sp * max_track;
         vy = vy / sp * max_track;
     }
-    /* Smooth the measured velocity instead of injecting fresh random noise on
-     * every frame.  Human aim error is applied once when an attack is chosen;
+    /* smooth the measured velocity instead of injecting fresh random noise on
+     * every frame.  human aim error is applied once when an attack is chosen;
      * keeping the observation stable lets pursuit and projectile lead agree. */
     enemy->pvx = lerp(enemy->pvx, vx, 0.34);
     enemy->pvy = lerp(enemy->pvy, vy, 0.34);
@@ -743,7 +764,7 @@ static void enemy_track_player(void) {
 }
 
 static void enemy_predict(double lead) {
-    /* The bot only extrapolates velocity it has already observed.  This is
+    /* the bot only extrapolates velocity it has already observed.  this is
      * deliberate prediction, not access to future player input. */
     aim_tx = clamp(player->x + enemy->pvx * lead, player->size, battle_world_w() - player->size);
     aim_ty = clamp(player->y + enemy->pvy * lead, player->size, battle_world_h() - player->size);
@@ -791,7 +812,7 @@ static double enemy_flank_score(double side) {
     double room = fmin(fmin(cx - margin, battle_world_w() - margin - cx),
                        fmin(cy - margin, battle_world_h() - margin - cy));
     double score = room * 2.0;
-    /* Do not orbit into the lane the player is already covering. */
+    /* do not orbit into the lane the player is already covering. */
     if (strip_hits_box(player->x, player->y, cos(player->angle), sin(player->angle), punch_forward_offset,
                        punch_forward_offset + punch_reach, punch_width / 2, cx, cy, enemy->angle,
                        enemy_half()) == 1) {

@@ -160,9 +160,21 @@ static int ds_vk_query_surface(DsVkSurfaceState *out) {
         VkFormat f = formats[i].format;
         if (formats[i].colorSpace != VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
             continue;
-        if (f == VK_FORMAT_R8G8B8A8_UNORM || f == VK_FORMAT_B8G8R8A8_UNORM) {
+        /* the pipeline renders RGBA byte order. prefer the matching
+         * swapchain format: a BGRA surface would swap red and blue on
+         * screen (strange colors), so it is only a fallback below. */
+        if (f == VK_FORMAT_R8G8B8A8_UNORM) {
             chosen = formats[i];
             break;
+        }
+    }
+    if (chosen.format != VK_FORMAT_R8G8B8A8_UNORM) {
+        for (uint32_t i = 0; i < nf; i++) {
+            if (formats[i].colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR &&
+                formats[i].format == VK_FORMAT_B8G8R8A8_UNORM) {
+                chosen = formats[i];
+                break;
+            }
         }
     }
     free(formats);

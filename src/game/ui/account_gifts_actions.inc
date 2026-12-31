@@ -1,6 +1,6 @@
-/* Gift purchase, transfer, and sell actions. */
+/* gift purchase, transfer, and sell actions. */
 
-/* Reset busy state when a concurrent gift action is rejected. */
+/* reset busy state when a concurrent gift action is rejected. */
 static void acct_gift_refused(void) {
     acct_gift_busy = 0;
     acct_gift_acted = -1;
@@ -26,7 +26,7 @@ static void acct_gifts_page(void) {
 static void acct_gift_buy(void) {
     keyboard_hide();
     if (acct_gift_picked() != 1 || acct_gift_is_owned == 1) return;
-    /* The gift admin purchases stickers without spending cups. */
+    /* the gift admin purchases stickers without spending cups. */
     if (admin_gifts_allowed() == 0 && cups < acct_gift_price(acct_gift_choice)) { acct_msg_set(language == 1 ? "Не хватает кубков" : "Not enough cups"); return; }
     acct_gift_acted = acct_gift_choice;
     acct_gift_busy = 1; acct_gift_busy_mode = 2;
@@ -61,12 +61,12 @@ static void acct_poll_gifts(void) {
         if (gift_status >= 2) {
             acct_gift_busy = 0;
             if (gift_status == 2) {
-                /* Apply result to the sticker captured when the request started. */
+                /* apply result to the sticker captured when the request started. */
                 double acted = acct_gift_acted >= 0 ? acct_gift_acted : acct_gift_sel_id();
                 acct_gift_acted = -1;
                 if (acct_gift_busy_mode == 2) {
                     acct_msg_set(language == 1 ? "Стикер добавлен в коллекцию!" : "Sticker added to your collection!");
-                    /* Sync local cups with updated server balance. */
+                    /* sync local cups with updated server balance. */
                     double left = net_gift_cups();
                     cups = left >= 0 ? left : cups - acct_gift_price(acted);
                     if (cups < 0) cups = 0;

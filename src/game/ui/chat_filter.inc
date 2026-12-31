@@ -1,9 +1,9 @@
-/* Profanity, transliteration, lookalike, and URL filter for chat and nicknames. */
+/* profanity, transliteration, lookalike, and url filter for chat and nicknames. */
 
 #define CF_WORD_MAX 64
 #define CF_OUT_MAX 512
 
-/* Fold ASCII and Cyrillic codepoints to lowercase (mapping yo to ye). */
+/* fold ascii and cyrillic codepoints to lowercase (mapping yo to ye). */
 static unsigned cf_lower(unsigned c) {
     if (c >= 'A' && c <= 'Z')
         return c + 32;
@@ -33,7 +33,7 @@ static unsigned cf_utf8_next(const unsigned char **p, const unsigned char *end) 
     return 0xFFFD;
 }
 
-/* Latin letters and digits read by look as Cyrillic; 0 means drop the sign. */
+/* latin letters and digits read by look as cyrillic; 0 means drop the sign. */
 static unsigned cf_visual(unsigned c) {
     static const char from[] = "acekmoptxyhunrb30694@";
     static const unsigned to[] = {0x430, 0x441, 0x435, 0x43A, 0x43C, 0x43E, 0x440, 0x442, 0x445, 0x443, 0x43D,
@@ -49,7 +49,7 @@ static unsigned cf_visual(unsigned c) {
     return 0;
 }
 
-/* Latin letters read by sound (translit). cf_norm handles double pairs. */
+/* latin letters read by sound (translit). cf_norm handles double pairs. */
 static unsigned cf_phonetic(unsigned c) {
     static const char from[] = "abvgdezijklmnoprstufhxcywq30469";
     static const unsigned to[] = {0x430, 0x431, 0x432, 0x433, 0x434, 0x435, 0x437, 0x438, 0x439, 0x43A, 0x43B,
@@ -83,7 +83,7 @@ static unsigned cf_digraph(unsigned a, unsigned b) {
     return 0;
 }
 
-/* Word -> lowercase Cyrillic in UTF-8. phonetic: read latin as translit. */
+/* word -> lowercase cyrillic in utf-8. phonetic: read latin as translit. */
 static void cf_norm(const unsigned *w, int n, int phonetic, char *out, size_t cap) {
     size_t o = 0;
     unsigned last = 0;
@@ -97,7 +97,7 @@ static void cf_norm(const unsigned *w, int n, int phonetic, char *out, size_t ca
         else
             c = phonetic ? cf_phonetic(w[i]) : cf_visual(w[i]);
         if (!c && ((w[i] >= 'a' && w[i] <= 'z'))) {
-            /* Insert separator for unmapped Latin characters to prevent false root matches. */
+            /* insert separator for unmapped latin characters to prevent false root matches. */
             if (o + 2 >= cap)
                 break;
             out[o++] = '#';
@@ -126,7 +126,7 @@ static int cf_in(const char *w, const char *const *list) {
     return 0;
 }
 
-/* The root plus a tail letter, but not inside "psihuy" or "zastrahuy". */
+/* the root plus a tail letter, but not inside "psihuy" or "zastrahuy". */
 static int cf_has_hu(const char *w) {
     static const char *const tails[] = {"хуй", "хуе", "хуя", "хуи", "хую", 0};
     const char *const *t;
@@ -143,7 +143,7 @@ static int cf_has_hu(const char *w) {
     return 0;
 }
 
-/* Match "eb" root at word start or after known Russian prefixes. */
+/* match "eb" root at word start or after known russian prefixes. */
 static int cf_has_eb(const char *w) {
     static const char *const pre[] = {"", "за", "на", "по", "вы", "съ", "у", "от", "ото", "отъ", "до", "раз", "разъ",
                                       "рас", "про", "из", "изъ", "при", "пере", "недо", "въ", "вз", "взъ", "долбо",
@@ -161,7 +161,7 @@ static int cf_bad_cyr(const char *w, int skip_eb) {
     static const char *const roots[] = {"пизд", "пезд", "залуп", "мудак", "мудил", "пидор", "пидар", "пидрил",
                                         "пидрас", "гандон", "гондон", "шлюх", "дроч", "бляд", "долбоеб",
                                         "долбаеб", "уебок", "уебан", "уебищ", "мандав", "сукабл", 0};
-    /* Prefix-only roots to avoid false positives inside longer words. */
+    /* prefix-only roots to avoid false positives inside longer words. */
     static const char *const heads[] = {"блят", "порн", 0};
     static const char *const words[] = {"бля", "сука", "суки", "суке", "суку", "сукой", "сучка", "сучку", "сучки",
                                         "сучара", "сукин", "манда", "манды", 0};
@@ -191,7 +191,7 @@ static int cf_bad_latin(const char *raw) {
     return 0;
 }
 
-/* A link or a site address: http, www, ://, t.me, "something.ru" and so on. */
+/* a link or a site address: http, www, ://, t.me, "something.ru" and so on. */
 static int cf_is_link(const char *raw) {
     static const char *const tlds[] = {"ru", "su", "com", "net", "org", "io", "me", "gg", "xyz", "ua", "by", "kz",
                                        "info", "biz", "site", "online", "top", "link", "cc", "tv", "app", "pro",
@@ -217,7 +217,7 @@ static int cf_is_link(const char *raw) {
     return 0;
 }
 
-/* Allowed Latin words starting with "eb" (eBay, ebook, ebuC). */
+/* allowed latin words starting with "eb" (ebay, ebook, ebuc). */
 static int cf_latin_eb_ok(const char *raw) {
     static const char *const ok[] = {"ebuc", "ebay", "ebook", 0};
     const char *const *k;
@@ -262,7 +262,7 @@ static int chat_word_blocked(const char *raw, size_t len) {
     return 0;
 }
 
-/* Cleans text into dst: banned words become "***". */
+/* cleans text into dst: banned words become "***". */
 static void chat_clean_into(char *dst, size_t cap, const char *src) {
     size_t o = 0;
     if (!cap)
@@ -291,7 +291,7 @@ static void chat_clean_into(char *dst, size_t cap, const char *src) {
     dst[o] = 0;
 }
 
-/* The same for drawing: the string lives in the frame pool like other labels. */
+/* the same for drawing: the string lives in the frame pool like other labels. */
 static const char *chat_clean(const char *src) {
     char out[CF_OUT_MAX];
     chat_clean_into(out, sizeof(out), src);

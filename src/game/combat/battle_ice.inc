@@ -1,9 +1,8 @@
-/* New Year ice blocks: light blue semi-transparent cubes that appear on their
- * own during the winter theme. They are solid for both fighters, steer the bot
- * around them and bounce ebuC's projectiles and the snowballs. */
+/* new year ice blocks: light blue semi-transparent cubes that appear on their
+ * own during the winter theme. they are solid for both fighters, steer the bot
+ * around them and bounce ebuc's projectiles and the snowballs. */
 
 #define ICE_MAX 4
-#define ICE_HALF 30.0        /* half size of one ice cube, in pixels */
 #define ICE_LIFE_MIN 7.0
 #define ICE_LIFE_MAX 12.0
 #define ICE_SPAWN_MIN 3.0
@@ -36,7 +35,7 @@ static double ice_active(void) {
     return winter_theme_on();
 }
 
-/* Ice only exists while the winter theme is on, so any other mode clears it. */
+/* ice only exists while the winter theme is on, so any other mode clears it. */
 static void ice_reset(void) {
     int i;
     for (i = 0; i < ICE_MAX; i++) {
@@ -58,7 +57,7 @@ double ice_near_fighter(double x, double y, double gap) {
     return 0;
 }
 
-/* Do not build a wall from touching ice cubes: it leaves an escape route on
+/* do not build a wall from touching ice cubes: it leaves an escape route on
  * every side and makes the swept slide solver predictable. */
 static double ice_near_block(double x, double y, double gap) {
     int i;
@@ -70,7 +69,7 @@ static double ice_near_block(double x, double y, double gap) {
     return 0;
 }
 
-/* Return whether a real ice block is in front of the punch target.  This is
+/* return whether a real ice block is in front of the punch target.  this is
  * deliberately separate from ice_near_fighter(), which only keeps randomly
  * spawned blocks away from fighters. */
 static double ice_blocks_punch(double px, double py, double pdx, double pdy, double reach, double width,
@@ -128,7 +127,7 @@ static void ice_spawn_one(void) {
     }
 }
 
-/* Deterministic obstacle RNG so every client in a room builds the same walls
+/* deterministic obstacle rng so every client in a room builds the same walls
  * from the same seed. xorshift64* gives a cheap, well-spread sequence. */
 static unsigned long long room_rng_state;
 static double room_rand(void) {
@@ -141,7 +140,7 @@ static double room_rand(void) {
 }
 static double room_rand_range(double lo, double hi) { return lo + room_rand() * (hi - lo); }
 
-/* Normal-theme walls last for the whole solo match. Generate only after both
+/* normal-theme walls last for the whole solo match. generate only after both
  * fighters have been placed; leave wide passages around all obstacles. */
 static void walls_spawn_seeded(double seed) {
     room_rng_state = (unsigned long long)(seed < 0 ? 0 : seed) * 0x9E3779B97F4A7C15ull + 0xDEADBEEFCAFEull;
@@ -168,14 +167,12 @@ static void walls_spawn_seeded(double seed) {
     }
 }
 
-static void walls_spawn_solo(void) { walls_spawn_seeded((double)rand()); }
-
-/* Spawn, age and fade the blocks. Called once per battle frame. */
+/* spawn, age and fade the blocks. called once per battle frame. */
 static void ice_tick(void) {
     int i;
-    /* A room battle always spawns the permanent seeded walls once, for every
+    /* a room battle always spawns the permanent seeded walls once, for every
      * theme (normal, snow and ice alike), so the obstacle layout is fixed at
-     * creation and shared by everyone. Solo keeps its winter-ice / ordinary-wall
+     * creation and shared by everyone. solo keeps its winter-ice / ordinary-wall
      * split. */
     int wanted;
     if (room_theme_active == 1 && game_state == ST_ONLINE) {
@@ -206,7 +203,7 @@ static void ice_tick(void) {
             b->a = 0;
             continue;
         }
-        /* Fade in during the first 0.6 s and out during the last 1.2 s. */
+        /* fade in during the first 0.6 s and out during the last 1.2 s. */
         double a = 1;
         if (b->t < 0.6) {
             a = b->t / 0.6;
@@ -217,7 +214,7 @@ static void ice_tick(void) {
     }
 }
 
-/* Test the same round body used by movement against the obstacle rectangle. */
+/* test the same round body used by movement against the obstacle rectangle. */
 static double ice_point_overlaps(double x, double y, double half) {
     int i;
     for (i = 0; i < ICE_MAX; i++) {
@@ -231,9 +228,9 @@ static double ice_point_overlaps(double x, double y, double half) {
     return 0;
 }
 
-/* Recover an embedded body to the nearest available candidate outside ALL
- * blocks. A single nearest-face push can be clamped back into a wall at the
- * arena edge, or into a second overlapping obstacle. Four blocks give at most
+/* recover an embedded body to the nearest available candidate outside all
+ * blocks. a single nearest-face push can be clamped back into a wall at the
+ * arena edge, or into a second overlapping obstacle. four blocks give at most
  * 11 positions per axis, and this search only runs when already embedded. */
 static void ice_push_point(double *px, double *py, double half) {
     double xs[3 + 2 * ICE_MAX], ys[3 + 2 * ICE_MAX];
@@ -266,7 +263,7 @@ static void ice_push_point(double *px, double *py, double half) {
     if (best_d < 1e99) { *px = best_x; *py = best_y; }
 }
 
-/* Test a swept round object against one block expanded by its radius. */
+/* test a swept round object against one block expanded by its radius. */
 static double ice_segment_hit_block(const IceBlock *b, double x0, double y0, double x1, double y1, double rad,
                                     double *at, double *nx, double *ny) {
     double minx = b->x - obstacle_rx(b) - rad;
@@ -342,7 +339,7 @@ static double ice_segment_hit_block(const IceBlock *b, double x0, double y0, dou
     return 1;
 }
 
-/* Return whether a segment reaches ice. Snow effects use this to stop rather
+/* return whether a segment reaches ice. snow effects use this to stop rather
  * than skipping through a block on a long frame. */
 static double ice_segment_hits(double x0, double y0, double x1, double y1, double rad) {
     int i;
@@ -355,7 +352,7 @@ static double ice_segment_hits(double x0, double y0, double x1, double y1, doubl
     return 0;
 }
 
-/* Move a fighter without tunnelling through ice. On impact the leftover part
+/* move a fighter without tunnelling through ice. on impact the leftover part
  * of the step is projected along the touched face, so walking diagonally
  * slides around a cube instead of pinning the player in its corner. */
 static double ice_move_body(double *px, double *py, double half, double nx, double ny) {
@@ -367,7 +364,7 @@ static double ice_move_body(double *px, double *py, double half, double nx, doub
     int pass;
 
     ice_push_point(&x, &y, half);
-    /* Preserve the intended movement relative to the recovered position. */
+    /* preserve the intended movement relative to the recovered position. */
     tx += x - *px;
     ty += y - *py;
     for (pass = 0; pass < 3; pass++) {
@@ -417,14 +414,14 @@ static double ice_move_body(double *px, double *py, double half, double nx, doub
     return touched;
 }
 
-/* Ice is solid for the enemy too: the bot walks around a cube instead of
+/* ice is solid for the enemy too: the bot walks around a cube instead of
  * passing through it, and the swept solver slides it along the touched face
  * so a diagonal approach keeps going around the block. */
 static void ice_move_enemy_body(double *px, double *py, double half, double nx, double ny) {
     ice_move_body(px, py, half, nx, ny);
 }
 
-/* Steer the bot around an ice cube instead of pushing into it. The cube
+/* steer the bot around an ice cube instead of pushing into it. the cube
  * bends the wanted route along its face towards the shorter way round, so
  * the enemy walks around the block rather than grinding against it. */
 static void ice_avoid_vector(double x, double y, double gx, double gy, double *vx, double *vy) {
@@ -444,13 +441,13 @@ static void ice_avoid_vector(double x, double y, double gx, double gy, double *v
         }
         ux = dx / d;
         uy = dy / d;
-        /* How much of the wanted route runs into the cube. */
+        /* how much of the wanted route runs into the cube. */
         into = -((*vx) * ux + (*vy) * uy);
         if (into <= 0) {
             continue; /* the route already misses the cube */
         }
         k = (reach - d) / reach;
-        /* Follow the face of the cube towards the goal. */
+        /* follow the face of the cube towards the goal. */
         px = -uy;
         py = ux;
         side = px * (gx - x) + py * (gy - y);
@@ -464,7 +461,7 @@ static void ice_avoid_vector(double x, double y, double gx, double gy, double *v
     }
 }
 
-/* Bounce a swept projectile off the first block it reaches. */
+/* bounce a swept projectile off the first block it reaches. */
 static double ice_bounce_ball(double ox, double oy, double *x, double *y, double rad, double *vx, double *vy) {
     double hit_at = 2;
     double hit_nx = 0, hit_ny = 0;
@@ -493,7 +490,115 @@ static double ice_bounce_ball(double ox, double oy, double *x, double *y, double
     return 1;
 }
 
-/* Light blue, semi-transparent cube with a pale edge highlight. */
+/* soft ground shadow for a wall or ice block: two stacked rounded
+ * rectangles offset down-left like the fighter shadows, so the edge reads
+ * blurred. the shadow matches the block silhouette (square for ice). */
+static void draw_block_shadow(double x, double y, double rx, double ry, double radius, double a) {
+    double sa = shadow_alpha * 2.5 * clamp(a, 0, 1);
+    if (sa <= 0.75) {
+        return;
+    }
+    double blur = fmin(rx, ry) * 0.18 + 3;
+    double bx = x - rx - shadow_off, by = y - ry + shadow_off;
+    double w = rx * 2, h = ry * 2;
+    unsigned outer = (unsigned)(int)(sa * 0.45 + 0.5);
+    unsigned inner = (unsigned)(int)(sa * 0.75 + 0.5);
+    if (outer >= 1) {
+        roundrect(bx - blur, by - blur, w + blur * 2, h + blur * 2, radius + blur, (outer << 24) | 0x000000u);
+    }
+    if (inner >= 1) {
+        roundrect(bx, by, w, h, radius, (inner << 24) | 0x000000u);
+    }
+}
+
+/* 1 when the running ruby is beside any obstacle - an arena wall block, a
+ * round ice block, or the arena edge (within RUBY_WALL_GAP px); *nx and
+ * *ny receive the unit direction away from the closest obstacle. used for
+ * the bright near-wall glow and the attack bounce. */
+static double ruby_near_wall(double *nx, double *ny) {
+    double px = player->x, py = player->y;
+    double half = player->size;
+    double best_gap = 1e18;
+    double best_nx = 0, best_ny = 0;
+    double best_idx = -1;
+    int i;
+    for (i = 0; i < ICE_MAX; i++) {
+        IceBlock *b = &ice_blocks[i];
+        double cx, cy, dx, dy, d, gap;
+        if (b->on == 0) {
+            continue;
+        }
+        if (b->wall != 1) {
+            /* round ice blocks are obstacles too. */
+            dx = px - b->x;
+            dy = py - b->y;
+            d = sqrt(dx * dx + dy * dy);
+            gap = d - b->r - half;
+            if (d < 0.001) {
+                dx = 1;
+                dy = 0;
+                d = 1;
+            }
+        } else {
+            cx = clamp(px, b->x - b->rx, b->x + b->rx);
+            cy = clamp(py, b->y - b->ry, b->y + b->ry);
+            dx = px - cx;
+            dy = py - cy;
+            d = sqrt(dx * dx + dy * dy);
+            gap = d - half;
+            if (d < 0.001) {
+                dx = px - b->x;
+                dy = py - b->y;
+                d = sqrt(dx * dx + dy * dy);
+                if (d < 0.001) {
+                    dx = 1;
+                    dy = 0;
+                    d = 1;
+                }
+                gap = 0 - half;
+            }
+        }
+        if (gap < best_gap) {
+            best_gap = gap;
+            best_nx = dx / d;
+            best_ny = dy / d;
+            best_idx = i;
+        }
+    }
+    if (px - half < best_gap) {
+        best_idx = -1;
+        best_gap = px - half;
+        best_nx = 1;
+        best_ny = 0;
+    }
+    if (battle_world_w() - half - px < best_gap) {
+        best_idx = -1;
+        best_gap = battle_world_w() - half - px;
+        best_nx = -1;
+        best_ny = 0;
+    }
+    if (py - half < best_gap) {
+        best_idx = -1;
+        best_gap = py - half;
+        best_nx = 0;
+        best_ny = 1;
+    }
+    if (battle_world_h() - half - py < best_gap) {
+        best_idx = -1;
+        best_gap = battle_world_h() - half - py;
+        best_nx = 0;
+        best_ny = -1;
+    }
+    ruby_wall_idx = best_idx;
+    if (best_gap <= RUBY_WALL_GAP) {
+        *nx = best_nx;
+        *ny = best_ny;
+        return 1;
+    }
+    return 0;
+}
+
+/* light blue, semi-transparent cube with a pale edge highlight. */
 static void draw_ice(void) {
     int i;
     for (i = 0; i < ICE_MAX; i++) {
@@ -507,12 +612,13 @@ static void draw_ice(void) {
             double w = b->rx * 2, h = b->ry * 2;
             double x = b->x - b->rx, y = b->y - b->ry;
             double radius = fmin(14, fmin(w, h) / 2);
-            /* An opaque base ensures even transparent texture pixels cannot
-             * show the arena. Clip both texture and darkening to the corners. */
+            draw_block_shadow(b->x, b->y, b->rx, b->ry, radius, b->a);
+            /* an opaque base ensures even transparent texture pixels cannot
+             * show the arena. clip both texture and darkening to the corners. */
             roundrect(x, y, w, h, radius, 0xFF9AA8ADu);
             tex_region_round(x, y, SNOW_TEX, 0, 1, 0, 0, w, h, 0, 0, radius);
             roundrect(x, y, w, h, radius, 0x66000000u);
-            /* Real directional sunlight matching fighter cubes (top-right). */
+            /* real directional sunlight matching fighter cubes (top-right). */
             roundrect_sunlight(x, y, w, h, radius, 0.85 * b->a);
             continue;
         }
@@ -523,8 +629,9 @@ static void draw_ice(void) {
         }
         (void)core;
         (void)inset;
+        draw_block_shadow(b->x, b->y, b->r, b->r, 10, b->a);
         if (ultra_graphics == 1 && winter_theme_on() == 1) {
-            /* Frosted-glass blur behind ice blocks in snowy Ultra Graphics mode. */
+            /* frosted-glass blur behind ice blocks in snowy ultra graphics mode. */
             double r = b->r;
             double x0 = b->x - r, y0 = b->y - r, d = r * 2;
             unsigned blur_outer = (unsigned)(int)(0.16 * b->a * 255.0 + 0.5);
@@ -541,7 +648,7 @@ static void draw_ice(void) {
                 roundrect(x0, y0, d, d, 10, (frost << 24) | 0xEAF6FFu);
             }
             roundrect(x0, y0, d, d, 10, (a << 24) | 0x9BD8F7u);
-            /* Soft blurred internal snow/ice band for translucent depth. */
+            /* soft blurred internal snow/ice band for translucent depth. */
             if (sheen > 0) {
                 roundrect(x0 + 4, y0 + 4, d - 8, d * 0.42, 7, (sheen << 24) | 0xFFFFFFu);
             }

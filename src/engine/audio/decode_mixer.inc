@@ -5,8 +5,8 @@
 #include <limits.h>
 
 #define SND_RATE 44100
-/* Core music, ambient beds and the expanded set of distinct ability effects
- * can coexist in one session. Sixteen slots made lazy-loaded duel music fail
+/* core music, ambient beds and the expanded set of distinct ability effects
+ * can coexist in one session. sixteen slots made lazy-loaded duel music fail
  * after startup had already filled the mixer with combat sounds. */
 #define SND_MAX_SOUNDS 48
 #define SND_VOICES 12
@@ -119,8 +119,8 @@ static const char *snd_base_name(const char *name) {
     return n;
 }
 
-/* Audio lives in two folders: sounds/tracks for music, sounds/sfx for hits.
-   Music tracks are the large files, so they are tried first for anything that
+/* audio lives in two folders: sounds/tracks for music, sounds/sfx for hits.
+   music tracks are the large files, so they are tried first for anything that
    is not obviously a short effect. */
 static int snd_open_by_name(const char *base, uint8_t **out, size_t *sz) {
     char path[1200];
@@ -330,11 +330,11 @@ int snd_load(const char *name) {
 }
 
 static SndVoice *snd_voice_for(SndSound *s) {
-    /* Prefer an idle voice so overlapping UI clicks do not cut each other off. */
+    /* prefer an idle voice so overlapping ui clicks do not cut each other off. */
     for (int i = 0; i < SND_VOICES; i++)
         if (!snd_voices[i].active)
             return &snd_voices[i];
-    /* Reuse a one-shot voice before stealing a looping track. */
+    /* reuse a one-shot voice before stealing a looping track. */
     for (int i = 0; i < SND_VOICES; i++)
         if (!snd_voices[i].loop)
             return &snd_voices[i];

@@ -1,4 +1,4 @@
-/* Achievements list screen and vertical scroll handling. */
+/* achievements list screen and vertical scroll handling. */
 
 static double ach_scroll;
 static double ach_vel;
@@ -29,10 +29,6 @@ static double achievement_bit(double i) {
     if (i == 5) {
         return ACH_TRUE_PUPPET;
     }
-    /* BUK gift achievement: removed from normal play, Battle Pass only */
-    /* if (i == 5) { */
-    /*     return ACH_BUK_GIFT; */
-    /* } */
     return 0;
 }
 
@@ -55,10 +51,6 @@ static const char *achievement_title(double i) {
     if (i == 5) {
         return tr_achievement_true_puppet();
     }
-    /* BUK gift achievement: removed from normal play, Battle Pass only */
-    /* if (i == 5) { */
-    /*     return tr_achievement_buk(); */
-    /* } */
     return "";
 }
 
@@ -81,10 +73,6 @@ static const char *achievement_desc(double i) {
     if (i == 5) {
         return tr_achievement_true_puppet_desc();
     }
-    /* BUK gift achievement: removed from normal play, Battle Pass only */
-    /* if (i == 5) { */
-    /*     return tr_achievement_buk_desc(); */
-    /* } */
     return "";
 }
 
@@ -189,7 +177,7 @@ static void ach_scroll_tick(void) {
     }
 }
 
-/* The achievements list scrolls; only the Back control is a button, and it
+/* the achievements list scrolls; only the back control is a button, and it
  * waits for the release. */
 #define ACH_CTRL_NONE 0
 #define ACH_CTRL_BACK 1
@@ -223,7 +211,7 @@ static void touch_achievements(double x, double y, double action, double id) {
         return;
     }
     if (action == 1) {
-        /* The Back control acts when the finger lifts on it. */
+        /* the back control acts when the finger lifts on it. */
         double kind = ui_act_release(id, ach_control_at(x, y));
         if (kind != ACH_CTRL_NONE) {
             ach_scroll_reset();
@@ -258,12 +246,12 @@ static void touch_achievements(double x, double y, double action, double id) {
     }
 }
 
-/* Achievement cards form one screen-content column, so keep their artwork,
+/* achievement cards form one screen-content column, so keep their artwork,
  * text, clip and scrollbar on a shared horizontal transition offset. */
 static double ach_draw_x(void) { return ui_button_draw_x(ach_x(), ach_top()); }
 
-/* Achievement cards deliberately have their own gradient treatment rather
- * than borrowing the flat generic panel. Locked cards keep the subdued palette
+/* achievement cards deliberately have their own gradient treatment rather
+ * than borrowing the flat generic panel. locked cards keep the subdued palette
  * while still matching the same rounded, vertical light-to-dark finish. */
 static void draw_achievement_card_panel(double x, double y, double locked) {
     uint32_t face = locked == 1 ? (uint32_t)locked_bg() : (uint32_t)ui_purple;
@@ -309,8 +297,8 @@ static void draw_achievements(void) {
     }
     ds_gfx_scissor(0, 0, 0, 0);
     double track_w = 5;
-    /* First fit the resting scrollbar inside the screen, then apply the same
-     * content translation as the cards and scissor.  Do not clamp after that
+    /* first fit the resting scrollbar inside the screen, then apply the same
+     * content translation as the cards and scissor.  do not clamp after that
      * translation: a fixed bar at the right edge would be left behind during
      * the requested screen transition. */
     double track_x = ach_x() + ach_w() + 10;

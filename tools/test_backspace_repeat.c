@@ -1,4 +1,4 @@
-/* Host test for the pure C held-Backspace timer (500 ms delay, 50 ms repeat). */
+/* host test for the pure c held-backspace timer (500 ms delay, 50 ms repeat). */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -13,7 +13,7 @@ static void erase_one(void *userdata) {
     deletes++;
     n = strlen(text);
     if (n > 0) {
-        /* The test string is ASCII; the platform callback deletes UTF-8. */
+        /* the test string is ascii; the platform callback deletes utf-8. */
         text[n - 1] = '\0';
     }
 }
@@ -24,10 +24,10 @@ int main(void) {
     strcpy(text, "abcdefghij");
     deletes = 0;
 
-    /* ACTION_DOWN deletes exactly one immediately. */
+    /* action_down deletes exactly one immediately. */
     backspace_repeat_down(&r, 1000, erase_one, NULL);
     assert(deletes == 1 && strcmp(text, "abcdefghi") == 0);
-    /* OS autorepeat DOWN events while held must not double-delete. */
+    /* os autorepeat down events while held must not double-delete. */
     backspace_repeat_down(&r, 1100, erase_one, NULL);
     assert(deletes == 1);
 
@@ -42,12 +42,12 @@ int main(void) {
     backspace_repeat_tick(&r, 1600, erase_one, NULL);
     assert(deletes == 4);
 
-    /* ACTION_UP stops instantly; later ticks are silent. */
+    /* action_up stops instantly; later ticks are silent. */
     backspace_repeat_up(&r);
     backspace_repeat_tick(&r, 5000, erase_one, NULL);
     assert(deletes == 4 && r.held == 0);
 
-    /* A stalled loop must not burst-delete all missed 50 ms slots. */
+    /* a stalled loop must not burst-delete all missed 50 ms slots. */
     backspace_repeat_down(&r, 6000, erase_one, NULL);
     assert(deletes == 5);
     backspace_repeat_tick(&r, 9000, erase_one, NULL);
@@ -57,7 +57,7 @@ int main(void) {
     backspace_repeat_tick(&r, 9050, erase_one, NULL);
     assert(deletes == 7);
 
-    /* Cancel behaves like UP (focus loss / keyboard hidden). */
+    /* cancel behaves like up (focus loss / keyboard hidden). */
     backspace_repeat_up(&r);
     backspace_repeat_tick(&r, 99999, erase_one, NULL);
     assert(deletes == 7);

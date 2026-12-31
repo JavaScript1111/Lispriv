@@ -1,4 +1,4 @@
-/* CPU framebuffer graphics backend implementing shared ds_vk_* hooks. */
+/* cpu framebuffer graphics backend implementing shared ds_vk_* hooks. */
 
 static uint32_t *pc_fb;
 static int pc_fb_w, pc_fb_h;
@@ -32,7 +32,7 @@ static void pc_set_clip(float x, float y, float w, float h) {
         pc_clip_y1 = pc_fb_h - 1;
 }
 
-/* State the shared files expect from the Vulkan backend. */
+/* state the shared files expect from the vulkan backend. */
 static int vk_pending_font = 0;
 static long long vk_font_desc = 0;
 static ANativeWindow *vk_rebuild_window = NULL;
@@ -58,8 +58,8 @@ static void ds_vk_note_failure(const char *what, int code) {
 
 static void pc_render_frame(void);
 
-/* CPU version of the Vulkan SMAA pass. It runs only for the explicit SMAA
- * setting; pixelation and MSAA retain their normal software path. */
+/* cpu version of the vulkan smaa pass. it runs only for the explicit smaa
+ * setting; pixelation and msaa retain their normal software path. */
 static unsigned pc_luma(uint32_t c) {
     return ((c & 0xffu) * 54u + ((c >> 8) & 0xffu) * 183u + ((c >> 16) & 0xffu) * 19u) >> 8;
 }
@@ -132,7 +132,7 @@ static int ds_vk_begin_frame_backend(uint32_t w, uint32_t h, uint32_t ow, uint32
     return 1;
 }
 
-/* Build RGBA8 white+alpha font atlas for software text rendering. */
+/* build rgba8 white+alpha font atlas for software text rendering. */
 static void pc_build_font_atlas(void) {
     int slot = (font_resolved_slot == 1) ? 1 : 0;
     DSFont *src = font_slots[slot];
@@ -186,7 +186,7 @@ static int ds_vk_end_frame_backend(void) {
     return 1;
 }
 
-static void ds_vk_pace_frame(void) { /* pacing lives in the PC main loop */ }
+static void ds_vk_pace_frame(void) { /* pacing lives in the pc main loop */ }
 
 static void ds_vk_surface_lost(void) {}
 
@@ -209,7 +209,7 @@ static void ds_vk_shutdown_backend(void) {
     vk_pending_font = 0;
 }
 
-/* Mark RAM-resident texture ready for software sampling. */
+/* mark ram-resident texture ready for software sampling. */
 static void ds_vk_pending_texture(Texture *t) {
     if (!t)
         return;
@@ -244,7 +244,7 @@ static void ds_vk_font_gpu_release(void) {
     vk_font_desc = 0;
 }
 
-/* Return last software renderer failure message. */
+/* return last software renderer failure message. */
 const char *ds_graphics_failure(void) { return pc_gfx_fail[0] ? pc_gfx_fail : "unknown renderer failure"; }
 
 int ds_graphics_show_failure(ANativeWindow *window, int attempts) {

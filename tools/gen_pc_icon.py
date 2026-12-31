@@ -106,7 +106,7 @@ def encode_png_rgba(width: int, height: int, rgba: bytes) -> bytes:
     scanlines = bytearray()
     for y in range(height):
         row = rgba[y * stride : (y + 1) * stride]
-        # Sub filter (1) compresses smooth icon gradients compactly and deterministically.
+        # sub filter (1) compresses smooth icon gradients compactly and deterministically.
         scanlines.append(1)
         for i in range(stride):
             left = row[i - 4] if i >= 4 else 0
@@ -163,7 +163,7 @@ def resample_rgba(src_w: int, src_h: int, rgba: bytes, dst_w: int, dst_h: int) -
     if (src_w, src_h) == (dst_w, dst_h):
         return rgba
     to_lin = srgb_to_linear_table()
-    # Unpack into premultiplied linear floats [r*a, g*a, b*a, a].
+    # unpack into premultiplied linear floats [r*a, g*a, b*a, a].
     src = [0.0] * (src_w * src_h * 4)
     for i in range(src_w * src_h):
         b0 = i * 4
@@ -366,7 +366,7 @@ def verify_pe_icon(exe_path: Path, expected_group_id: int = 1) -> list[tuple[int
         return entries
 
     def read_leaf(entry_val: int) -> bytes:
-        # Traverse language subdirectory down to IMAGE_RESOURCE_DATA_ENTRY.
+        # traverse language subdirectory down to image_resource_data_entry.
         while entry_val & 0x80000000:
             sub = walk_dir(entry_val & 0x7FFFFFFF)
             if not sub:

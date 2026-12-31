@@ -3,7 +3,7 @@ static int state_ready;
 void game_init(AAssetManager *assets) {
     ds_set_asset_manager(assets);
 #ifdef CB_ASYNC_LOGIN
-    /* A window may be recreated while authentication is still in flight. Do
+    /* a window may be recreated while authentication is still in flight. do
      * not start autologin or reinitialise the shared account in parallel. */
     if (login_auth_busy()) return;
 #endif
@@ -59,7 +59,7 @@ int game_back(void) {
     return logic_back() != 0;
 }
 
-/* Flush pending progress and roll exit notification on app stop. */
+/* flush pending progress and roll exit notification on app stop. */
 void game_bye(void) {
 #ifdef CB_ASYNC_LOGIN
     if (login_auth_busy()) return;

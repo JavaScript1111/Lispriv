@@ -22,8 +22,8 @@ static double enemy_can_hit_player(void) {
     return punch_hits_player(enemy->x, enemy->y, cos(ta), sin(ta), enemy_punch_reach, enemy_punch_width);
 }
 
-/* Return the target in the current punch lane, but reject a swing that would
- * only hit an ice block.  The target id matches punch_resolve_target(). */
+/* return the target in the current punch lane, but reject a swing that would
+ * only hit an ice block.  the target id matches punch_resolve_target(). */
 static double enemy_attack_lane_target(double angle) {
     double dx = cos(angle);
     double dy = sin(angle);
@@ -52,8 +52,8 @@ static double enemy_observed_punch_threat(void) {
     return enemy_in_danger();
 }
 
-/* A normal punch hits immediately but its animation lasts longer than the
- * old punish threshold. Recognise its visible follow-through rather than
+/* a normal punch hits immediately but its animation lasts longer than the
+ * old punish threshold. recognise its visible follow-through rather than
  * waiting for a cooldown window which ordinary punches never have. */
 static double enemy_counter_window(void) {
     if (enemy_free_window() == 1) return 1;
@@ -63,9 +63,9 @@ static double enemy_counter_window(void) {
            punch_cd > 0 && enemy_in_danger() == 0;
 }
 
-/* Maintain a short-lived tactical model of the player.  It records attacks
+/* maintain a short-lived tactical model of the player.  it records attacks
  * after they happen, measures approach/retreat from observed velocity, and
- * chooses one of three intentions.  No HP, damage, speed or cooldown value is
+ * chooses one of three intentions.  no hp, damage, speed or cooldown value is
  * changed here: the improvement is decision quality only. */
 static void enemy_tactics_tick(double d, double reach) {
     if (enemy->attack_clock >= 0) {
@@ -77,7 +77,7 @@ static void enemy_tactics_tick(double d, double reach) {
     }
     if (punch != NULL && punch->active == 1 && punch_left > 0) {
         if (enemy->player_attack_seen == 0) {
-            /* Learn only intervals between observed swings, never future input. */
+            /* learn only intervals between observed swings, never future input. */
             if (enemy->attack_clock >= 0.20 && enemy->attack_clock <= 2.0) {
                 enemy->attack_interval = enemy->attack_samples > 0
                     ? lerp(enemy->attack_interval, enemy->attack_clock, 0.5) : enemy->attack_clock;
@@ -115,7 +115,10 @@ static void enemy_tactics_tick(double d, double reach) {
         enemy->plan = ENEMY_PLAN_PRESSURE;
     } else if (threatened == 1 || codecracker_super_active() == 1 ||
                (enemy->cooldown > 0 && d < reach * 1.05) ||
-               (approach > 80 && d < reach * 1.35) || enemy->attack_pressure >= 2.25) {
+               (approach > 80 && d < reach * 1.35) || enemy->attack_pressure >= 2.25 ||
+               /* a charging ruby is not chased: keep reset distance and let
+                * the lane dodge handle the trajectory. */
+               (player_class == CLASS_RUBY && ruby_run_t > 0 && approach > 80 && d < reach * 2.6)) {
         enemy->plan = ENEMY_PLAN_RESET;
     } else {
         enemy->plan = ENEMY_PLAN_CIRCLE;
@@ -135,7 +138,7 @@ static double enemy_tactical_distance(double reach) {
 }
 
 static double start_enemy_attack(void) {
-    /* Astra has the same ordinary punch as the player. Preserve the shield
+    /* astra has the same ordinary punch as the player. preserve the shield
      * and its unlocked counter window instead of attacking through either. */
     if (class_is_astra(enemy_class) == 1 &&
         (egrab_parry_t > 0 || egrab_unlock_t > 0 || egrab_ready_t > 0 || egrab_state != 0)) {
@@ -175,6 +178,30 @@ static void enemy_face_attack(void) {
     enemy_face_angle(atan2(aim_ty - enemy->y, aim_tx - enemy->x) + enemy->aim_err);
 }
 
+/* pick the side of ruby run lane with more arena room (and no ice in the
+ * way) so the lane exit does not trade the lane for a wall. */
+static double enemy_run_lane_side(double rdx, double rdy) {
+    double px = -rdy, py = rdx;
+    double best_side = enemy->strafe >= 0 ? 1 : -1;
+    double best_room = -1e18;
+    double side;
+    for (side = -1; side <= 1; side += 2) {
+        double cx = enemy->x + px * side * 135;
+        double cy = enemy->y + py * side * 135;
+        double margin = enemy->size + 20;
+        double room = fmin(fmin(cx - margin, battle_world_w() - margin - cx),
+                           fmin(cy - margin, battle_world_h() - margin - cy));
+        if (ice_segment_hits(enemy->x, enemy->y, cx, cy, enemy_half()) == 1) {
+            room = room - 600;
+        }
+        if (room > best_room) {
+            best_room = room;
+            best_side = side;
+        }
+    }
+    return best_side;
+}
+
 static void enemy_engage(double desired) {
     double dx = aim_tx - enemy->x;
     double dy = aim_ty - enemy->y;
@@ -184,8 +211,8 @@ static void enemy_engage(double desired) {
     }
     double radial = clamp((d - desired) * enemy_close_gain, -bot_speed, bot_speed);
     double orbit = bot_strafe_speed * enemy->strafe * 0.5;
-    /* Against repeated aimed punches, approach off-axis rather than walking
-     * directly into the next hit. Keep the same maximum movement speed. */
+    /* against repeated aimed punches, approach off-axis rather than walking
+     * directly into the next hit. keep the same maximum movement speed. */
     double toward_enemy = ((enemy->x - player->x) * cos(player->angle) +
                            (enemy->y - player->y) * sin(player->angle)) / d;
     if (enemy_class == CLASS_ORDINARY && enemy->attack_pressure >= 1.0 &&
@@ -199,7 +226,61 @@ static void enemy_engage(double desired) {
     double vx = dx / d * radial - dy / d * orbit;
     double vy = dy / d * radial + dx / d * orbit;
 
-    /* Blend toward open arena space before speed limiting.  This prevents a
+    /* against a running ruby, exit its lane sideways (toward the roomier
+     * side) instead of walking into the ride-over lane. */
+    if (player_class == CLASS_RUBY && ruby_run_t > 0) {
+        double rdx = ruby_run_dir_x, rdy = ruby_run_dir_y;
+        double rl = sqrt(rdx * rdx + rdy * rdy);
+        if (rl > 0.001) {
+            rdx = rdx / rl;
+            rdy = rdy / rl;
+            double relx = enemy->x - player->x;
+            double rely = enemy->y - player->y;
+            double ahead = relx * rdx + rely * rdy;
+            double lane = fabs(relx * rdy - rely * rdx);
+            if (ahead > -10 && ahead < 300 && lane < player_half() + enemy_half() + 34) {
+                double side = enemy_run_lane_side(rdx, rdy);
+                double urgency = clamp(1 - ahead / 300, 0.3, 1);
+                vx = vx - rdy * side * bot_speed * urgency;
+                vy = vy + rdx * side * bot_speed * urgency;
+            }
+        }
+    }
+
+    /* do not grind into stone/ice blocks: probe the desired path and, when
+     * a cube cuts it, bend sideways around it (toward the roomier side)
+     * instead of pinning against its face. */
+    {
+        double vl = sqrt(vx * vx + vy * vy);
+        if (vl > 0.001) {
+            double px = enemy->x + vx / vl * 150;
+            double py = enemy->y + vy / vl * 150;
+            if (ice_segment_hits(enemy->x, enemy->y, px, py, enemy_half()) == 1) {
+                double perp_x = -vy / vl, perp_y = vx / vl;
+                double best_side = enemy->strafe >= 0 ? 1 : -1;
+                double best_room = -1e18;
+                double side2;
+                for (side2 = -1; side2 <= 1; side2 += 2) {
+                    double cx = enemy->x + perp_x * side2 * 150 + vx / vl * 60;
+                    double cy = enemy->y + perp_y * side2 * 150 + vy / vl * 60;
+                    double margin = enemy->size + 20;
+                    double room = fmin(fmin(cx - margin, battle_world_w() - margin - cx),
+                                       fmin(cy - margin, battle_world_h() - margin - cy));
+                    if (ice_segment_hits(enemy->x, enemy->y, cx, cy, enemy_half()) == 1) {
+                        room = room - 600;
+                    }
+                    if (room > best_room) {
+                        best_room = room;
+                        best_side = side2;
+                    }
+                }
+                vx = vx + perp_x * best_side * vl * 1.4;
+                vy = vy + perp_y * best_side * vl * 1.4;
+            }
+        }
+    }
+
+    /* blend toward open arena space before speed limiting.  this prevents a
      * tactically retreating bot from grinding against a wall or corner. */
     double edge = enemy->size + 95;
     if (enemy->x < edge) {
@@ -246,7 +327,7 @@ static void enemy_begin_dodge(double threat_x, double threat_y) {
     enemy->state = 4;
     enemy->state_time = DODGE_TIME;
     enemy->dodge_cd = DODGE_COOLDOWN;
-    /* Same brief immunity as the player's dodge, without shortening a
+    /* same brief immunity as the player's dodge, without shortening a
      * separate revive protection that is already running. */
     enemy_revive_prot = fmax(enemy_revive_prot, DODGE_TIME);
     enemy_ice_reset();
@@ -299,8 +380,19 @@ static void update_enemy(void) {
             enemy->poison_damage = 0;
         }
     }
-    /* Keep observing the player's attack rhythm during recoil or stun.
-     * Movement/attacks still remain disabled until those effects expire. */
+    /* offline ruby invisibility: the bot loses the player's scent, drops
+     * any committed swing and only coasts on its own ice while it lasts. */
+    if (ruby_offline_invisible() == 1) {
+        if (enemy->state == 2 || enemy->state == 4 || enemy->state == 5) {
+            enemy->state = 0;
+            enemy->state_time = 0;
+            enemy->hit = 0;
+        }
+        enemy_ice_coast();
+        return;
+    }
+    /* keep observing the player's attack rhythm during recoil or stun.
+     * movement/attacks still remain disabled until those effects expire. */
     double dx = player->x - enemy->x;
     double dy = player->y - enemy->y;
     double d = sqrt(dx * dx + dy * dy);
@@ -314,8 +406,8 @@ static void update_enemy(void) {
         return;
     }
     if (punch_enemy_push_left > 0) {
-        /* Recoil still moves the enemy, but like the player it may wind up
-         * and punch during that displacement. It cannot walk or dodge. */
+        /* recoil still moves the enemy, but like the player it may wind up
+         * and punch during that displacement. it cannot walk or dodge. */
         enemy_ice_reset();
         enemy->svx = 0;
         enemy->svy = 0;
@@ -326,7 +418,7 @@ static void update_enemy(void) {
     if (enemy_tick_class_abilities() == 1) {
         return;
     }
-    /* A committed swing cannot be cancelled, but the bot can react during
+    /* a committed swing cannot be cancelled, but the bot can react during
      * the visible windup or recovery instead of standing in a known threat. */
     if ((enemy->state == 5 || enemy->state == 3) && punch_enemy_push_left <= 0 &&
         enemy->freeze <= 0 && enemy->dodge_cd <= 0) {
@@ -342,7 +434,7 @@ static void update_enemy(void) {
         }
     }
     if (enemy->state == 5) {
-        /* Maintain the attack lane during the readable windup instead of
+        /* maintain the attack lane during the readable windup instead of
          * standing still while a retreating target walks out of reach. */
         if (punch_enemy_push_left <= 0) {
             if (enemy_class == CLASS_ORDINARY || (class_is_astra(enemy_class) == 1 && player_class == CLASS_AZUM)) {
@@ -355,7 +447,7 @@ static void update_enemy(void) {
         enemy_face_attack();
         enemy->state_time = enemy->state_time - dt;
         if (enemy->state_time <= 0) {
-            /* Re-evaluate after the visible windup.  A player who moved out of
+            /* re-evaluate after the visible windup.  a player who moved out of
              * the lane made the bot abort; it does not punch empty space. */
             if (enemy_attack_lane_target(enemy->angle) < 0) {
                 enemy->state = 0;
@@ -396,7 +488,7 @@ static void update_enemy(void) {
                     double hit_dead = take_damage_at(enemy_class_punch_damage_for(enemy_class, enemy_level),
                                                      enemy->x, enemy->y);
                     death_punch_context = 0;
-                    /* Same ordinary/Azum on-hit recovery as a player at that
+                    /* same ordinary/azum on-hit recovery as a player at that
                      * level, only after damage actually reaches the target. */
                     if (player->hp < hp_before && enemy->hp > 0) {
                         double heal = enemy_class == CLASS_ORDINARY
@@ -461,8 +553,8 @@ static void update_enemy(void) {
     }
     if (enemy->state == 4) {
         double step = fmin(fmax(dt, 0), enemy->state_time);
-        /* Commit to a swept dodge, at the same speed and duration as the
-         * player. It must not tunnel through ice or normal-theme walls. */
+        /* commit to a swept dodge, at the same speed and duration as the
+         * player. it must not tunnel through ice or normal-theme walls. */
         enemy->mvx = enemy->dodge_x * quick_dash_speed;
         enemy->mvy = enemy->dodge_y * quick_dash_speed;
         ice_move_enemy_body(&enemy->x, &enemy->y, enemy_half(),
@@ -477,8 +569,8 @@ static void update_enemy(void) {
             enemy->state_time = 0;
             enemy->state = 0;
             enemy->think = 0.04;
-            /* Counter from the end of a dodge when genuinely in range;
-             * never reset the punch cooldown or attack into Astra's parry. */
+            /* counter from the end of a dodge when genuinely in range;
+             * never reset the punch cooldown or attack into astra's parry. */
             if (enemy->cooldown <= 0 && astra_parry_active() == 0 &&
                 dist(enemy->x, enemy->y, player->x, player->y) <= reach &&
                 revive_prot <= 0 && start_enemy_attack() == 1) return;
@@ -494,14 +586,14 @@ static void update_enemy(void) {
         enemy_begin_dodge(ref_x, ref_y);
         return;
     }
-    /* Extrapolate a learned rhythm only after at least two observed swings.
-     * This is fallible: players can pause, turn, or change timing. */
+    /* extrapolate a learned rhythm only after at least two observed swings.
+     * this is fallible: players can pause, turn, or change timing. */
     if (enemy_anticipates_punch(d, reach) == 1 && enemy->freeze <= 0 && enemy->dodge_cd <= 0) {
         enemy->attack_prediction_used = 1;
         enemy_begin_dodge(cos(player->angle), sin(player->angle));
         return;
     }
-    /* Respect Astra's purple parry shield every time: orbit and wait for the
+    /* respect astra's purple parry shield every time: orbit and wait for the
      * real punish window instead of donating a guaranteed counter-strike. */
     if (astra_parry_active() == 1) {
         enemy_predict(enemy_lead);
@@ -509,7 +601,7 @@ static void update_enemy(void) {
         enemy_face_player();
         return;
     }
-    /* Kite away from an active player CodeCracker Overclock unless we also have Overclock. */
+    /* kite away from an active player codecracker overclock unless we also have overclock. */
     if (codecracker_super_active() == 1 && enemy_codecracker_overclock_active() == 0) {
         enemy_predict(enemy_lead);
         enemy_engage(reach * 1.45);

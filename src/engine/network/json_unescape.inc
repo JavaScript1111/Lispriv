@@ -1,4 +1,4 @@
-/* Decode JSON string escapes (\uXXXX, UTF-16 surrogate pairs, control escapes). */
+/* decode json string escapes (\uxxxx, utf-16 surrogate pairs, control escapes). */
 #define JSON_HEX_INVALID 0xFFFFFFFFUL
 
 static unsigned long json_hex4(const char *p) {
@@ -43,7 +43,7 @@ static void json_put_utf8(char *out, size_t cap, size_t *i, unsigned long cp) {
         out[(*i)++] = u[k];
 }
 
-/* Extract and unescape JSON string value into UTF-8 output buffer. */
+/* extract and unescape json string value into utf-8 output buffer. */
 static void strv(const char *json, const char *path, char *out, size_t cap) {
     const char *v;
     size_t i = 0;
@@ -78,12 +78,12 @@ static void strv(const char *json, const char *path, char *out, size_t cap) {
         case 'u': {
             unsigned long cp = json_hex4(v - 1);
             if (cp == JSON_HEX_INVALID) {
-                                /* Preserve literal 'u' on malformed hex escape. */
+                                /* preserve literal 'u' on malformed hex escape. */
                 out[i++] = 'u';
                 break;
             }
             v += 4;
-                /* Combine UTF-16 surrogate pair into one code point. */
+                /* combine utf-16 surrogate pair into one code point. */
                 if (cp >= 0xD800 && cp <= 0xDBFF) {
                 unsigned long lo = json_hex4(v + 1);
                 if (lo != JSON_HEX_INVALID && lo >= 0xDC00 && lo <= 0xDFFF) {

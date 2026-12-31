@@ -63,7 +63,7 @@ static void apply_user_json(const char *resp) {
         cls = 0;
     if (cls == 7 && !izum)
         cls = 0;
-    /* Inherit top-level level/levels for the active class in legacy or partial records. */
+    /* inherit top-level level/levels for the active class in legacy or partial records. */
     if (legacy_astra_class || (raw_cls == cls && (cls == 0 || cls == 1 || cls == 2 || cls == 3 || cls == 4 || cls == 6 || cls == 7))) {
         int *alv = &ordinary_level, *alu = &ordinary_levels_unlocked;
         if (legacy_astra_class || cls == 4) {

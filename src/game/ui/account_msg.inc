@@ -1,4 +1,4 @@
-/* Persistent status message buffer independent of the two-frame string pool. */
+/* persistent status message buffer independent of the two-frame string pool. */
 static char acct_msg_buf[160];
 static const char *acct_msg = "";
 static void acct_msg_set(const char *text) {

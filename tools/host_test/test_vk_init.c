@@ -228,8 +228,8 @@ void vkGetPhysicalDeviceProperties(VkPhysicalDevice d, VkPhysicalDevicePropertie
     memset(p, 0, sizeof *p);
     p->apiVersion = VK_API_VERSION_1_1;
     p->deviceType = VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
-    /* Exercise the actual MSAA allocation/pipeline path, not only the
-     * single-sample fallback used by a feature-poor fake GPU. */
+    /* exercise the actual msaa allocation/pipeline path, not only the
+     * single-sample fallback used by a feature-poor fake gpu. */
     p->limits.framebufferColorSampleCounts = VK_SAMPLE_COUNT_4_BIT;
     strcpy(p->deviceName, "FakeMali-G57");
 }
@@ -1063,8 +1063,8 @@ int AAsset_close(AAsset *a) {
     }
     return 0;
 }
-/* Asset directory enumeration is not used by this Vulkan harness, but the
- * graphics translation unit references its Android declarations. */
+/* asset directory enumeration is not used by this vulkan harness, but the
+ * graphics translation unit references its android declarations. */
 struct AAssetDir {};
 AAssetDir *AAssetManager_openDir(AAssetManager *mgr, const char *dirName) {
     (void)mgr;
@@ -1331,8 +1331,8 @@ static void *test_thread(void *arg) {
         g_res.rejected_present_ok = !ds_graphics_frame_presented();
     }
 
-    /* Legacy requests for other modes are ignored: every frame keeps the
-     * supported 4x MSAA render path. */
+    /* legacy requests for other modes are ignored: every frame keeps the
+     * supported 4x msaa render path. */
     g_res.quality_modes_ok = 1;
     ds_graphics_set_quality_mode(1);
     g_res.quality_modes_ok &= ds_graphics_begin_frame(&b);
@@ -1469,8 +1469,8 @@ static int check_start_failures(void) {
     ANativeWindow *win = (ANativeWindow *)&fb_window;
     ds_graphics_shutdown();
 
-    /* A common mobile failure: the driver reports 4x MSAA support but cannot
-     * allocate the full-size target. Startup must retry at 1x and present real
+    /* a common mobile failure: the driver reports 4x msaa support but cannot
+     * allocate the full-size target. startup must retry at 1x and present real
      * content instead of spinning forever behind a black surface. */
     g_fail_msaa_image_once = 1;
     ok = ds_graphics_init(NULL, win);

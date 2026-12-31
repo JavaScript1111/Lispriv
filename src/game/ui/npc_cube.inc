@@ -1,4 +1,4 @@
-/* Lobby NPC cube and UTF-8 typewriter dialogue panel. */
+/* lobby npc cube and utf-8 typewriter dialogue panel. */
 
 static const char *helpy_event_days_text(void) {
     static char text[128];
@@ -46,7 +46,7 @@ static const char *cube_npc_dialogue_text(void) {
     return "";
 }
 
-/* Count UTF-8 codepoints in string. */
+/* count utf-8 codepoints in string. */
 static double utf8_len(const char *s) {
     double n = 0;
     while (*s != 0) {
@@ -73,7 +73,7 @@ static const char *utf8_prefix(const char *s, double chars) {
         n = n + 1;
         if ((c & 0xC0) != 0x80) {
             seen = seen + 1;
-            /* Include trailing UTF-8 continuation bytes in current codepoint. */
+            /* include trailing utf-8 continuation bytes in current codepoint. */
             while (((unsigned char)*p & 0xC0) == 0x80) {
                 p = p + 1;
                 n = n + 1;
@@ -88,7 +88,7 @@ static const char *utf8_prefix(const char *s, double chars) {
     return buf;
 }
 
-/* Copy substring byte slice into static scratch buffer. */
+/* copy substring byte slice into static scratch buffer. */
 static const char *dial_slice(const char *s, double off, double len) {
     static char buf[512];
     size_t total = strlen(s);
@@ -113,7 +113,7 @@ static double helpy_npc_x;
 static double helpy_npc_y;
 static double helpy_npc_hit_r = 48;
 
-/* The dialogue window: big portrait, big text, kept low. */
+/* the dialogue window: big portrait, big text, kept low. */
 static double dial_panel_h = 150;
 static double dial_panel_margin = 14;
 static double dial_text_pad = 20;
@@ -137,7 +137,7 @@ static void cube_npc_tap(double speaker) {
     }
     double next = cube_npc_dialogue_line + 1;
     if (next >= cube_npc_dialogue_lines) {
-        /* Preserve last line during fade-out; cube_npc_tick() rewinds after close. */
+        /* preserve last line during fade-out; cube_npc_tick() rewinds after close. */
         cube_npc_dialogue_active = 0;
         return;
     }
@@ -145,7 +145,7 @@ static void cube_npc_tap(double speaker) {
     cube_npc_dialogue_chars = 0;
 }
 
-/* Panel slide/fade, once per lobby frame. */
+/* panel slide/fade, once per lobby frame. */
 static void cube_npc_tick(void) {
     double target = 1;
     double step = dt / dial_anim_time;
@@ -164,13 +164,13 @@ static void cube_npc_tick(void) {
         }
     }
     if (cube_npc_dialogue_active != 1 && dial_anim <= 0) {
-        /* Fully closed: rewind the typewriter for the next greeting. */
+        /* fully closed: rewind the typewriter for the next greeting. */
         cube_npc_dialogue_line = 0;
         cube_npc_dialogue_chars = 0;
     }
 }
 
-/* Wrap text on ASCII space boundaries into up to `max_lines` spans. */
+/* wrap text on ascii space boundaries into up to `max_lines` spans. */
 static double dial_wrap(const char *vis, double max_w, double sc, double *starts, double *lens,
                         double max_lines) {
     double total = str_len(vis);
@@ -184,13 +184,13 @@ static double dial_wrap(const char *vis, double max_w, double sc, double *starts
         }
         double w = text_ink_width(dial_slice(vis, line_start, wend - line_start)) * sc;
         if (w > max_w && wend > i && i > line_start) {
-            /* The next word does not fit: close the line before it. */
+            /* the next word does not fit: close the line before it. */
             starts[(int)n] = line_start;
             lens[(int)n] = i - 1 - line_start;
             n = n + 1;
             line_start = i;
         } else if (w > max_w && wend > i) {
-            /* One word alone is wider than the panel: give it its own line. */
+            /* one word alone is wider than the panel: give it its own line. */
             starts[(int)n] = line_start;
             lens[(int)n] = wend - line_start;
             n = n + 1;
@@ -215,7 +215,7 @@ static double dial_wrap(const char *vis, double max_w, double sc, double *starts
 }
 
 static void draw_lobby_npc_sprite(void) {
-    /* Show the full-resolution sprite as a compact lobby NPC. */
+    /* show the full-resolution sprite as a compact lobby npc. */
     helpy_npc_draw_sz = 96;
     double fit_w = screen_w - 20;
     double fit_h = screen_h - dial_panel_h - 28;
@@ -237,7 +237,7 @@ static void draw_lobby_npc_sprite(void) {
 }
 
 static void draw_lobby_npc_dialogue(void) {
-    /* === Helpy dialogue panel: slides up and fades in from below === */
+    /* === helpy dialogue panel: slides up and fades in from below === */
     double e = dial_anim;
     if (cube_npc_dialogue_active != 1 && e <= 0) {
         return;
@@ -251,12 +251,12 @@ static void draw_lobby_npc_dialogue(void) {
     double py = screen_h - ph - pm + slide;
     double px = ui_button_draw_x(pm, py);
     double a8 = floor(alpha * 255);
-    /* Soft drop shadow under the panel */
+    /* soft drop shadow under the panel */
     roundrect(px + 3, py + 9, pw, ph, 12, floor(alpha * 110) * 16777216);
-    /* Panel background - dark gray */
+    /* panel background - dark gray */
     roundrect(px, py, pw, ph, 12, a8 * 16777216 + 0x1A1A1A);
     roundrect_outline(px, py, pw, ph, 12, 2, a8 * 16777216 + 0xCCCCCC);
-    /* Helpy portrait on the left */
+    /* helpy portrait on the left */
     double ptm = (ph - dial_portrait_sz) / 2;
     double ptx = px + 12;
     double pty = py + ptm;
@@ -267,7 +267,7 @@ static void draw_lobby_npc_dialogue(void) {
     } else {
         roundrect(ptx, pty, dial_portrait_sz, dial_portrait_sz, 8, a8 * 16777216 + 0x8040FF);
     }
-    /* Typewriter text - right of the portrait, big and word-wrapped. */
+    /* typewriter text - right of the portrait, big and word-wrapped. */
     const char *full = cube_npc_dialogue_text();
     double shown = floor(cube_npc_dialogue_chars);
     double len = utf8_len(full);
