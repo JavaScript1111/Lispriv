@@ -117,6 +117,7 @@ OVERCLOCK_SOUND = "overclock.wav";
 ZOMBIE_PUNCH_SOUND = "zombie_punch.wav";
 ZOMBIE_DASH_SOUND = "zombie_dash.wav";
 AZUM_MEME_DASH_SOUND = "azum_meme_dash.wav";
+JUMP_SOUND = "jump.wav";
 AZUM_ZOMBIE_PUNCH_TEX = "zombie_azum_punch.png";
 EBUC_ELF_TEX = "ebuc_elf.png";
 EBUC_ELF_PUNCH_TEX = "ebuc_elf_punch.png";

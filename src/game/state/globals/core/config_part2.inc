@@ -120,6 +120,7 @@ const char *OVERCLOCK_SOUND;
 const char *ZOMBIE_PUNCH_SOUND;
 const char *ZOMBIE_DASH_SOUND;
 const char *AZUM_MEME_DASH_SOUND;
+const char *JUMP_SOUND;
 const char *AZUM_ZOMBIE_PUNCH_TEX;
 const char *EBUC_ELF_TEX;
 const char *EBUC_ELF_PUNCH_TEX;

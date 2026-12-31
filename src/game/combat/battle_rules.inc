@@ -26,7 +26,7 @@
 #define RUBY_RUN_AIM_TIME 0.25
 #define RUBY_RUN_HIT_DAMAGE 0.5
 #define RUBY_RUN_HIT_CD 0.6
-#define RUBY_WALL_GAP 14.0
+#define RUBY_WALL_GAP 48.0
 
 /* offline modes (solo vs bots and boss levels): ruby invisibility and
  * transformation are fully local there, unlike online rooms where forms

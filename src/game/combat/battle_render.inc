@@ -471,8 +471,15 @@ static void draw_player_body_layer(void) {
             if (ruby_near_wall(&gnx, &gny) == 1)
                 run_green = 1;
         }
+        /* the tint alpha byte must stay below 0x80: draw_fighter_tint casts
+         * through (int), which saturates to white above that. two layers
+         * still read as a clearly green fighter. */
         draw_fighter_tint(px, py, draw_angle, look, punching, player_scale,
-                          death_tint_alpha(run_green == 1 ? 0xFF20FF60 : self_tint, alpha));
+                          death_tint_alpha(run_green == 1 ? 0x7F20FF60 : self_tint, alpha));
+        if (run_green == 1) {
+            draw_fighter_tint(px, py, draw_angle, look, punching, player_scale,
+                              death_tint_alpha(0x7F20FF60, alpha));
+        }
     }
     /* a hidden or transformed ruby shows no guard rings. */
     double guard_alpha = ruby_offline_invisible() == 1 || block_form == 1 ? 0 : alpha;

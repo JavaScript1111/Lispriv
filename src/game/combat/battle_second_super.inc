@@ -154,6 +154,7 @@ static void tick_ruby_run(void) {
             ruby_bounce_vy = by * sp;
             ruby_run_dir_x = bx;
             ruby_run_dir_y = by;
+            ability_snd(JUMP_SOUND);
         }
         return;
     }
@@ -200,11 +201,30 @@ static void tick_ruby_run(void) {
             ruby_bounce_vy = 0;
         }
     }
-    /* ramming the enemy while running shaves off a little of its hp. */
+    /* ramming the enemy while running shaves off a little of its hp,
+     * shoves the enemy away and rebounds ruby strongly the other way. */
     if ((game_state == ST_SOLO || game_state == ST_BOSS) && ruby_run_hit_cd <= 0 && enemy->hp > 0 &&
         dist(player->x, player->y, enemy->x, enemy->y) < player_half() + enemy_half()) {
+        double ex = enemy->x - player->x, ey = enemy->y - player->y;
+        double el = sqrt(ex * ex + ey * ey);
+        double bx, by;
         enemy_apply_damage(RUBY_RUN_HIT_DAMAGE);
         ruby_run_hit_cd = RUBY_RUN_HIT_CD;
+        if (el > 0.001) {
+            bx = -ex / el;
+            by = -ey / el;
+            enemy->x = enemy->x + (ex / el) * 55;
+            enemy->y = enemy->y + (ey / el) * 55;
+        } else {
+            bx = -ruby_run_dir_x;
+            by = -ruby_run_dir_y;
+        }
+        double sp = joy_speed * CUBE_SPEED_MULT * 2.2;
+        ruby_bounce_vx = bx * sp;
+        ruby_bounce_vy = by * sp;
+        ruby_run_dir_x = bx;
+        ruby_run_dir_y = by;
+        ability_snd(JUMP_SOUND);
     }
 }
 

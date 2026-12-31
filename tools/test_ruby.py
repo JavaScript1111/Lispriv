@@ -88,14 +88,22 @@ int main(void) {
     joy.dx = 0; joy.dy = 0;
     tick_second_super();
     assert(ruby_override_on == 1 && ruby_override_vx > 0);
-    /* ramming the enemy while running shaves a little of its hp, on a
-     * short cooldown so it does not drain every tick. */
-    enemy->hp = 100; enemy->x = player->x; enemy->y = player->y; ruby_run_hit_cd = 0;
-    tick_second_super();
-    assert(enemy->hp < 100 && enemy->hp > 90);
+    /* ramming the enemy while running shaves a little of its hp, shoves
+     * the enemy away and rebounds ruby strongly the other way, on a short
+     * cooldown so it does not drain every tick. */
+    enemy->hp = 100; enemy->x = player->x + 10; enemy->y = player->y; ruby_run_hit_cd = 0;
+    { double ex0 = enemy->x;
+      tick_second_super();
+      assert(enemy->hp < 100 && enemy->hp > 90);
+      assert(enemy->x > ex0 + 40);
+      assert(ruby_bounce_vx < -100); }
     { double after_hit = enemy->hp;
       tick_second_super();
       assert(enemy->hp == after_hit); }
+    /* arena edges count as walls too, from a distance (no contact needed). */
+    ice_reset(); player->x = player->size + 20; player->y = 300;
+    { double nx = 0, ny = 0;
+      assert(ruby_near_wall(&nx, &ny) == 1 && nx > 0.9 && fabs(ny) < 0.1); }
     /* beside a wall an attack press stops briefly, then bounces. with the
      * joystick pushed into the wall the bounce escapes along the wall
      * normal instead of sticking to it; with the joystick away it follows
