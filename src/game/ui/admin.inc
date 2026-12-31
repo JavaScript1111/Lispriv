@@ -131,7 +131,7 @@ static const char *admin_cheat_label(double idx) {
             return "Стан врага";
         }
         if (idx == 6) {
-            return "Отскоки буК";
+            return "Отскоки буКа";
         }
         if (idx == 7) {
             return "Путь врага";

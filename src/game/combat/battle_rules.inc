@@ -23,6 +23,7 @@
  * before a wall bounce, contact damage while running, and the near-wall
  * glow threshold in pixels. */
 #define RUBY_RUN_TIME 9.0
+#define RUBY_RUN_CD 24.0 /* from activation: the 9s run plus 15s rest */
 #define RUBY_RUN_AIM_TIME 0.108
 #define RUBY_RUN_HIT_DAMAGE 3.0
 #define RUBY_RUN_HIT_CD 0.35

@@ -91,10 +91,11 @@ static void reset_second_super(void) {
  * the movement tick applies the ruby_override velocity while it is on. */
 static void ruby_activate_run(void) {
     if (player_class != CLASS_RUBY || ruby_form != RUBY_FORM_NORMAL || ruby_allowed() != 1 ||
-        finished != 0 || player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || ruby_run_t > 0) {
+        finished != 0 || player_stun > 0 || player_freeze > 0 || player_grabbed() == 1 || ruby_run_t > 0 || super_cd > 0) {
         return;
     }
     ruby_run_t = RUBY_RUN_TIME;
+    super_cd = admin_cheat_nocd() == 1 ? 0 : RUBY_RUN_CD;
     ruby_run_speed = joy_speed * CUBE_SPEED_MULT * 0.7;
     ruby_run_dir_x = cos(player->angle);
     ruby_run_dir_y = sin(player->angle);
@@ -127,9 +128,17 @@ static void tick_ruby_run(void) {
         return;
     }
     if (ruby_run_t <= 0) {
+        /* run over: clear the aim/bounce state too, so a stale aim stop
+         * cannot keep the 90% absorb or a dead bounce velocity alive. */
         ruby_override_on = 0;
         ruby_override_vx = 0;
         ruby_override_vy = 0;
+        ruby_run_aim_t = 0;
+        ruby_boost_t = -1;
+        ruby_bounce_cd = 0;
+        ruby_jump_skip = -1;
+        ruby_bounce_vx = 0;
+        ruby_bounce_vy = 0;
         return;
     }
     ruby_run_t = tick_down(ruby_run_t);
@@ -170,7 +179,7 @@ static void tick_ruby_run(void) {
             ruby_boost_t = 0;
             ruby_bounce_cd = RUBY_BOUNCE_CD;
             /* every bounce also clips the enemy for a little damage. */
-            if ((game_state == ST_SOLO || game_state == ST_BOSS) && enemy->hp > 0) {
+            if ((game_state == ST_SOLO || game_state == ST_BOSS) && enemy != NULL && enemy->hp > 0) {
                 enemy_apply_damage(RUBY_BOUNCE_DAMAGE);
             }
             ability_snd(JUMP_SOUND);
@@ -241,7 +250,7 @@ static void tick_ruby_run(void) {
     /* riding over the enemy while running deals damage (repeatedly, on a
      * short cooldown, with a grace radius so fast passes still connect)
      * and shoves it aside; ruby keeps running straight through. */
-    if ((game_state == ST_SOLO || game_state == ST_BOSS) && ruby_run_hit_cd <= 0 && enemy->hp > 0 &&
+    if ((game_state == ST_SOLO || game_state == ST_BOSS) && enemy != NULL && ruby_run_hit_cd <= 0 && enemy->hp > 0 &&
         dist(player->x, player->y, enemy->x, enemy->y) < player_half() + enemy_half() + 14) {
         double ex = enemy->x - player->x, ey = enemy->y - player->y;
         double el = sqrt(ex * ex + ey * ey);

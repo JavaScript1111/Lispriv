@@ -183,7 +183,7 @@ int main(void) {
     reset_second_super(); player->hp = 50; enemy->hp = 0;
     fire_super2(); assert(fabs(player->hp - 44) < 1e-6 && super2_cd == 5);
     select_level(CLASS_RUBY, 4); reset_second_super(); super_cd = 0; player->hp = 50;
-    fire_super(); assert(super_cd == 0);
+    fire_super(); assert(super_cd == RUBY_RUN_CD);
     fire_super2(); assert(super2_cd == 4);
     /* Stone form: slow, damage-immune, no dash, permanent until cycled. */
     set_class_progress(CLASS_RUBY, 0, 0); sync_selected_class(); reset_battle();

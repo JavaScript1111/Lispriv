@@ -9760,7 +9760,7 @@ int main(void) {
     {
         int calls_off, calls_on, red_hit = 0, red_miss = 0;
         language = 1;
-        assert(strcmp(admin_cheat_label(6), "Отскоки буК") == 0);
+        assert(strcmp(admin_cheat_label(6), "Отскоки буКа") == 0);
         language = 0;
         assert(strcmp(admin_cheat_label(6), "ebuC's bounces") == 0);
         language = 1;
