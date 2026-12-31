@@ -131,7 +131,7 @@ static const char *class_currency_of(double cls) {
 }
 
 static const char *class_name_of(double cls) {
-    if (cls == CLASS_RUBY) return "Ruby";
+    if (cls == CLASS_RUBY) return language == 1 ? "Руби" : "Ruby";
     if (cls == CLASS_AZUM) {
         return tr_class_azum();
     }

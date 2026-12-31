@@ -8006,6 +8006,12 @@ int main(void) {
     assert(strcmp(astra_pair.idle, ASTRA_BASE_TEX) == 0 && strcmp(astra_pair.punch, ASTRA_BASE_PUNCH_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_ASTRA, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_NORMAL), AZUM_CARD_TEX) == 0);
+    assert(strcmp(class_card_tex(CLASS_RUBY, SKIN_NORMAL), RUBY_CARD_TEX) == 0);
+    /* english is the current test language here. */
+    assert(strcmp(class_name_of(CLASS_RUBY), "Ruby") == 0);
+    language = 1;
+    assert(strcmp(class_name_of(CLASS_RUBY), "Руби") == 0);
+    language = 0;
     assert(strcmp(class_card_tex(CLASS_AZUM, SKIN_ZOMBIE), AZUM_ZOMBIE_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_EBUC, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
     assert(strcmp(class_card_tex(CLASS_CODECRACKER, SKIN_NORMAL), PLACEHOLDER_CARD_TEX) == 0);
