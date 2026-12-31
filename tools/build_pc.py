@@ -146,6 +146,7 @@ def compile_windows(extra: list[str]) -> tuple[Path, list[str]]:
         "-luser32",
         "-lgdi32",
         "-lcomdlg32",
+        "-lshell32",
         # gui subsystem: windowed game, no console window. logs still go to
         # cb4.log next to the exe.
         "-Wl,--subsystem,windows",

@@ -7,4 +7,8 @@
 #else
 #include "platform/android/keyboard.inc"
 #endif
+#ifdef CB_PC
+#include "platform/pc/bye_notice_pc.inc"
+#else
 #include "platform/android/bye_notice.inc"
+#endif
