@@ -57,6 +57,7 @@ static void load_textures(void) {
     png_load(ORDINARY_CARD_TEX);
     png_load(AZUM_CARD_TEX);
     png_load(RUBY_CARD_TEX);
+    png_load(ASTRA_CARD_TEX);
     png_load(AZUM_ZOMBIE_CARD_TEX);
     png_load(EBUC_ELF_CARD_TEX);
     png_load(ASTRA_XASTRA_CARD_TEX);

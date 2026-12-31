@@ -132,6 +132,7 @@ ORDINARY_CARD_TEX = "ordinary_card.png";
 PLACEHOLDER_CARD_TEX = "placeholder_card.png";
 AZUM_CARD_TEX = "azum_card.png";
 RUBY_CARD_TEX = "ruby_card.png";
+ASTRA_CARD_TEX = "astra_card.png";
 AZUM_ZOMBIE_CARD_TEX = "zombie_azum_card.png";
 SANTA_CARD_TEX = "santa_card.png";
 EBUC_ELF_CARD_TEX = "ebuc_elf_card.png";

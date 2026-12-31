@@ -214,6 +214,9 @@ static const char *class_card_tex(double cls, double skin) {
     if (cls == CLASS_RUBY) {
         return RUBY_CARD_TEX;
     }
+    if (cls == CLASS_ASTRA) {
+        return ASTRA_CARD_TEX;
+    }
     if (class_uses_placeholder_card(cls) == 1) {
         return PLACEHOLDER_CARD_TEX;
     }

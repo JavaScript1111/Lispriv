@@ -131,6 +131,7 @@ const char *ORDINARY_CARD_TEX;
 const char *PLACEHOLDER_CARD_TEX;
 const char *AZUM_CARD_TEX;
 const char *RUBY_CARD_TEX;
+const char *ASTRA_CARD_TEX;
 const char *AZUM_ZOMBIE_CARD_TEX;
 const char *SANTA_CARD_TEX;
 const char *EBUC_ELF_CARD_TEX;
