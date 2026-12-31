@@ -4,9 +4,9 @@
 
 /* the arena is 20% larger than the display (plus the minimum dimensions
  * used on smaller phones). */
-#define BATTLE_WORLD_SCALE 1.4688
-#define BATTLE_WORLD_MIN_W 587.52
-#define BATTLE_WORLD_MIN_H 330.48
+#define BATTLE_WORLD_SCALE 1.61568
+#define BATTLE_WORLD_MIN_W 646.272
+#define BATTLE_WORLD_MIN_H 363.528
 
 /* a further 5% slower exponential follow makes camera movement gentler while
  * it continues to track the local player and clamp only at map edges. */

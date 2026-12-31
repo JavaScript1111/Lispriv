@@ -520,6 +520,7 @@ static double ruby_near_wall(double *nx, double *ny) {
     double half = player->size;
     double best_gap = 1e18;
     double best_nx = 0, best_ny = 0;
+    double best_idx = -1;
     int i;
     for (i = 0; i < ICE_MAX; i++) {
         IceBlock *b = &ice_blocks[i];
@@ -561,28 +562,34 @@ static double ruby_near_wall(double *nx, double *ny) {
             best_gap = gap;
             best_nx = dx / d;
             best_ny = dy / d;
+            best_idx = i;
         }
     }
     if (px - half < best_gap) {
+        best_idx = -1;
         best_gap = px - half;
         best_nx = 1;
         best_ny = 0;
     }
     if (battle_world_w() - half - px < best_gap) {
+        best_idx = -1;
         best_gap = battle_world_w() - half - px;
         best_nx = -1;
         best_ny = 0;
     }
     if (py - half < best_gap) {
+        best_idx = -1;
         best_gap = py - half;
         best_nx = 0;
         best_ny = 1;
     }
     if (battle_world_h() - half - py < best_gap) {
+        best_idx = -1;
         best_gap = battle_world_h() - half - py;
         best_nx = 0;
         best_ny = -1;
     }
+    ruby_wall_idx = best_idx;
     if (best_gap <= RUBY_WALL_GAP) {
         *nx = best_nx;
         *ny = best_ny;

@@ -71,6 +71,8 @@ static void reset_second_super(void) {
     ruby_wall_nx = 0;
     ruby_wall_ny = 1;
     ruby_boost_t = -1;
+    ruby_bounce_cd = 0;
+    ruby_jump_skip = -1;
     ruby_drain_t = 1;
     ruby_push_t = 0;
     ruby_invis_t = 0;
@@ -99,6 +101,8 @@ static void ruby_activate_run(void) {
     ruby_run_aim_t = 0;
     ruby_run_hit_cd = 0;
     ruby_boost_t = -1;
+    ruby_bounce_cd = 0;
+    ruby_jump_skip = -1;
     ruby_bounce_vx = 0;
     ruby_bounce_vy = 0;
 }
@@ -113,6 +117,8 @@ static void tick_ruby_run(void) {
         ruby_wall_nx = 0;
         ruby_wall_ny = 1;
         ruby_boost_t = -1;
+        ruby_bounce_cd = 0;
+        ruby_jump_skip = -1;
         ruby_bounce_vx = 0;
         ruby_bounce_vy = 0;
         ruby_override_on = 0;
@@ -128,6 +134,7 @@ static void tick_ruby_run(void) {
     }
     ruby_run_t = tick_down(ruby_run_t);
     ruby_run_hit_cd = tick_down(ruby_run_hit_cd);
+    ruby_bounce_cd = tick_down(ruby_bounce_cd);
     if (ruby_run_aim_t > 0) {
         /* brief stop before the wall bounce: joystick aims the launch. */
         ruby_override_on = 1;
@@ -145,19 +152,23 @@ static void tick_ruby_run(void) {
                 bx = bx / bl;
                 by = by / bl;
             }
-            /* launching into (or along) the wall only sticks to it: bounce
-             * away from the wall instead. a joystick direction with an
-             * away-from-wall component still wins. */
-            if (bx * ruby_wall_nx + by * ruby_wall_ny < 0.1) {
+            /* the joystick direction wins: jumping into an obstacle flies
+             * forward over it; only an arena edge (which cannot be jumped
+             * over) or a directionless launch escapes along the normal. */
+            double dot = bx * ruby_wall_nx + by * ruby_wall_ny;
+            if (dot < 0 && ruby_aim_idx >= 0) {
+                ruby_jump_skip = 1;
+            } else if (dot < 0.1) {
                 bx = ruby_wall_nx;
                 by = ruby_wall_ny;
             }
-            double sp = joy_speed * CUBE_SPEED_MULT * 1.35;
+            double sp = joy_speed * CUBE_SPEED_MULT * 1.485;
             ruby_bounce_vx = bx * sp;
             ruby_bounce_vy = by * sp;
             ruby_run_dir_x = bx;
             ruby_run_dir_y = by;
             ruby_boost_t = 0;
+            ruby_bounce_cd = RUBY_BOUNCE_CD;
             ability_snd(JUMP_SOUND);
         }
         return;
@@ -180,16 +191,16 @@ static void tick_ruby_run(void) {
     if (ruby_run_speed < settle) {
         ruby_run_speed = fmin(settle, ruby_run_speed + joy_speed * CUBE_SPEED_MULT * 0.9 * dt);
     }
-    /* after a bounce the run speed smoothly surges by 35% over 1.5
+    /* after a bounce the run speed smoothly surges by 45% over 1.5
      * seconds, then eases back to the normal run speed. */
     double boost_f = 1.0;
     if (ruby_boost_t >= 0) {
         ruby_boost_t = ruby_boost_t + dt;
         if (ruby_boost_t < 1.5) {
             double u = ruby_boost_t / 1.5;
-            boost_f = 1 + 0.35 * (u * u * (3 - 2 * u));
+            boost_f = 1 + 0.45 * (u * u * (3 - 2 * u));
         } else if (ruby_boost_t < 2.25) {
-            boost_f = 1.35 - 0.35 * ((ruby_boost_t - 1.5) / 0.75);
+            boost_f = 1.45 - 0.45 * ((ruby_boost_t - 1.5) / 0.75);
         } else {
             ruby_boost_t = -1;
         }
@@ -201,7 +212,7 @@ static void tick_ruby_run(void) {
         /* slide along a wall instead of pressing into it: drop the
          * into-wall velocity component while beside the wall. */
         double wnx = 0, wny = 0;
-        if (ruby_near_wall(&wnx, &wny) == 1) {
+        if (ruby_jump_skip < 0 && ruby_near_wall(&wnx, &wny) == 1) {
             double into = ruby_override_vx * wnx + ruby_override_vy * wny;
             if (into < 0) {
                 ruby_override_vx = ruby_override_vx - wnx * into;
@@ -218,6 +229,10 @@ static void tick_ruby_run(void) {
             ruby_bounce_vx = 0;
             ruby_bounce_vy = 0;
         }
+        if (bs * k < 50) {
+            /* the jump flight is over: collisions apply again. */
+            ruby_jump_skip = -1;
+        }
     }
     /* riding over the enemy while running deals damage (repeatedly, on a
      * short cooldown, with a grace radius so fast passes still connect)
@@ -229,11 +244,11 @@ static void tick_ruby_run(void) {
         enemy_apply_damage(RUBY_RUN_HIT_DAMAGE);
         ruby_run_hit_cd = RUBY_RUN_HIT_CD;
         if (el > 0.001) {
-            enemy->x = enemy->x + (ex / el) * 45;
-            enemy->y = enemy->y + (ey / el) * 45;
+            enemy->x = enemy->x + (ex / el) * 20;
+            enemy->y = enemy->y + (ey / el) * 20;
         } else {
-            enemy->x = enemy->x + ruby_run_dir_x * 45;
-            enemy->y = enemy->y + ruby_run_dir_y * 45;
+            enemy->x = enemy->x + ruby_run_dir_x * 20;
+            enemy->y = enemy->y + ruby_run_dir_y * 20;
         }
         ability_snd(JUMP_SOUND);
     }
@@ -557,6 +572,8 @@ static void ruby_cycle_form(void) {
     ruby_wall_nx = 0;
     ruby_wall_ny = 1;
     ruby_boost_t = -1;
+    ruby_bounce_cd = 0;
+    ruby_jump_skip = -1;
 }
 
 /* ruby switch pad: the same transformation cycle - first press stone,

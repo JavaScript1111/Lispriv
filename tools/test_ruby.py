@@ -97,7 +97,7 @@ int main(void) {
     { double ex0 = enemy->x;
       tick_second_super();
       assert(fabs(enemy->hp - 95) < 1e-6);
-      assert(enemy->x > ex0 + 40);
+      assert(enemy->x > ex0 + 15);
       assert(ruby_bounce_vx == 0 && ruby_boost_t < 0); }
     { double after_hit = enemy->hp;
       tick_second_super();
@@ -107,10 +107,10 @@ int main(void) {
     { double pl = punch_left;
       fire_punch();
       assert(punch_left == pl && ruby_run_aim_t == 0); }
-    /* all damage taken while running is reduced by 60%. */
+    /* all damage taken while running is reduced by 70%. */
     dodge_invuln = 0; player_block = 0;
     player->hp = 50; take_damage(10);
-    assert(fabs(player->hp - 46) < 1e-6);
+    assert(fabs(player->hp - 47) < 1e-6);
     /* during the brief bounce stop, 90% of damage is absorbed. */
     ruby_run_aim_t = 1; player->hp = 50; take_damage(10);
     assert(fabs(player->hp - 49) < 1e-6);
@@ -125,41 +125,47 @@ int main(void) {
     player->x = 500 - 40 - player->size - 10; player->y = 300;
     { double nx = 0, ny = 0;
       assert(ruby_near_wall(&nx, &ny) == 1 && nx < -0.9 && fabs(ny) < 0.1); }
-    /* beside a wall an attack press stops briefly, then bounces. with the
-     * joystick pushed into the wall the bounce escapes along the wall
-     * normal instead of sticking to it; with the joystick away it follows
-     * the joystick. */
+    /* beside an obstacle an attack press stops briefly, then jumps. with
+     * the joystick pushed into the obstacle the jump flies forward over
+     * it; with the joystick away it follows the joystick. */
     ice_reset(); IceBlock *w0 = &ice_blocks[0];
     w0->on = 1; w0->wall = 1; w0->a = 1; w0->x = 500; w0->y = 300; w0->rx = 60; w0->ry = 30;
     player->x = 500 - 60 - player->size - 5; player->y = 300; player->angle = 0;
     { double nx = 0, ny = 0;
       assert(ruby_near_wall(&nx, &ny) == 1 && nx < -0.9 && fabs(ny) < 0.1); }
-    joy.dx = 1; joy.dy = 0; /* into the wall */
+    joy.dx = 1; joy.dy = 0; /* into the wall: jump forward over it */
     fire_punch();
-    assert(ruby_run_aim_t == RUBY_RUN_AIM_TIME && ruby_bounce_vx == 0 && ruby_wall_nx < -0.9);
+    assert(ruby_run_aim_t == RUBY_RUN_AIM_TIME && ruby_bounce_vx == 0 && ruby_wall_nx < -0.9 && ruby_aim_idx >= 0);
     for (int i = 0; i < 10; i++) tick_second_super();
-    assert(ruby_bounce_vx < -30 && fabs(ruby_override_vx) < 1.0); /* joystick held into the wall: anti-stick cancels the into-wall component */
-    /* after the bounce the run speed smoothly surges +35% over 1.5s, then
-     * eases back to the normal run speed. */
-    assert(ruby_boost_t >= 0);
-    enemy->x = -1000; enemy->y = -1000;
-    joy.dx = -1; joy.dy = 0;
-    for (int i = 0; i < 15; i++) tick_second_super();
-    { double settle = joy_speed * CUBE_SPEED_MULT * 1.785;
-      assert(ruby_override_vx < -settle * 1.1);
-      for (int i = 0; i < 40; i++) tick_second_super();
-      assert(ruby_boost_t < 0 && fabs(ruby_override_vx + settle) < 3.0); }
+    assert(ruby_bounce_vx > 30 && ruby_jump_skip >= 0);
+    /* the bounce cooldown blocks an immediate second attack-bounce. */
+    assert(ruby_bounce_cd > 0);
+    fire_punch();
+    assert(ruby_run_aim_t == 0);
+    for (int i = 0; i < 10; i++) tick_second_super();
+    assert(ruby_bounce_cd <= 0);
     joy.dx = -1; joy.dy = 0; /* away from the wall: joystick wins */
     fire_punch();
     assert(ruby_run_aim_t == RUBY_RUN_AIM_TIME && ruby_bounce_vx == 0);
     for (int i = 0; i < 10; i++) tick_second_super();
-    assert(ruby_bounce_vx < -30);
+    assert(ruby_bounce_vx < -30 && ruby_jump_skip < 0);
     /* no sticking: steering into the wall slides along it instead of
      * pressing in - the into-wall velocity component is removed. */
     ruby_bounce_vx = 0; ruby_bounce_vy = 0;
     joy.dx = 1; joy.dy = 0;
     for (int i = 0; i < 8; i++) tick_second_super();
     assert(ruby_override_on == 1 && fabs(ruby_override_vx) < 1.0);
+    /* after the bounce the run speed smoothly surges +45% over 1.5s, then
+     * eases back to the normal run speed. */
+    assert(ruby_boost_t >= 0);
+    enemy->x = -1000; enemy->y = -1000;
+    ice_reset(); player->x = battle_world_w() * 0.5; player->y = battle_world_h() * 0.5;
+    joy.dx = -1; joy.dy = 0;
+    for (int i = 0; i < 15; i++) tick_second_super();
+    { double settle = joy_speed * CUBE_SPEED_MULT * 1.785;
+      assert(ruby_override_vx < -settle * 1.1);
+      for (int i = 0; i < 40; i++) tick_second_super();
+      assert(ruby_boost_t < 0 && fabs(ruby_override_vx + settle) < 3.0); }
     ice_reset();
     /* the run expires after about RUBY_RUN_TIME and the normal pad
      * control comes back. */

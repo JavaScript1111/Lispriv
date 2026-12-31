@@ -437,8 +437,15 @@ static void move_player(void) {
         if (jm > 0.15) {
             player->angle = atan2(joy.dy, joy.dx);
         }
-        ice_move_body(&player->x, &player->y, player_half(),
-                      player->x + ruby_override_vx * dt, player->y + ruby_override_vy * dt);
+        if (ruby_jump_skip >= 0) {
+            /* mid-jump over an obstacle: fly straight (the arena border
+             * clamps below still apply, so the run never leaves the map). */
+            player->x = player->x + ruby_override_vx * dt;
+            player->y = player->y + ruby_override_vy * dt;
+        } else {
+            ice_move_body(&player->x, &player->y, player_half(),
+                          player->x + ruby_override_vx * dt, player->y + ruby_override_vy * dt);
+        }
         if (player->x < player->size) player->x = player->size;
         if (player->x > battle_world_w() - player->size) player->x = battle_world_w() - player->size;
         if (player->y < player->size) player->y = player->size;
@@ -447,7 +454,8 @@ static void move_player(void) {
         player_walk_move(player_walk_speed());
     }
     tick_punch_lunge();
-    ice_push_point(&player->x, &player->y, player_half());
+    if (ruby_jump_skip < 0)
+        ice_push_point(&player->x, &player->y, player_half());
     {
         double x0 = player->x;
         double y0 = player->y;

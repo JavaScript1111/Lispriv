@@ -90,12 +90,15 @@ static void fire_punch(void) {
     if (player_class == CLASS_RUBY && ruby_form == RUBY_FORM_NORMAL && ruby_run_t > 0 &&
         death_active() == 0 && player_stun <= 0 && player_freeze <= 0) {
         double nx = 0, ny = 0;
-        if (ruby_near_wall(&nx, &ny) == 1) {
-            /* attack beside a wall while running: stop briefly, then bounce
-             * toward the joystick direction (handled in tick_ruby_run). */
+        if (ruby_run_aim_t <= 0 && ruby_bounce_cd <= 0 && ruby_near_wall(&nx, &ny) == 1) {
+            /* attack beside an obstacle while running: stop briefly, then
+             * jump toward the joystick direction (handled in tick_ruby_run).
+             * the bounce cooldown stops double-taps from re-triggering. */
             ruby_run_aim_t = RUBY_RUN_AIM_TIME;
             ruby_wall_nx = nx;
             ruby_wall_ny = ny;
+            ruby_aim_idx = ruby_wall_idx;
+            ruby_jump_skip = -1;
             ruby_bounce_vx = 0;
             ruby_bounce_vy = 0;
             ds_log("ruby wall bounce");

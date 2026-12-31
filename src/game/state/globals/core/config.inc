@@ -143,6 +143,7 @@ double ruby_override_on, ruby_override_vx, ruby_override_vy;
 double ruby_run_t, ruby_run_hit_cd;
 double ruby_wall_nx, ruby_wall_ny;
 double ruby_boost_t;
+double ruby_bounce_cd, ruby_wall_idx, ruby_aim_idx, ruby_jump_skip;
 double ruby_drain_t;
 double ruby_push_t, ruby_push_x, ruby_push_y, ruby_push_dx, ruby_push_dy;
 /* ruby invisibility: remaining seconds while hidden from foes. */
