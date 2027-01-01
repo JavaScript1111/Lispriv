@@ -1,7 +1,14 @@
 /* cpu framebuffer graphics backend implementing shared ds_vk_* hooks. */
 
+/* defined in autoscale.inc, which this translation unit includes later. */
+void ds_graphics_autoscale_enable(int on);
+void ds_graphics_force_pixel_scale(int scale);
+
 static uint32_t *pc_fb;
 static int pc_fb_w, pc_fb_h;
+static uint32_t *pc_out; /* full-size upscale target when the fb is scaled down */
+static int pc_out_w, pc_out_h;
+static float pc_sx = 1.0f, pc_sy = 1.0f; /* logical -> internal fb vertex scale */
 static int pc_clip_x0, pc_clip_y0, pc_clip_x1, pc_clip_y1;
 static uint32_t *pc_font_tex;
 static int pc_font_w, pc_font_h;
@@ -11,6 +18,11 @@ static uint32_t *pc_smaa_scratch;
 static size_t pc_smaa_cap;
 
 static void pc_set_clip(float x, float y, float w, float h) {
+    /* scissor rects arrive in logical (window) coords; clip in fb space. */
+    x *= pc_sx;
+    y *= pc_sy;
+    w *= pc_sx;
+    h *= pc_sy;
     if (w <= 0.0f || h <= 0.0f) {
         pc_clip_x0 = 0;
         pc_clip_y0 = 0;
@@ -109,26 +121,43 @@ static int ds_vk_init_backend(ANativeWindow *window) {
     pc_gfx_fail[0] = '\0';
     vk_sw_recreates = 0;
     ds_log("renderer: PC software rasterizer");
+    {
+        /* cpu rendering at full window size can starve weak laptops, so the
+         * internal resolution adapts to the measured frame time. env vars
+         * lock it for benchmarks and tests. */
+        const char *force = getenv("CB4_FORCE_SCALE");
+        const char *off = getenv("CB4_NO_AUTOSCALE");
+        if (force && force[0] >= '1' && force[0] <= '9')
+            ds_graphics_force_pixel_scale(force[0] - '0');
+        else if (!off)
+            ds_graphics_autoscale_enable(1);
+    }
     return 1;
 }
 
 static int ds_vk_begin_frame_backend(uint32_t w, uint32_t h, uint32_t ow, uint32_t oh) {
-    (void)ow;
-    (void)oh;
-    if (w < 1 || h < 1 || w > 8192 || h > 8192)
+    if (ow < 1)
+        ow = w;
+    if (oh < 1)
+        oh = h;
+    if (w < 1 || h < 1 || w > 8192 || h > 8192 || ow > 8192 || oh > 8192)
         return 0;
-    if ((int)w != pc_fb_w || (int)h != pc_fb_h) {
-        uint32_t *nb = (uint32_t *)realloc(pc_fb, (size_t)w * (size_t)h * sizeof(uint32_t));
+    /* rasterize into the (possibly scaled-down) internal buffer; the
+     * caller presents an upscaled copy at w x h. */
+    pc_sx = (float)ow / (float)w;
+    pc_sy = (float)oh / (float)h;
+    if ((int)ow != pc_fb_w || (int)oh != pc_fb_h) {
+        uint32_t *nb = (uint32_t *)realloc(pc_fb, (size_t)ow * (size_t)oh * sizeof(uint32_t));
         if (!nb) {
             ds_vk_note_failure("framebuffer alloc", 0);
             return 0;
         }
         pc_fb = nb;
-        pc_fb_w = (int)w;
-        pc_fb_h = (int)h;
-        vk_sw_extent.width = w;
-        vk_sw_extent.height = h;
+        pc_fb_w = (int)ow;
+        pc_fb_h = (int)oh;
     }
+    vk_sw_extent.width = ow;
+    vk_sw_extent.height = oh;
     return 1;
 }
 
@@ -195,6 +224,10 @@ static void ds_vk_shutdown_backend(void) {
     free(pc_fb);
     pc_fb = NULL;
     pc_fb_w = pc_fb_h = 0;
+    free(pc_out);
+    pc_out = NULL;
+    pc_out_w = pc_out_h = 0;
+    pc_sx = pc_sy = 1.0f;
     for (slot = 0; slot < 2; slot++) {
         free(pc_font_tex_slots[slot]);
         pc_font_tex_slots[slot] = NULL;

@@ -38,6 +38,13 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
     int solid, opaque_col;
     int software_msaa;
 
+    /* internal render scale: vertices arrive in logical (window) coords. */
+    a.x *= pc_sx;
+    a.y *= pc_sy;
+    b.x *= pc_sx;
+    b.y *= pc_sy;
+    c.x *= pc_sx;
+    c.y *= pc_sy;
     area = (double)pc_edge(a.x, a.y, b.x, b.y, c.x, c.y);
     if (area > -1e-6 && area < 1e-6)
         return;
@@ -90,6 +97,13 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
     solid = pipeline == 0 && a.c == b.c && a.c == c.c;
     opaque_col = solid && (a.c >> 24) == 0xff;
     software_msaa = ds_graphics_quality_mode() == 1;
+    /* barycentric margins for the msaa shortcut in the pixel loop: a pixel
+     * centre whose weights beat these stays inside (or outside) at every
+     * sub-sample offset (max 0.354px), so coverage needs no resolves. */
+    double msaa_m0 = 0.36 * sqrt(dw0dx * dw0dx + dw0dy * dw0dy) + 1e-6;
+    double msaa_m1 = 0.36 * sqrt(dw1dx * dw1dx + dw1dy * dw1dy) + 1e-6;
+    double msaa_m2 = 0.36 * sqrt((dw0dx + dw1dx) * (dw0dx + dw1dx) +
+                                 (dw0dy + dw1dy) * (dw0dy + dw1dy)) + 1e-6;
 
     u0 = u1 = u2 = v0 = v1 = v2 = 0.0;
     if (pipeline != 0) {
@@ -103,6 +117,10 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
 
     w0 = (double)pc_edge(b.x, b.y, c.x, c.y, (float)minx + 0.5f, (float)miny + 0.5f) * inv;
     w1 = (double)pc_edge(c.x, c.y, a.x, a.y, (float)minx + 0.5f, (float)miny + 0.5f) * inv;
+    {
+        /* loop-invariant uv steps (were recomputed for every pixel). */
+        float dudx = (float)(dw0dx * (u0 - u2) + dw1dx * (u1 - u2));
+        float dvdx = (float)(dw0dx * (v0 - v2) + dw1dx * (v1 - v2));
 
     for (y = miny; y <= maxy; y++) {
         uint32_t *row = pc_fb + (size_t)y * (size_t)pc_fb_w;
@@ -125,6 +143,13 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
                  * fast opaque path. */
                 static const float sample[4][2] = {{0.25f, 0.25f}, {0.75f, 0.25f},
                                                     {0.25f, 0.75f}, {0.75f, 0.75f}};
+                /* interior/exterior pixels skip the coverage resolves:
+                 * only real edge pixels are near a barycentric zero. */
+                if (rw0 > msaa_m0 && rw1 > msaa_m1 && 1.0 - rw0 - rw1 > msaa_m2) {
+                    covered = 4;
+                } else if (rw0 < -msaa_m0 && rw1 < -msaa_m1 && 1.0 - rw0 - rw1 < -msaa_m2) {
+                    covered = 0;
+                } else {
                 covered = 0;
                 for (int q = 0; q < 4; q++) {
                     double q0 = (double)pc_edge(b.x, b.y, c.x, c.y, (float)x + sample[q][0],
@@ -133,6 +158,7 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
                                                 (float)y + sample[q][1]) * inv;
                     if (q0 >= -1e-6 && q1 >= -1e-6 && 1.0 - q0 - q1 >= -1e-6)
                         covered++;
+                }
                 }
             } else if (rw0 < -1e-6 || rw1 < -1e-6 || (1.0 - rw0 - rw1) < -1e-6) {
                 covered = 0;
@@ -145,8 +171,8 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
                 bb += dbdx;
                 al += dadx;
                 if (pipeline != 0) {
-                    uu += (float)(dw0dx * (u0 - u2) + dw1dx * (u1 - u2));
-                    vv += (float)(dw0dx * (v0 - v2) + dw1dx * (v1 - v2));
+                    uu += dudx;
+                    vv += dvdx;
                 }
                 continue;
             }
@@ -188,11 +214,17 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
                     if (ta == 0) {
                         /* skip transparent texels. */
                     } else if (pipeline == 1) {
-                        sr = pc_div255(sr * (tc & 0xffu));
-                        sg = pc_div255(sg * ((tc >> 8) & 0xffu));
-                        sb = pc_div255(sb * ((tc >> 16) & 0xffu));
-                        sa = pc_div255(sa * ta);
-                        pc_blend_pixel(&row[x], sr, sg, sb, sa);
+                        if (ta == 255 && sa == 255 && covered == 4 && sr == 255 && sg == 255 && sb == 255) {
+                            /* opaque texel with white tint: the blend below
+                             * would write exactly tc. */
+                            row[x] = tc;
+                        } else {
+                            sr = pc_div255(sr * (tc & 0xffu));
+                            sg = pc_div255(sg * ((tc >> 8) & 0xffu));
+                            sb = pc_div255(sb * ((tc >> 16) & 0xffu));
+                            sa = pc_div255(sa * ta);
+                            pc_blend_pixel(&row[x], sr, sg, sb, sa);
+                        }
                     } else {
                         sa = pc_div255(sa * ta);
                         pc_blend_pixel(&row[x], sr, sg, sb, sa);
@@ -208,12 +240,13 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
             bb += dbdx;
             al += dadx;
             if (pipeline != 0) {
-                uu += (float)(dw0dx * (u0 - u2) + dw1dx * (u1 - u2));
-                vv += (float)(dw0dx * (v0 - v2) + dw1dx * (v1 - v2));
+                uu += dudx;
+                vv += dvdx;
             }
         }
         w0 += dw0dy;
         w1 += dw1dy;
+    }
     }
 }
 
@@ -221,6 +254,14 @@ static void pc_tri(int pipeline, const uint32_t *tex, int tw, int th, GeoVert a,
 static int pc_quad_aa(int pipeline, const uint32_t *tex, int tw, int th, GeoVert v0, GeoVert v1, GeoVert v2,
                       GeoVert v3) {
     float x0, x1, y0, y1;
+    v0.x *= pc_sx;
+    v0.y *= pc_sy;
+    v1.x *= pc_sx;
+    v1.y *= pc_sy;
+    v2.x *= pc_sx;
+    v2.y *= pc_sy;
+    v3.x *= pc_sx;
+    v3.y *= pc_sy;
     int minx, maxx, miny, maxy, x, y;
     uint32_t col = v0.c;
     unsigned sr, sg, sb, sa;
@@ -343,7 +384,14 @@ static uint8_t *pc_msaa_buf = NULL;
 static size_t pc_msaa_cap = 0;
 
 static void pc_tri_mask(GeoVert a, GeoVert b, GeoVert c, int *bminx, int *bminy, int *bmaxx, int *bmaxy) {
-    double area = (double)pc_edge(a.x, a.y, b.x, b.y, c.x, c.y);
+    double area;
+    a.x *= pc_sx;
+    a.y *= pc_sy;
+    b.x *= pc_sx;
+    b.y *= pc_sy;
+    c.x *= pc_sx;
+    c.y *= pc_sy;
+    area = (double)pc_edge(a.x, a.y, b.x, b.y, c.x, c.y);
     double inv;
     float minxf, maxxf, minyf, maxyf;
     int minx, maxx, miny, maxy, x, y;
@@ -369,22 +417,49 @@ static void pc_tri_mask(GeoVert a, GeoVert b, GeoVert c, int *bminx, int *bminy,
     if (miny < *bminy) *bminy = miny;
     if (maxx > *bmaxx) *bmaxx = maxx;
     if (maxy > *bmaxy) *bmaxy = maxy;
-    for (y = miny; y <= maxy; y++) {
-        uint8_t *mrow = pc_msaa_buf + (size_t)y * (size_t)pc_fb_w;
-        for (x = minx; x <= maxx; x++) {
-            uint8_t m = mrow[x];
-            if (m == 0x0fu)
-                continue;
-            for (int q = 0; q < 4; q++) {
-                double q0, q1;
-                if (m & (uint8_t)(1u << q))
+    {
+        /* barycentric margins: samples sit at most 0.25px from the pixel
+         * centre per axis, so a centre weight beyond the margin is inside
+         * (or outside) at every sample and needs no edge resolves. */
+        double dw0dx = -(double)(c.y - b.y) * inv;
+        double dw0dy = (double)(c.x - b.x) * inv;
+        double dw1dx = -(double)(a.y - c.y) * inv;
+        double dw1dy = (double)(a.x - c.x) * inv;
+        double dw2dx = -(dw0dx + dw1dx);
+        double dw2dy = -(dw0dy + dw1dy);
+        double mg0 = 0.25 * (fabs(dw0dx) + fabs(dw0dy)) + 1e-6;
+        double mg1 = 0.25 * (fabs(dw1dx) + fabs(dw1dy)) + 1e-6;
+        double mg2 = 0.25 * (fabs(dw2dx) + fabs(dw2dy)) + 1e-6;
+        double w0 = (double)pc_edge(b.x, b.y, c.x, c.y, (float)minx + 0.5f, (float)miny + 0.5f) * inv;
+        double w1 = (double)pc_edge(c.x, c.y, a.x, a.y, (float)minx + 0.5f, (float)miny + 0.5f) * inv;
+        for (y = miny; y <= maxy; y++) {
+            uint8_t *mrow = pc_msaa_buf + (size_t)y * (size_t)pc_fb_w;
+            double rw0 = w0, rw1 = w1;
+            for (x = minx; x <= maxx; x++, rw0 += dw0dx, rw1 += dw1dx) {
+                uint8_t m = mrow[x];
+                double rw2;
+                if (m == 0x0fu)
                     continue;
-                q0 = (double)pc_edge(b.x, b.y, c.x, c.y, (float)x + sample[q][0], (float)y + sample[q][1]) * inv;
-                q1 = (double)pc_edge(c.x, c.y, a.x, a.y, (float)x + sample[q][0], (float)y + sample[q][1]) * inv;
-                if (q0 >= -1e-6 && q1 >= -1e-6 && 1.0 - q0 - q1 >= -1e-6)
-                    m |= (uint8_t)(1u << q);
+                rw2 = 1.0 - rw0 - rw1;
+                if (rw0 > mg0 && rw1 > mg1 && rw2 > mg2) {
+                    mrow[x] = 0x0fu;
+                    continue;
+                }
+                if (rw0 < -mg0 && rw1 < -mg1 && rw2 < -mg2)
+                    continue;
+                for (int q = 0; q < 4; q++) {
+                    double q0, q1;
+                    if (m & (uint8_t)(1u << q))
+                        continue;
+                    q0 = (double)pc_edge(b.x, b.y, c.x, c.y, (float)x + sample[q][0], (float)y + sample[q][1]) * inv;
+                    q1 = (double)pc_edge(c.x, c.y, a.x, a.y, (float)x + sample[q][0], (float)y + sample[q][1]) * inv;
+                    if (q0 >= -1e-6 && q1 >= -1e-6 && 1.0 - q0 - q1 >= -1e-6)
+                        m |= (uint8_t)(1u << q);
+                }
+                mrow[x] = m;
             }
-            mrow[x] = m;
+            w0 += dw0dy;
+            w1 += dw1dy;
         }
     }
 }
@@ -468,12 +543,29 @@ static void pc_render_frame(void) {
     size_t i;
     if (!b || b->width < 1 || b->height < 1)
         return;
-    if (!pc_fb || pc_fb_w != b->width || pc_fb_h != b->height)
-        if (!ds_vk_begin_frame_backend((uint32_t)b->width, (uint32_t)b->height, (uint32_t)b->width,
-                                       (uint32_t)b->height))
-            return;
-    b->pixels = pc_fb;
-    b->stride = pc_fb_w;
+    {
+        /* internal buffer size for the current pixel scale. */
+        uint32_t s = (uint32_t)ds_graphics_pixel_scale();
+        uint32_t ow = (uint32_t)b->width / s, oh = (uint32_t)b->height / s;
+        if (ow < 1)
+            ow = 1;
+        if (oh < 1)
+            oh = 1;
+        if (!pc_fb || pc_fb_w != (int)ow || pc_fb_h != (int)oh)
+            if (!ds_vk_begin_frame_backend((uint32_t)b->width, (uint32_t)b->height, ow, oh))
+                return;
+    }
+    /* present buffer: the raw fb at scale 1, the upscaled copy otherwise. */
+    if (pc_fb_w == b->width && pc_fb_h == b->height) {
+        b->pixels = pc_fb;
+        b->stride = pc_fb_w;
+    } else if (pc_out) {
+        b->pixels = pc_out;
+        b->stride = pc_out_w;
+    } else {
+        b->pixels = pc_fb;
+        b->stride = pc_fb_w;
+    }
     if (pc_headless_skip_raster)
         return;
     pc_set_clip(0, 0, 0, 0);
@@ -639,4 +731,35 @@ static void pc_render_frame(void) {
         pc_draw_range(pipeline, tex, tw, th, is, geo_in - is);
     }
     pc_smaa_filter();
+    if (pc_fb_w != b->width || pc_fb_h != b->height) {
+        /* nearest-neighbour upscale of the scaled-down internal buffer. */
+        int y, x, sy, prev_sy = -1;
+        unsigned step;
+        if (pc_out_w != b->width || pc_out_h != b->height) {
+            uint32_t *nb = (uint32_t *)realloc(pc_out, (size_t)b->width * (size_t)b->height * sizeof(uint32_t));
+            if (!nb)
+                return;
+            pc_out = nb;
+            pc_out_w = b->width;
+            pc_out_h = b->height;
+        }
+        step = (unsigned)(((uint64_t)(uint32_t)pc_fb_w << 16) / (uint32_t)b->width);
+        for (y = 0; y < b->height; y++) {
+            uint32_t *row = pc_out + (size_t)y * (size_t)b->width;
+            const uint32_t *srow;
+            unsigned fx;
+            sy = (int)(((uint64_t)(uint32_t)y * (uint32_t)pc_fb_h) / (uint32_t)b->height);
+            if (sy == prev_sy) {
+                memcpy(row, row - b->width, (size_t)b->width * sizeof(uint32_t));
+                continue;
+            }
+            prev_sy = sy;
+            srow = pc_fb + (size_t)sy * (size_t)pc_fb_w;
+            fx = 0;
+            for (x = 0; x < b->width; x++, fx += step)
+                row[x] = srow[fx >> 16];
+        }
+        b->pixels = pc_out;
+        b->stride = pc_out_w;
+    }
 }

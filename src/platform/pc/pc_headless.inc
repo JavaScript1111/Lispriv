@@ -361,7 +361,7 @@ static int pc_run_headless(PcArgs *args) {
     }
     for (frame = 0; frame < args->frames; frame++) {
         uint64_t t0 = args->pace_ms > 0 ? monotonic_ns() : 0;
-        int need_pixels = (frame == 0 || frame + 1 == args->frames);
+        int need_pixels = (frame == 0 || frame + 1 == args->frames || args->raster_all);
         int i;
         for (i = 0; i < pc_event_count; i++) {
             if (pc_events[i].frame == frame)

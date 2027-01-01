@@ -10,6 +10,7 @@ typedef struct {
     int frames;
     int warmup;
     int pace_ms;
+    int raster_all;
     int width, height;
     int headless;
     int verbose;
@@ -96,6 +97,8 @@ static void pc_args_parse(const char *cmdline, PcArgs *a) {
             if (a->pace_ms < 0)
                 a->pace_ms = 0;
             i++;
+        } else if (strcmp(k, "--raster-all") == 0) {
+            a->raster_all = 1;
         } else if (strcmp(k, "--size") == 0) {
             int w = 0, h = 0;
             if (sscanf(v, "%dx%d", &w, &h) == 2 && w >= 200 && h >= 200 && w <= 4096 && h <= 4096) {
