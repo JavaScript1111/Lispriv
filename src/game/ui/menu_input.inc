@@ -248,11 +248,22 @@ static void login_open(void) {
     login_field = 1;
     login_status = 0;
     login_local_mode = 0;
-    login_nick = "";
-    login_pass = "";
+    /* a remembered account restored at startup pre-fills its fields, so
+     * re-entering the game asks only for the extra password when one is
+     * set instead of throwing the whole form at the player every launch. */
+    if (net_login_status() == 2 && net_local_profile_active() == 0 && net_login_nick()[0]) {
+        snprintf(login_nick_buf, sizeof(login_nick_buf), "%s", net_login_nick());
+        snprintf(login_pass_buf, sizeof(login_pass_buf), "%s", net_login_pass());
+        login_nick = login_nick_buf;
+        login_pass = login_pass_buf;
+    } else {
+        login_nick = "";
+        login_pass = "";
+    }
     login_pin2 = "";
-        /* reset consent checkbox on every login screen entry. */
-        login_consent = 0;
+    login_pin2_buf[0] = '\0';
+    /* the consent checkbox follows the stored consent. */
+    login_consent = consent_ok();
     keyboard_clear();
     keyboard_hide();
 }
@@ -284,6 +295,19 @@ static void login_finish(double res) {
 
 static void login_do(void) {
     login_sync_field();
+    /* fields left empty fall back to the remembered account restored at
+     * startup, so re-entry never demands retyping nick and password. */
+    if (login_local_mode == 0 && net_login_status() == 2 && net_local_profile_active() == 0 &&
+        net_login_nick()[0]) {
+        if (str_len(login_nick) == 0) {
+            snprintf(login_nick_buf, sizeof(login_nick_buf), "%s", net_login_nick());
+            login_nick = login_nick_buf;
+        }
+        if (str_len(login_pass) == 0) {
+            snprintf(login_pass_buf, sizeof(login_pass_buf), "%s", net_login_pass());
+            login_pass = login_pass_buf;
+        }
+    }
     if (str_len(login_nick) == 0) {
         login_status = 5;
         keyboard_hide();
@@ -316,6 +340,15 @@ static void login_do(void) {
     if (login_consent != 1) {
         login_status = 8;
         keyboard_hide();
+        return;
+    }
+    /* remembered account + correct extra password: the cached sign-in was
+     * already restored at startup, so unlock locally instead of forcing a
+     * fresh cloud sign-in on every launch. */
+    if (net_load_pin2() > 0 && net_local_profile_active() == 0 && net_login_status() == 2 &&
+        net_login_nick()[0] && strcmp(login_nick, net_login_nick()) == 0 &&
+        pin2_hash(login_pin2) == net_load_pin2()) {
+        login_finish(2);
         return;
     }
 #ifdef CB_ASYNC_LOGIN

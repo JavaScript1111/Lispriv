@@ -2254,8 +2254,8 @@ static void test_legal(void) {
     assert(docs_open == 1 && docs_page == LEGAL_PAGE_CONSENT - 2 && str_eq(login_nick, "tester") == 1);
     docs_close();
     login_open();
-    /* the checkbox resets on every entry, even after consent was given. */
-    assert(login_consent == 0);
+    /* the checkbox follows the stored consent on re-entry. */
+    assert(login_consent == consent_ok());
 
         /* a player who signed in before consent existed is asked in the lobby, once. */
     stub_pd_ver = 0;

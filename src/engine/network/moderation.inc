@@ -198,6 +198,7 @@ void net_autologin(const char *url) {
     lg_unlock();
     f = fopen(path, "r");
     if (!f) {
+        LOG("autologin: no saved session file at '%s'", path);
         net_local_profile_restore();
         return;
     }
