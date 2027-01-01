@@ -71,13 +71,8 @@ static void hack_reset(void) {
      * wide screen, or below the hacker console on a portrait phone. */
     hack_term_x[0] = 8;
     hack_term_y[0] = hack_term_head() + 6;
-#ifdef CB_PC
-    hack_term_x[1] = screen_w - hack_term_w() - 12;
-    hack_term_y[1] = hack_term_head() + 6;
-#else
     hack_term_x[1] = 8;
     hack_term_y[1] = screen_h * 0.46;
-#endif
     hack_term_x[2] = hack_term_x[1];
     hack_term_y[2] = hack_term_y[1];
     hack_drag_win = -1;

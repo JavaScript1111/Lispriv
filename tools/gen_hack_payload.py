@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Builds the H4c4k0r raid payload scripts shipped in assets/hack/.
+"""Builds the H4c4k0r raid payload script shipped in assets/hack/.
 
-The raid scene in the game "loads" a hacker script at round start: the PC
-build reads the .so container, phones read the .bin one. Both files carry the
-same little command table in different containers, so the event code parses
-one format and only the magic/platform byte differs.
+The raid scene in the game "loads" a hacker script at round start: phones
+read the .bin container, which carries a little command table the event
+code parses and validates (magic/platform byte + checksum).
 
 Layout (v1, every field one byte unless noted):
-  0  magic[8]      "H4CKSO1\\0" (PC) or "H4CKBIN1" (phone)
-  8  platform      2 = PC, 1 = phone
+  0  magic[8]      "H4CKBIN1" (phone)
+  8  platform      1 = phone
   9  version       1
  10  cmd_count
  11  cmds[]        id, kind (1 = event prop, 2 = custom cloud/tornado), life_s
@@ -58,17 +57,14 @@ def payload(magic: bytes, platform: int) -> bytes:
     return bytes(body)
 
 
-PC = payload(b"H4CKSO1\0", 2)
 PHONE = payload(b"H4CKBIN1", 1)
 
 
 def write_all() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "h4c4k0r.so").write_bytes(PC)
     (OUT / "h4c4k0r.bin").write_bytes(PHONE)
 
 
 if __name__ == "__main__":
     write_all()
-    for name, blob in (("h4c4k0r.so", PC), ("h4c4k0r.bin", PHONE)):
-        print(f"{name}: {len(blob)} bytes, checksum {blob[-1]:02x}")
+    print(f"h4c4k0r.bin: {len(PHONE)} bytes, checksum {PHONE[-1]:02x}")

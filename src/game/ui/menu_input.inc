@@ -2,15 +2,9 @@
 /* the http authentication sequence can take several network timeouts. it must
  * never run on the thread responsible for drawing and android input. only one
  * request may exist: net_auth also changes the active session and progress. */
-#ifdef _WIN32
-static SRWLOCK login_job_lock = SRWLOCK_INIT;
-#define login_lock() AcquireSRWLockExclusive(&login_job_lock)
-#define login_unlock() ReleaseSRWLockExclusive(&login_job_lock)
-#else
 static pthread_mutex_t login_job_lock = PTHREAD_MUTEX_INITIALIZER;
 #define login_lock() pthread_mutex_lock(&login_job_lock)
 #define login_unlock() pthread_mutex_unlock(&login_job_lock)
-#endif
 static int login_job_state; /* 0 idle, 1 running, 2 finished (not yet consumed) */
 static double login_job_result;
 static char login_job_nick[256];
@@ -38,19 +32,8 @@ static void *login_auth_thread(void *unused) {
     return NULL;
 }
 
-#ifdef _WIN32
-static DWORD WINAPI login_auth_win_thread(LPVOID unused) {
-    login_auth_thread(unused);
-    return 0;
-}
-#endif
-
 static int login_auth_start(const char *nick, const char *pass) {
-#ifdef _WIN32
-    HANDLE thread;
-#else
     pthread_t thread;
-#endif
     int error;
     if (strlen(nick) >= sizeof(login_job_nick) || strlen(pass) >= sizeof(login_job_pass))
         return 0;
@@ -63,12 +46,7 @@ static int login_auth_start(const char *nick, const char *pass) {
     snprintf(login_job_pass, sizeof(login_job_pass), "%s", pass);
     login_job_state = 1;
     login_loading_time = 0;
-#ifdef _WIN32
-    thread = CreateThread(NULL, 0, login_auth_win_thread, NULL, 0, NULL);
-    error = thread == NULL;
-#else
     error = pthread_create(&thread, NULL, login_auth_thread, NULL);
-#endif
     if (error != 0) {
         memset(login_job_nick, 0, sizeof(login_job_nick));
         memset(login_job_pass, 0, sizeof(login_job_pass));
@@ -76,11 +54,7 @@ static int login_auth_start(const char *nick, const char *pass) {
     }
     login_unlock();
     if (error != 0) return 0;
-#ifdef _WIN32
-    CloseHandle(thread);
-#else
     pthread_detach(thread);
-#endif
     return 1;
 }
 
@@ -981,7 +955,7 @@ static void update_wheel(void) {
 
 /* reject the short tail of a uniformly built range so a +100 result is
  * exactly one of 100,000 equally likely values (0.001%), not a modulo-biased
- * approximation.  android and desktop libc have a large rand_max, but build
+ * approximation.  android libc has a large rand_max, but build
  * the range from several draws too so a valid smaller c runtime cannot loop
  * forever with a zero rejection limit. */
 static double wheel_jackpot_roll(void) {

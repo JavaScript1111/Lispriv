@@ -4,7 +4,7 @@ double hack_active;
 double hack_t;
 /* intro glitch overlay: seconds left of full-screen interference. */
 double hack_glitch;
-/* internal codecracker data selection: 0 unknown, 1 phone, 2 pc. */
+/* internal codecracker data selection: 0 unknown, 1 phone. */
 double hack_platform;
 /* 1 when the platform payload file was read and its checksum matched. */
 double hack_payload_ok;

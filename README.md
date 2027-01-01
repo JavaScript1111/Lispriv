@@ -6,22 +6,6 @@
 - Цель: Android 15
 - Требуется: Vulkan 1.0
 
-## ПК-версия (Windows .exe)
-
-Та же игра, что в APK, но для компьютера: окно, мышь и клавиатура.
-
-* **Скачать:** артефакт `Cubic-Battle-4-PC-Windows` из GitHub Actions -
-  `CubicBattle4.exe` плюс папка `assets/` рядом. Установка не нужна.
-* **Собрать:** `pip install ziglang && python3 tools/build_pc.py --windows`
-  (Zig собирает exe и на Linux, MSVC не нужен).
-* **Управление:** `WASD`/стрелки - движение, `ЛКМ` - удар, `Z`/`E` - рывок
-  влево/вправо относительно направления бойца, `Q` - суперудар, мышь - меню и чат, `Esc` - назад, `F12` -
-  скриншот.
-
-Логика игры общая с Android (`src/game`, `src/engine`); ПК-слой - окно,
-программный растеризатор вместо Vulkan, WinHTTP вместо JNI и перевод
-клавиатуры в касания. Подробности: [docs/pc-version.md](docs/pc-version.md).
-
 ## Музыка
 
 Вся музыка оригинальная и лежит в одном месте, `assets/audio/tracks/`:
@@ -35,8 +19,8 @@
 
 Короткие звуки ударов, способностей и кнопок лежат отдельно, в
 `assets/audio/sfx/`. При сборке `stage_assets.py` раскладывает это как
-`sounds/tracks/` и `sounds/sfx/` - так музыку и эффекты читает игра и на
-Android, и на ПК.
+`sounds/tracks/` и `sounds/sfx/` - так музыку и эффекты читает игра
+на Android.
 
 ```
 python3 tools/generate_music.py          # три темы, из нот
@@ -89,8 +73,7 @@ APK лежит в релизе `latest-build`: `CubicBattle4.apk`, рядом ф
 `assets`: `textures/`, `sounds/tracks/`, `sounds/sfx/`, `fonts/`. Включённый
 пак подменяет любую картинку, звук и шрифт игры без пересборки: выбор хранится в
 `packs/active.txt` и применяется сразу, картинки перечитываются на месте.
-Импорт идёт через файловый менеджер телефона (SAF); на ПК - через встроенный
-проводник. Паки делает сам игрок, поэтому распространять в них материалы игры
+Импорт идёт через файловый менеджер телефона (SAF). Паки делает сам игрок, поэтому распространять в них материалы игры
 нельзя (см. [LICENSE](LICENSE)).
 
 ## Веб-панель админа
@@ -147,22 +130,6 @@ Full version of Cubic Battle 4 for Android. The game is written in C, with a bit
 - Target: Android 15
 - Requires: Vulkan 1.0
 
-## PC version (Windows .exe)
-
-The same game as in the APK, on a desktop: a window, the mouse and the keyboard.
-
-* **Download:** the `Cubic-Battle-4-PC-Windows` artifact from GitHub Actions -
-  `CubicBattle4.exe` with the `assets/` folder next to it. No installer.
-* **Build:** `pip install ziglang && python3 tools/build_pc.py --windows`
-  (Zig cross-builds the exe on Linux too; MSVC is not needed).
-* **Controls:** `WASD`/arrows to move, `LMB` to punch, `E` for a quick dash,
-  `Q` for the first class super and `R` for the second, mouse for menus and chat, `Esc` back, `F12`
-  screenshot.
-
-The game logic is shared with Android (`src/game`, `src/engine`); the PC layer
-is the window, a software rasterizer instead of Vulkan, WinHTTP instead of JNI
-and a keyboard-to-touch bridge. Details: [docs/pc-version.md](docs/pc-version.md).
-
 ## Texture packs
 
 The lobby has a small **Packs** button in the top-left corner. A texture pack is
@@ -170,13 +137,12 @@ a `.zip` or a folder in `<game data>/packs/<name>/` holding files named like the
 ones in `assets`: `textures/`, `sounds/tracks/`, `sounds/sfx/`, `fonts/`. The
 active pack replaces any picture, sound or font of the game without a rebuild: the choice is kept in
 `packs/active.txt` and applied at once, textures are reloaded in place. Import
-goes through the phone file manager (SAF) on Android and through the built-in
-file manager on PC. Packs are made by players, so they must not redistribute the
+goes through the phone file manager (SAF). Packs are made by players, so they must not redistribute the
 game materials (see [LICENSE](LICENSE)).
 
 ## Packaged resource protection
 
-The Android APK and Windows EXE packages encrypt every staged non-PNG resource
+The Android APK encrypts every staged non-PNG resource
 with XChaCha20-Poly1305 (random per-file nonce; the asset path is authenticated).
 Only PNG images remain readable. This includes key and certificate files as well
 as bundled third-party notices and licenses. Resources are decrypted in memory
@@ -184,7 +150,7 @@ when the game loads them.
 
 This raises the effort needed for casual extraction; it cannot make a client
 binary uncrackable. The decryption key must be available to the running app and
-can be recovered from the APK/EXE or source. Do not use this asset key to protect
+can be recovered from the APK or source. Do not use this asset key to protect
 passwords, server credentials, or other secrets. The native game code and
 `classes.dex` also remain executable code, not encrypted data. See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

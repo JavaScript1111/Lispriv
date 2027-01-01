@@ -20,6 +20,3 @@ static void draw_remote_bricks(void);
 static void remote_bricks_reset(void);
 static void baseline_remote_slot(double s);
 static void ball_clear_after_finish(void);
-#ifdef CB_PC
-static double remote_bricks_live(void);
-#endif

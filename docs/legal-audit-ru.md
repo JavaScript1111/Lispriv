@@ -24,7 +24,6 @@ law and where the simplest fixes are.
 - Legal text (terms, privacy, consent) is present inside the game (`legal_text.inc`).
 - Complaints are sent only from chat with `/жалоба Ник причина` (or `/report Nick reason`); there are no complaint buttons.
 - `docs/gifts.md` reflects the reduced gift list (pumpkin removed).
-- `docs/pc-version.md` notes headless build (`build/pc/cb4_headless`) works.
 
 ## What remains if the project grows
 

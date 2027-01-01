@@ -601,7 +601,6 @@ static int run_reinstall_levels(const char *dir) {
     return 0;
 }
 
-#ifdef CB_PC
 static int run_http_guards(const char *dir, const char *base_url) {
     char url[URL], resp[RESP];
     net_set_data_path(dir);
@@ -658,7 +657,6 @@ static int run_http_guards(const char *dir, const char *base_url) {
     puts("http guards: no PUT wipe on 500/empty, 401 dead-token GET fallback, +1000 balance stepping OK");
     return 0;
 }
-#endif
 
 static int run_playtime(const char *dir) {
     char path[512], line[80];
@@ -710,9 +708,7 @@ int main(int argc, char **argv) {
     if (strcmp(argv[1], "text-cmd") == 0) return run_text_cmd(argv[2]);
     if (strcmp(argv[1], "rooms-parse") == 0) return run_rooms_parse(argv[2]);
     if (strcmp(argv[1], "reinstall-levels") == 0) return run_reinstall_levels(argv[2]);
-#ifdef CB_PC
     if (strcmp(argv[1], "http-guards") == 0 && argc >= 4) return run_http_guards(argv[2], argv[3]);
-#endif
     fprintf(stderr, "unknown mode '%s'\n", argv[1]);
     return 2;
 }
@@ -962,13 +958,14 @@ def main():
                     step_state["candies"] = ncd
                 self._send(200, json.dumps(step_state))
 
+        # host-test variant: Android network code + test-only localhost http
+        # transport (tools/host_test/host_http.inc), stub JNI/log headers above.
         subprocess.run([
             *shlex.split(os.environ.get("CC", "clang")), "-std=gnu99", "-O0",
-            "-D_POSIX_C_SOURCE=200809L", "-DCB_PC",
+            "-D_POSIX_C_SOURCE=200809L", "-D__ANDROID__", "-DCB4_HOST_TEST_HTTP",
             "-Werror=implicit-function-declaration",
-            "-I", str(ROOT / "src" / "platform" / "pc" / "shim"),
-            "-I", str(ROOT / "src"), "-I", str(ROOT),
-            str(temp / "test.c"), "-lm", "-lpthread", "-o", str(temp / "test_pc_net"),
+            "-I", str(temp), "-I", str(ROOT / "src"), "-I", str(ROOT),
+            str(temp / "test.c"), "-lm", "-lpthread", "-o", str(temp / "test_host_net"),
         ], check=True)
         srv = HTTPServer(("127.0.0.1", 0), GuardHandler)
         t = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -977,7 +974,7 @@ def main():
             http_dir = temp / "http-guards"
             http_dir.mkdir()
             base_url = f"http://127.0.0.1:{srv.server_address[1]}"
-            subprocess.run([str(temp / "test_pc_net"), "http-guards", str(http_dir), base_url], check=True)
+            subprocess.run([str(temp / "test_host_net"), "http-guards", str(http_dir), base_url], check=True)
             assert "/users/Victim500.json" not in put_paths, put_paths
             assert "/users/VictimEmpty.json" not in put_paths, put_paths
             assert "/users/FreshUser.json" in put_paths, put_paths

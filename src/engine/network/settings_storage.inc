@@ -569,8 +569,8 @@ void net_save_theme_chosen(double on) {
     settings_write();
 }
 
-/* rendering preference is device-local: a phone and a pc can support different
- * antialiasing paths, so this is intentionally not synchronized to cloud. */
+/* rendering preference is device-local: different devices can support
+ * different antialiasing paths, so this is intentionally not synchronized. */
 double net_load_graphics_mode(void) {
     double v;
     settings_read();

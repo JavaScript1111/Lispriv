@@ -640,7 +640,7 @@ static void pack_export_save_ready(const char *suggested) {
 #endif
 }
 
-/* save the editable full archive: system dialog on pc or document picker on android. */
+/* save the editable full archive through the Android document picker. */
 static void pack_export_save(void) {
     int size = pack_export_build();
     if (size <= 0)

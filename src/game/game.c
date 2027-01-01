@@ -4,16 +4,9 @@
 #include "engine/runtime.h"
 #include "engine/network.h"
 #include <math.h>
-#if defined(__ANDROID__) || defined(CB_PC)
+#if defined(__ANDROID__)
 #define CB_ASYNC_LOGIN 1
-#ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-#else
 #include <pthread.h>
-#endif
 #endif
 
 #include "types.inc"
@@ -118,8 +111,3 @@
 #include "core/engine.inc"
 #include "ui/chat_bubbles.inc"
 #include "lifecycle.inc"
-
-#ifdef CB_PC
-/* pc keyboard/mouse input bridge. */
-#include "pc_pads.inc"
-#endif

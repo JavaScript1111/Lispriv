@@ -23,7 +23,7 @@ import disco_synth as ds  # noqa: e402
 
 ROOT = Path(__file__).resolve().parents[1]
 # music lives in its own folder under assets/audio; stage_assets.py copies it
-# into the apk/pc packages as sounds/tracks.
+# into the apk package as sounds/tracks.
 OUT = ROOT / "assets" / "audio" / "tracks"
 RATE = ds.RATE
 SECONDS = 30.0

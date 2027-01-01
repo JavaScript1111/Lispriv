@@ -29,7 +29,7 @@ WAV: стерео, 16 бит PCM, 44100 Гц. Большинство други�
 рядом с темами, `disco_01_roller_rink_sunset.wav`, звучит на диско-ивенте в бою
 и описан в [disco-loops.md](disco-loops.md). Во время сборки `stage_assets.py` раскладывает
 это как `sounds/tracks/` и `sounds/sfx/` - именно так музыку и эффекты читает
-игра на Android и на ПК.
+игра на Android.
 
 ## Что звучит и когда
 
@@ -133,4 +133,4 @@ python3 tools/gen_ability_sounds.py        # все звуки в assets/audio/s
 одного `mp3`, `m4a`, `ogg`, `flac` или `aac`. CI дополнительно проверяет, что `sounds/tracks/calm.wav`, `sounds/tracks/lobby.wav`,
 `sounds/tracks/winter_lobby.wav`, `sounds/tracks/ambient_lobby.wav`,
 `sounds/tracks/ambient_winter.wav` и `sounds/sfx/punch.wav` попали в собранный
-Windows-пакет и в APK.
+APK.

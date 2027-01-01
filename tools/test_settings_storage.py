@@ -71,7 +71,7 @@ int __android_log_print(int prio, const char *tag, const char *fmt, ...) {
     return 0;
 }
 void ds_console_log(int is_error, const char *format, ...) { (void)is_error; (void)format; }
-/* The desktop HTTP transport used by the authenticated-switch integration
+/* The host-test HTTP transport used by the authenticated-switch integration
  * check reports failures here; native parser/storage assertions need no log. */
 void ds_log_err(const char *format, ...) { (void)format; }
 
@@ -363,7 +363,7 @@ static int run_local_restore(const char *dir) {
     return 0;
 }
 
-/* This uses the real PC HTTP transport against the test Firebase server. It
+/* This uses the host-test HTTP transport against the test Firebase server. It
  * covers the successful branch of net_auth, where a local session is retired
  * only after remote credentials/profile setup succeeds. */
 static int run_auth_switch(const char *dir, const char *url, const char *fresh_dir) {
@@ -549,7 +549,7 @@ def main():
         (temp / "test.c").write_text(HARNESS)
         subprocess.run([
             *shlex.split(os.environ.get("CC", "clang")), "-std=gnu99", "-O0",
-            "-D_POSIX_C_SOURCE=200809L", "-D__ANDROID__", "-DCB_PC",
+            "-D_POSIX_C_SOURCE=200809L", "-D__ANDROID__", "-DCB4_HOST_TEST_HTTP",
             "-Werror=implicit-function-declaration",
             "-I", str(temp), "-I", str(ROOT / "src"), "-I", str(ROOT),
             str(temp / "test.c"), "-lm", "-lpthread", "-o", str(temp / "test"),

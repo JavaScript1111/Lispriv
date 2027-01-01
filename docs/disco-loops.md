@@ -21,8 +21,8 @@ assets/audio/
 ```
 
 The build staging script turns this tree into the layout the game reads:
-`sounds/tracks/` for music and `sounds/sfx/` for effects. Both the APK and the
-Windows package get exactly that.
+`sounds/tracks/` for music and `sounds/sfx/` for effects. The
+APK gets exactly that.
 
 ## The disco loop
 

@@ -26,7 +26,6 @@
 
 /* payload container ids (assets/hack/, see tools/gen_hack_payload.py). */
 #define HACK_PLAT_PHONE 1
-#define HACK_PLAT_PC 2
 #define HACK_KIND_EVENT 1
 #define HACK_KIND_CLOUD 2
 #define HACK_CMD_MAX 8
@@ -38,11 +37,7 @@ static double hack_term_head(void) {
 }
 
 static double hack_term_w(void) {
-#ifdef CB_PC
-    return clamp(screen_w * 0.34, 280, 480);
-#else
     return clamp(screen_w * 0.70, 200, 380);
-#endif
 }
 
 /* terminal speakers. */
@@ -138,11 +133,7 @@ static double hack_enabled(void) {
 }
 
 static double hack_detect_platform(void) {
-#ifdef CB_PC
-    return HACK_PLAT_PC;
-#else
     return HACK_PLAT_PHONE;
-#endif
 }
 
 static double hack_load_payload(void) {
@@ -153,18 +144,14 @@ static double hack_load_payload(void) {
     int i;
     unsigned sum = 0;
     plat = hack_detect_platform();
-    name = plat == HACK_PLAT_PC ? "hack/h4c4k0r.so" : "hack/h4c4k0r.bin";
+    name = "hack/h4c4k0r.bin";
     hack_platform = plat;
     n = ds_asset_read(name, buf, (int)sizeof(buf));
     hack_payload_bytes = n > 0 ? (double)n : 0;
     if (n < 16) {
         return 0;
     }
-    if (plat == HACK_PLAT_PC) {
-        if (memcmp(buf, "H4CKSO1", 7) != 0 || buf[7] != 0 || buf[8] != HACK_PLAT_PC) {
-            return 0;
-        }
-    } else if (memcmp(buf, "H4CKBIN1", 8) != 0 || buf[8] != HACK_PLAT_PHONE) {
+    if (memcmp(buf, "H4CKBIN1", 8) != 0 || buf[8] != HACK_PLAT_PHONE) {
         return 0;
     }
     for (i = 0; i < n - 1; i++) {

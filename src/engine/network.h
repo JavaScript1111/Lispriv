@@ -1,7 +1,7 @@
 #ifndef NET_H
 #define NET_H
 #include <stddef.h>
-#if defined(__ANDROID__) || defined(CB_PC)
+#if defined(__ANDROID__)
 #include <jni.h>
 #endif
 
@@ -21,7 +21,7 @@
 
 /* firebase endpoint, web api key, and default room. */
 #ifndef NET_FIREBASE_URL
-/* overridden at build time by pc test harnesses. */
+/* overridden at build time by host test harnesses. */
 #define NET_FIREBASE_URL "https://cubicbattleserver-19ae2-default-rtdb.firebaseio.com"
 #endif
 #ifndef NET_FIREBASE_KEY

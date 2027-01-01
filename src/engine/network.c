@@ -8,8 +8,10 @@
 #include "engine/network/void_progress.inc"
 #include "engine/network/progress_levels.inc"
 #include "engine/network/auth_json.inc"
-#ifdef CB_PC
-#include "platform/pc/network_http_pc.inc"
+#ifdef CB4_HOST_TEST_HTTP
+/* desktop host tests only (tools/host_test/host_http.inc): plain http to a
+ * localhost fake Firebase. Production Android always uses JNI below. */
+#include "tools/host_test/host_http.inc"
 #else
 #include "platform/android/network_http.inc"
 #endif

@@ -42,5 +42,4 @@ Android-слой (`src/platform/android/keyboard.inc`) вызывает этот
 продолжают работать средствами EditText. Старый «костыль» очистки всей строки
 после шести быстрых удалений убран.
 
-PC-слой использует тот же таймер (`keyboard_pc.inc`, `WM_KEYDOWN/WM_KEYUP`,
-`WM_KILLFOCUS`). Тест: `CC=gcc python3 tools/test_backspace_repeat.py`.
+Тест: `CC=gcc python3 tools/test_backspace_repeat.py`.

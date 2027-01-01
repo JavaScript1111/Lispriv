@@ -1,6 +1,10 @@
 /* real-logic test: drive update_eclipse_music() through a simulated azum-vs-astra
  * combat using the real audio engine and the real battle_intro.inc logic.
- * stubs only render/ui/net/game-state so the music path is exercised verbatim. */
+ * stubs only render/ui/net/game-state so the music path is exercised verbatim.
+ * Build/run from the repo root:
+ *   gcc -std=c99 -I. -Isrc -Itools/host_test/stub -o /tmp/test_eclipse_music_real \
+ *       tools/test_eclipse_music_real.c third_party/monocypher.c -lm -lpthread
+ *   /tmp/test_eclipse_music_real assets */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,17 +20,15 @@ double tick_down(double v) { return v - dt; }
 double clamp(double v, double lo, double hi) { if (v < lo) return lo; if (v > hi) return hi; return v; }
 double fmin(double a, double b) { return a < b ? a : b; }
 
-/* --- real audio engine + crypto + pc asset manager --- */
+/* --- host-test asset manager, then the real audio engine + crypto --- */
+#include "tools/host_test/host_assets.inc"
 #include "src/engine/audio/decode_mixer.inc"
 #include "src/engine/audio/playback.inc"
 #include "src/engine/graphics/asset_crypto.inc"
-void pc_assets_set_root(const char *dir);
-#include "src/platform/pc/pc_assets.inc"
 int ds_asset_unwrap(const char *name, const uint8_t *input, size_t input_size,
                     uint8_t **plain_out, size_t *plain_size_out) {
     return cb4_asset_unwrap(name, input, input_size, plain_out, plain_size_out);
 }
-void pc_exe_dir(char *out, int cap) { snprintf(out, cap, "."); }
 
 /* --- game-state globals / constants used by battle_intro.inc --- */
 double player_class, enemy_class, game_state, t_dir, t_target;
@@ -65,9 +67,9 @@ char *ds_num_to_string(double v) { (void)v; static char b[8]; snprintf(b, sizeof
 #include "src/game/combat/battle_intro.inc"
 
 int main(int argc, char **argv) {
-    const char *root = argc > 1 ? argv[1] : "build/pc/assets";
-    pc_assets_set_root(root);
-    snd_amgr = pc_asset_manager();
+    const char *root = argc > 1 ? argv[1] : "assets";
+    host_assets_set_root(root);
+    snd_amgr = host_asset_manager();
 
     /* simulate real startup: preload every sound the game loads before combat. */
     const char *preload[] = {

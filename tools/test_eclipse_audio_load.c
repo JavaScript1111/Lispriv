@@ -1,4 +1,8 @@
-/* real-audio test: load eclipse of two.wav through the actual pc asset manager. */
+/* real-audio test: load eclipse of two.wav through the host-test asset manager.
+ * Build/run from the repo root:
+ *   gcc -std=c99 -I. -Isrc -Itools/host_test/stub -o /tmp/test_eclipse_audio_load \
+ *       tools/test_eclipse_audio_load.c third_party/monocypher.c -lm -lpthread
+ *   /tmp/test_eclipse_audio_load assets */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,7 +17,9 @@ double dt = 1.0 / 60.0;
 double tick_down(double v) { return v - dt; }
 double clamp(double v, double lo, double hi) { if (v < lo) return lo; if (v > hi) return hi; return v; }
 
-/* include the real audio engine and the real pc asset manager. */
+/* host-test filesystem asset manager first (declares AAssetManager/AAsset
+ * for the audio engine), then the real audio engine and crypto. */
+#include "tools/host_test/host_assets.inc"
 #include "src/engine/audio/decode_mixer.inc"
 #include "src/engine/audio/playback.inc"
 #include "src/engine/graphics/asset_crypto.inc"
@@ -25,19 +31,12 @@ int ds_asset_unwrap(const char *name, const uint8_t *input, size_t input_size,
     return cb4_asset_unwrap(name, input, input_size, plain_out, plain_size_out);
 }
 
-/* pc_exe_dir is in pc_window.inc; the log sink only needs a usable path. */
-void pc_exe_dir(char *out, int cap) { snprintf(out, cap, "."); }
-
-/* pc asset manager. */
-void pc_assets_set_root(const char *dir);
-#include "src/platform/pc/pc_assets.inc"
-
 int main(int argc, char **argv) {
-    const char *root = argc > 1 ? argv[1] : "build/pc/assets";
-    pc_assets_set_root(root);
+    const char *root = argc > 1 ? argv[1] : "assets";
+    host_assets_set_root(root);
 
     /* initialize the asset manager pointer used by snd_open_candidate. */
-    snd_amgr = pc_asset_manager();
+    snd_amgr = host_asset_manager();
 
     const char *tracks[] = {
         "Eclipse Of Two.wav",
