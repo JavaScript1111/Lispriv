@@ -90,6 +90,9 @@ static void pc_apply_held_input(void) {
     pc_ctl_snowball(pc_key_down('C') || pc_mouse_rdown);
 }
 
+static uint32_t *pc_conv;
+static int pc_conv_w, pc_conv_h;
+
 static void pc_blit(void) {
     HDC dc;
     RECT rc;
@@ -101,31 +104,44 @@ static void pc_blit(void) {
     ch = rc.bottom - rc.top;
     if (cw < 1 || ch < 1)
         return;
+    {
+        /* the framebuffer is r | g<<8 | b<<16 | a<<24, while gdi's native
+         * 32bpp layout is b | g<<8 | r<<16 | a<<24. custom bitfield masks
+         * claiming the framebuffer layout read correctly on paper, but the
+         * optimized screen blits on many drivers ignore non-default masks
+         * and read the buffer as bgra anyway (red/blue swapped: purple
+         * buttons came out orange). convert explicitly and blit with the
+         * plain bi_rgb layout every driver honours. the pc frame stride
+         * always equals the frame width (see pc_step). */
+        const uint32_t *src = g_frame.pixels;
+        size_t n = (size_t)g_frame.width * (size_t)g_frame.height, i;
+        if (pc_conv_w != g_frame.width || pc_conv_h != g_frame.height) {
+            uint32_t *nb = (uint32_t *)realloc(pc_conv, n * sizeof(uint32_t));
+            if (!nb)
+                return;
+            pc_conv = nb;
+            pc_conv_w = g_frame.width;
+            pc_conv_h = g_frame.height;
+        }
+        for (i = 0; i < n; i++) {
+            uint32_t v = src[i];
+            pc_conv[i] = (v & 0xFF00FF00u) | ((v & 0xFFu) << 16) | ((v >> 16) & 0xFFu);
+        }
+    }
     dc = GetDC(pc_hwnd);
     {
-        /* framebuffer pixels are r | g<<8 | b<<16 | a<<24 in memory. describe
-         * that exact layout with bitfields so GDI blits straight from the
-         * framebuffer, with no per-frame full-screen conversion pass. the pc
-         * frame stride always equals the frame width (see pc_step). */
-        struct {
-            BITMAPINFOHEADER bmiHeader;
-            uint32_t masks[4];
-        } bi;
+        BITMAPINFO bi;
         memset(&bi, 0, sizeof(bi));
         bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
         bi.bmiHeader.biWidth = g_frame.width;
         bi.bmiHeader.biHeight = -g_frame.height; /* top-down */
         bi.bmiHeader.biPlanes = 1;
         bi.bmiHeader.biBitCount = 32;
-        bi.bmiHeader.biCompression = BI_BITFIELDS;
+        bi.bmiHeader.biCompression = BI_RGB;
         bi.bmiHeader.biSizeImage = (DWORD)((size_t)g_frame.width * (size_t)g_frame.height * 4u);
-        bi.masks[0] = 0x000000FFu; /* red lives in the low byte */
-        bi.masks[1] = 0x0000FF00u;
-        bi.masks[2] = 0x00FF0000u;
-        bi.masks[3] = 0xFF000000u;
         /* nearest-neighbor stretch blit to preserve sharp framebuffer pixels. */
         SetStretchBltMode(dc, COLORONCOLOR);
-        StretchDIBits(dc, 0, 0, cw, ch, 0, 0, g_frame.width, g_frame.height, g_frame.pixels, (BITMAPINFO *)&bi, DIB_RGB_COLORS, SRCCOPY);
+        StretchDIBits(dc, 0, 0, cw, ch, 0, 0, g_frame.width, g_frame.height, pc_conv, &bi, DIB_RGB_COLORS, SRCCOPY);
     }
     ReleaseDC(pc_hwnd, dc);
 }
@@ -152,6 +168,9 @@ static LRESULT CALLBACK pc_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         pc_quit = 1;
         return 0;
     case WM_DESTROY:
+        free(pc_conv);
+        pc_conv = NULL;
+        pc_conv_w = pc_conv_h = 0;
         pc_quit = 1;
         return 0;
     case WM_SIZE:

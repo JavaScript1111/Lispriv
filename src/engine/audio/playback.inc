@@ -8,6 +8,19 @@ static int snd_start(const char *name, int loop) {
         snd_lock_drop();
         return 0;
     }
+    if (loop) {
+        /* looping tracks must never stack: a repeated snd_loop (game
+         * restart, music re-entry) restarts the existing voice in place
+         * instead of layering a second copy of the same track on top. */
+        for (int i = 0; i < SND_VOICES; i++) {
+            if (snd_voices[i].active && snd_voices[i].snd == s) {
+                snd_voices[i].pos = 0;
+                snd_voices[i].loop = 1;
+                snd_lock_drop();
+                return 1;
+            }
+        }
+    }
     SndVoice *v = snd_voice_for(s);
     v->snd = s;
     v->pos = 0;
@@ -70,6 +83,13 @@ void snd_volume(const char *name, double volume) {
 }
 
 static int snd_clamp16(int v) {
+    /* soft knee above ~91% instead of a hard wall: summed voices (music +
+     * ambient bed + effects) exceed full scale often, and hard clipping
+     * sounds harsh and broken. */
+    if (v > 30000)
+        v = 30000 + (v - 30000) / 4;
+    else if (v < -30000)
+        v = -30000 - ((-v) - 30000) / 4;
     if (v < -32768)
         return -32768;
     if (v > 32767)
@@ -90,7 +110,8 @@ static void snd_frame(int16_t *out, int frames) {
         double step = (double)s->src_rate / (double)SND_RATE;
         if (step <= 0)
             step = 1;
-        double vol = s->volume;
+        /* headroom so layered voices clip less (see snd_clamp16). */
+        double vol = s->volume * 0.85;
         for (int i = 0; i < frames; i++) {
             if (v->pos >= (double)s->frames) {
                 if (v->loop && s->frames > 1)
