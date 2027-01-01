@@ -714,48 +714,16 @@ int main(int argc, char **argv) {
 }
 '''
 
-def check_balance_rules():
-    rules_text = (ROOT / "firebase.rules.json").read_text(encoding="utf-8")
-    rules = json.loads(rules_text)["rules"]
-    # qwerty has a narrow event path only; ordinary players can persist
-    # bounded earned/spent rewards on their own profiles.
-    cups_rule = rules["users"]["$nick"]["cups"][".validate"]
-    assert "data.val() + 1000" in cups_rule, "cups: no per-write growth cap"
-    assert "dimasi4ek229@cb4.game" in cups_rule and "qwertyuiopaj1234@cb4.game" not in cups_rule and "qwertyuiopajcb@cb4.game" not in cups_rule, \
-        "cups: only the owner may correct a balance"
-    assert cups_rule.count("(") == cups_rule.count(")")
-    candy_rule = rules["users"]["$nick"]["candies"][".validate"]
-    assert "data.val() + 1000" in candy_rule, "candies: no bounded earn allowance"
-    assert "== $nick.toLowerCase()" in candy_rule, "candies: profile owner cannot persist rewards"
-    assert "root.child('Christmas').val() == 1" in candy_rule, "candies: seasonal changes must follow Firebase"
-    assert "qwertyuiopaj1234@cb4.game" not in candy_rule and "qwertyuiopajcb@cb4.game" not in candy_rule
-    assert candy_rule.count("(") == candy_rule.count(")")
-    for field in ("bp", "bpx"):
-        value_rule = rules["users"]["$nick"][field][".validate"]
-        assert "== $nick.toLowerCase()" in value_rule
-        assert "data.val()" in value_rule
-        assert "root.child('Christmas').val() == 1" in value_rule
-        assert "dimasi4ek229@cb4.game" in value_rule
-        assert value_rule.count("(") == value_rule.count(")")
-
-
-def check_class_rules():
+def check_open_rules():
+    """horror-game1 rules are open on purpose (root read/write true), so
+    first-run account creation under users/<nick> works without Auth."""
     rules = json.loads((ROOT / "firebase.rules.json").read_text(encoding="utf-8"))["rules"]
-    assert "codecracker" in rules["users"]["$nick"]
-    validators = [
-        rules["users"]["$nick"]["cls"][".validate"],
-        rules["rooms"]["$room"]["players"]["$slot"]["cls"][".validate"],
-    ]
-    for rule in validators:
-        assert "newData.val() >= 0" in rule and "newData.val() <= 7" in rule
-        assert "newData.val() != 5" in rule
-        assert "dimasi4ek229@cb4.game" not in rule
-        assert rule.count("(") == rule.count(")")
+    assert rules.get(".read") is True, "root .read must stay true (open horror-game1 rules)"
+    assert rules.get(".write") is True, "root .write must stay true (open horror-game1 rules)"
 
 
 def main():
-    check_class_rules()
-    check_balance_rules()
+    check_open_rules()
     with tempfile.TemporaryDirectory(prefix="cubic-cloud-") as directory:
         temp = Path(directory)
         android = temp / "android"

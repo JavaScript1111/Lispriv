@@ -17,7 +17,7 @@
         android:required="false" />
 
     <application
-        android:label="Cubic Battle 4"
+        android:label="HorrorTok"
         android:icon="@mipmap/ic_launcher"
         android:hasCode="true"
         android:extractNativeLibs="true"
@@ -27,7 +27,7 @@
             android:name="com.cb4.GameActivity"
             android:theme="@style/AppTheme"
             android:configChanges="orientation|keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout|navigation|uiMode|density|fontScale|layoutDirection|locale"
-            android:screenOrientation="landscape"
+            android:screenOrientation="portrait"
             android:windowLayoutInDisplayCutoutMode="shortEdges"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">

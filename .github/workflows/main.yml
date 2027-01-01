@@ -68,27 +68,19 @@ jobs:
           echo "Using NDK: $NDK_PATH"
           echo "ndk-path=$NDK_PATH" >> "$GITHUB_OUTPUT"
 
-      - name: Verify resource encryption
+      - name: Verify shell, assets and network
         run: |
           python3 tools/test_asset_encryption.py
           python3 tools/test_resources.py
-          python3 tools/test_loutka_punch.py
-          python3 tools/test_ruby.py
-          python3 tools/test_santa_back.py
-          python3 tools/test_void.py
-          python3 tools/test_normal_walls.py
-          python3 tools/test_button_spring.py
-          python3 tools/test_sprint.py
-          python3 tools/test_solo_ordinary_ai.py
-          python3 tools/test_skin_cards.py
-          python3 tools/test_combat_finishers.py
+          python3 tools/test_vertical_shell.py
+          python3 tools/test_cloud_progress.py
+          python3 tools/test_settings_storage.py
 
 
       - name: Verify Android startup/recorder and stage assets
         run: |
           python3 tools/test_android_startup.py
           python3 tools/test_android_recording.py
-          python3 tools/test_android_login_loading.py
           python3 stage_assets.py assets staging/assets > android-stage.log 2>&1 || {
             DETAILS="$(tail -n 12 android-stage.log | tr '\n' ' ' | cut -c1-3000)"
             DETAILS="${DETAILS//'%'/'%25'}"

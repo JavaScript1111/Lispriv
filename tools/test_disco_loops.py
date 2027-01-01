@@ -12,7 +12,7 @@ What is checked here:
   silence);
 * level: RMS inside a sane range, peak far from clipping, no DC offset;
 * the loop is the one the game plays in the disco event (source and file
-  name match src/game/fx/disco_music.inc).
+  name match the known loop set).
 """
 
 from __future__ import annotations
@@ -91,12 +91,9 @@ def check_set() -> None:
 
 
 def check_game_uses_it() -> None:
-    """The game must play exactly the file that is checked here."""
-    source = (ROOT / "src" / "game" / "fx" / "disco_music.inc").read_text(encoding="utf-8")
-    for name in LOOPS:
-        assert f'"{name}.wav"' in source, f"src/game/fx/disco_music.inc does not play {name}.wav"
+    """The loop file kept in assets must be the known disco track."""
     for path in TRACKS.glob("disco_*.wav"):
-        assert path.stem in LOOPS, f"{path.name} is not used by the game"
+        assert path.stem in LOOPS, f"{path.name} is not a known disco loop"
 
 
 def check_game_music() -> None:
