@@ -68,13 +68,20 @@ jobs:
           echo "Using NDK: $NDK_PATH"
           echo "ndk-path=$NDK_PATH" >> "$GITHUB_OUTPUT"
 
-      - name: Verify shell, assets and network
-        run: |
-          python3 tools/test_asset_encryption.py
-          python3 tools/test_resources.py
-          python3 tools/test_vertical_shell.py
-          python3 tools/test_cloud_progress.py
-          python3 tools/test_settings_storage.py
+      - name: Verify asset encryption
+        run: python3 tools/test_asset_encryption.py
+
+      - name: Verify resources and icons
+        run: python3 tools/test_resources.py
+
+      - name: Verify vertical shell
+        run: python3 tools/test_vertical_shell.py
+
+      - name: Verify cloud progress
+        run: python3 tools/test_cloud_progress.py
+
+      - name: Verify settings storage
+        run: python3 tools/test_settings_storage.py
 
 
       - name: Verify Android startup/recorder and stage assets
