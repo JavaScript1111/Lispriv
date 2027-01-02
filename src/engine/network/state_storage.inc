@@ -10,12 +10,6 @@
 #include <time.h>
 #include <pthread.h>
 #include <unistd.h>
-#ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-#endif
 #include <android/log.h>
 #define LOG(...)                                                                                                       \
     do {                                                                                                               \
@@ -306,14 +300,7 @@ static void file_write_atomic(const char *path, const char *text) {
     f = fopen(tmp, "w");
     if (f && (n == 0 || fwrite(text, 1, n, f) == n)) {
         fclose(f);
-#ifdef _WIN32
-        if (!MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-            remove(path);
-            rename(tmp, path);
-        }
-#else
         rename(tmp, path);
-#endif
         return;
     }
     if (f)

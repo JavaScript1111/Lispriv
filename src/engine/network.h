@@ -1,7 +1,7 @@
 #ifndef NET_H
 #define NET_H
 #include <stddef.h>
-#if defined(__ANDROID__) || defined(CB_PC)
+#if defined(__ANDROID__)
 #include <jni.h>
 #endif
 
@@ -21,11 +21,15 @@
 
 /* firebase endpoint, web api key, and default room. */
 #ifndef NET_FIREBASE_URL
-/* overridden at build time by pc test harnesses. */
-#define NET_FIREBASE_URL "https://cubicbattleserver-19ae2-default-rtdb.firebaseio.com"
+/* overridden at build time by host test harnesses. */
+#define NET_FIREBASE_URL "https://horror-game1-default-rtdb.firebaseio.com"
 #endif
 #ifndef NET_FIREBASE_KEY
-#define NET_FIREBASE_KEY "AIzaSyDJEqopxP5EqEoxP_ehO3jFXbNztu3DgVs"
+/* Empty on purpose: the horror-game1 database rules allow everyone
+ * (".read"/".write": true), so accounts live in plain RTDB records
+ * (users/<nick>) instead of Firebase Auth. Paste this project's Web API
+ * key here only if Auth-based accounts are ever wanted again. */
+#define NET_FIREBASE_KEY ""
 #endif
 #define NET_DEFAULT_ROOM "main"
 
@@ -351,7 +355,7 @@ double net_delete_account_status(void);
 void net_change_password(const char *old_pass, const char *new_pass);
 double net_change_password_status(void);
 /* reset another player's password via the adminresetpassword cloud function. */
-#define NET_ADMIN_RESET_URL "https://us-central1-cubicbattleserver-19ae2.cloudfunctions.net/adminResetPassword"
+#define NET_ADMIN_RESET_URL "https://us-central1-horror-game1.cloudfunctions.net/adminResetPassword"
 /* gift sticker inventory and actions (users/<nick>/gifts).
  * grant: 0 send owned, 1 admin grant, 2 buy, 3 sell for half price.
  * status: 0 idle, 1 running, 2 ok, 3 error, 4 missing user, 5 low cups, 6 none owned, 7 invalid target, 8 full. */

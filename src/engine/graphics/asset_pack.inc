@@ -3,8 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "engine/graphics/asset_crypto.inc"
-/* the implementation is kept in the renderer translation unit so both apk
- * and exe builds use exactly the same audited aead implementation. */
+/* the implementation is kept in the renderer translation unit so the apk
+ * build uses exactly the audited aead implementation. */
 #include "third_party/monocypher.c"
 
 /* active texture pack folder: its files replace packaged assets by name. */

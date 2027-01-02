@@ -244,7 +244,7 @@ def echo_beat(t: Track) -> float:
     return t.bar / 4.0
 
 
-# section balance, measured with the stem report in docs/music.md: drums land
+# section balance, measured with the stem report: drums land
 # around -16 dbfs rms, bass -20, pads and hook -24, effects -30.
 PAD_TRIM = 2.7
 HOOK_TRIM = 3.0

@@ -8,7 +8,6 @@ android-bundle/**/build/
 *.apk
 *.aab
 *.so
-!assets/hack/h4c4k0r.so
 *.o
 aligned.apk
 unsigned.apk
@@ -30,12 +29,6 @@ local_*_ground.dat
 node_modules/
 package-lock.json
 !test/package-lock.json
-
-## ПК-версия: собранные бинарники и скриншоты харнесса
-*.exe
-cb4_shot.bmp
-cb4.log
-cb4_data/
 
 ## Local secrets never go to git
 .env

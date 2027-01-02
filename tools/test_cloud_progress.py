@@ -601,7 +601,6 @@ static int run_reinstall_levels(const char *dir) {
     return 0;
 }
 
-#ifdef CB_PC
 static int run_http_guards(const char *dir, const char *base_url) {
     char url[URL], resp[RESP];
     net_set_data_path(dir);
@@ -658,7 +657,6 @@ static int run_http_guards(const char *dir, const char *base_url) {
     puts("http guards: no PUT wipe on 500/empty, 401 dead-token GET fallback, +1000 balance stepping OK");
     return 0;
 }
-#endif
 
 static int run_playtime(const char *dir) {
     char path[512], line[80];
@@ -710,56 +708,22 @@ int main(int argc, char **argv) {
     if (strcmp(argv[1], "text-cmd") == 0) return run_text_cmd(argv[2]);
     if (strcmp(argv[1], "rooms-parse") == 0) return run_rooms_parse(argv[2]);
     if (strcmp(argv[1], "reinstall-levels") == 0) return run_reinstall_levels(argv[2]);
-#ifdef CB_PC
     if (strcmp(argv[1], "http-guards") == 0 && argc >= 4) return run_http_guards(argv[2], argv[3]);
-#endif
     fprintf(stderr, "unknown mode '%s'\n", argv[1]);
     return 2;
 }
 '''
 
-def check_balance_rules():
-    rules_text = (ROOT / "firebase.rules.json").read_text(encoding="utf-8")
-    rules = json.loads(rules_text)["rules"]
-    # qwerty has a narrow event path only; ordinary players can persist
-    # bounded earned/spent rewards on their own profiles.
-    cups_rule = rules["users"]["$nick"]["cups"][".validate"]
-    assert "data.val() + 1000" in cups_rule, "cups: no per-write growth cap"
-    assert "dimasi4ek229@cb4.game" in cups_rule and "qwertyuiopaj1234@cb4.game" not in cups_rule and "qwertyuiopajcb@cb4.game" not in cups_rule, \
-        "cups: only the owner may correct a balance"
-    assert cups_rule.count("(") == cups_rule.count(")")
-    candy_rule = rules["users"]["$nick"]["candies"][".validate"]
-    assert "data.val() + 1000" in candy_rule, "candies: no bounded earn allowance"
-    assert "== $nick.toLowerCase()" in candy_rule, "candies: profile owner cannot persist rewards"
-    assert "root.child('Christmas').val() == 1" in candy_rule, "candies: seasonal changes must follow Firebase"
-    assert "qwertyuiopaj1234@cb4.game" not in candy_rule and "qwertyuiopajcb@cb4.game" not in candy_rule
-    assert candy_rule.count("(") == candy_rule.count(")")
-    for field in ("bp", "bpx"):
-        value_rule = rules["users"]["$nick"][field][".validate"]
-        assert "== $nick.toLowerCase()" in value_rule
-        assert "data.val()" in value_rule
-        assert "root.child('Christmas').val() == 1" in value_rule
-        assert "dimasi4ek229@cb4.game" in value_rule
-        assert value_rule.count("(") == value_rule.count(")")
-
-
-def check_class_rules():
+def check_open_rules():
+    """horror-game1 rules are open on purpose (root read/write true), so
+    first-run account creation under users/<nick> works without Auth."""
     rules = json.loads((ROOT / "firebase.rules.json").read_text(encoding="utf-8"))["rules"]
-    assert "codecracker" in rules["users"]["$nick"]
-    validators = [
-        rules["users"]["$nick"]["cls"][".validate"],
-        rules["rooms"]["$room"]["players"]["$slot"]["cls"][".validate"],
-    ]
-    for rule in validators:
-        assert "newData.val() >= 0" in rule and "newData.val() <= 7" in rule
-        assert "newData.val() != 5" in rule
-        assert "dimasi4ek229@cb4.game" not in rule
-        assert rule.count("(") == rule.count(")")
+    assert rules.get(".read") is True, "root .read must stay true (open horror-game1 rules)"
+    assert rules.get(".write") is True, "root .write must stay true (open horror-game1 rules)"
 
 
 def main():
-    check_class_rules()
-    check_balance_rules()
+    check_open_rules()
     with tempfile.TemporaryDirectory(prefix="cubic-cloud-") as directory:
         temp = Path(directory)
         android = temp / "android"
@@ -962,13 +926,14 @@ def main():
                     step_state["candies"] = ncd
                 self._send(200, json.dumps(step_state))
 
+        # host-test variant: Android network code + test-only localhost http
+        # transport (tools/host_test/host_http.inc), stub JNI/log headers above.
         subprocess.run([
             *shlex.split(os.environ.get("CC", "clang")), "-std=gnu99", "-O0",
-            "-D_POSIX_C_SOURCE=200809L", "-DCB_PC",
+            "-D_POSIX_C_SOURCE=200809L", "-D__ANDROID__", "-DCB4_HOST_TEST_HTTP",
             "-Werror=implicit-function-declaration",
-            "-I", str(ROOT / "src" / "platform" / "pc" / "shim"),
-            "-I", str(ROOT / "src"), "-I", str(ROOT),
-            str(temp / "test.c"), "-lm", "-lpthread", "-o", str(temp / "test_pc_net"),
+            "-I", str(temp), "-I", str(ROOT / "src"), "-I", str(ROOT),
+            str(temp / "test.c"), "-lm", "-lpthread", "-o", str(temp / "test_host_net"),
         ], check=True)
         srv = HTTPServer(("127.0.0.1", 0), GuardHandler)
         t = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -977,7 +942,7 @@ def main():
             http_dir = temp / "http-guards"
             http_dir.mkdir()
             base_url = f"http://127.0.0.1:{srv.server_address[1]}"
-            subprocess.run([str(temp / "test_pc_net"), "http-guards", str(http_dir), base_url], check=True)
+            subprocess.run([str(temp / "test_host_net"), "http-guards", str(http_dir), base_url], check=True)
             assert "/users/Victim500.json" not in put_paths, put_paths
             assert "/users/VictimEmpty.json" not in put_paths, put_paths
             assert "/users/FreshUser.json" in put_paths, put_paths

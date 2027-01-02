@@ -1,4 +1,4 @@
-name: Build Cubic Battle 4 (APK + EXE)
+name: Build Cubic Battle 4 (APK)
 
 on:
   push:
@@ -16,108 +16,6 @@ defaults:
     shell: bash
 
 jobs:
-  build-pc:
-    name: Build Windows .exe (PC version)
-    runs-on: ubuntu-24.04
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.11'
-
-      - name: Verify resource encryption
-        run: |
-          python3 tools/test_asset_encryption.py
-          python3 tools/test_resources.py
-          python3 tools/test_loutka_punch.py
-          python3 tools/test_ruby.py
-          python3 tools/test_santa_back.py
-          python3 tools/test_void.py
-          python3 tools/test_normal_walls.py
-          python3 tools/test_button_spring.py
-          python3 tools/test_sprint.py
-          python3 tools/test_solo_ordinary_ai.py
-          python3 tools/test_skin_cards.py
-          python3 tools/test_combat_finishers.py
-
-      - name: Install Zig and Authenticode tools
-        run: pip install ziglang cryptography asn1crypto lief
-
-      - name: Build and verify standalone CubicBattle4.exe
-        env:
-          WINDOWS_SIGN_PFX_BASE64: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 }}
-          WINDOWS_SIGN_PASSWORD: ${{ secrets.WINDOWS_SIGN_PASSWORD }}
-          WINDOWS_SIGN_TIMESTAMP_URL: ${{ secrets.WINDOWS_SIGN_TIMESTAMP_URL }}
-        run: |
-          set -euo pipefail
-          # build_pc embeds the complete prepared asset tree before signing, so
-          # the release needs only this one executable and no assets directory.
-          python3 tools/build_pc.py --windows > pc-build.log 2>&1 || {
-            DETAILS="$(tail -n 12 pc-build.log | tr '\n' ' ' | cut -c1-3000)"
-            DETAILS="${DETAILS//'%'/'%25'}"
-            echo "::error title=Windows build failed::$DETAILS"
-            exit 1
-          }
-          cat pc-build.log
-          python3 tools/check_embedded_assets.py build/pc/CubicBattle4.exe --require-calm
-          python3 tools/gen_pc_icon.py --check-exe build/pc/CubicBattle4.exe
-          python3 tools/sign_pc_exe.py --check --require-signature build/pc/CubicBattle4.exe
-
-      - name: Publish Windows .exe to Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          TAG="latest-build"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" \
-              --target "${{ github.sha }}" \
-              --title "Latest Build (APK + EXE)" \
-              --notes "Automated Android APK and Windows EXE build (${{ github.sha }})." \
-              --prerelease || true
-          fi
-          # the latest-build tag is reused; point its release at the source that
-          # produced the executable so the github page never looks outdated.
-          gh release edit "$TAG" --target "${{ github.sha }}" --title "Latest Build (APK + EXE)" >/dev/null
-          EXE="build/pc/CubicBattle4.exe"
-          CHECKSUM="CubicBattle4.exe.sha256"
-          EXE_SIZE="$(stat -c%s "$EXE")"
-          EXE_SHA="$(sha256sum "$EXE" | cut -d' ' -f1)"
-          printf '%s  CubicBattle4.exe\n' "$EXE_SHA" > "$CHECKSUM"
-          cat "$CHECKSUM"
-          REPO="${{ github.repository }}"
-
-          # remove package artifacts from older runs. the exe is self-contained.
-          for NAME in CubicBattle4-Windows.zip windows.sha256; do
-            ASSET_ID="$(gh api "repos/$REPO/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$NAME\") | .id" 2>/dev/null || true)"
-            if [ -n "$ASSET_ID" ]; then
-              gh api -X DELETE "repos/$REPO/releases/assets/$ASSET_ID"
-            fi
-          done
-
-          PUBLISHED=0
-          for attempt in 1 2 3 4 5; do
-            if gh release upload "$TAG" "$EXE" "$CHECKSUM" --clobber; then
-              sleep 2
-              REMOTE_META="$(gh api "repos/$REPO/releases/tags/$TAG" \
-                --jq '.assets[] | select(.name == "CubicBattle4.exe") | [.size, .digest] | @tsv')"
-              REMOTE_SIZE="${REMOTE_META%%$'\t'*}"
-              REMOTE_DIGEST="${REMOTE_META#*$'\t'}"
-              if [ "$REMOTE_SIZE" = "$EXE_SIZE" ] && [ "$REMOTE_DIGEST" = "sha256:$EXE_SHA" ]; then
-                echo "published standalone EXE: $REMOTE_SIZE bytes, $REMOTE_DIGEST"
-                PUBLISHED=1
-                break
-              fi
-              echo "standalone EXE metadata mismatch, re-uploading"
-            fi
-            sleep 2
-          done
-          test "$PUBLISHED" = 1
-          echo "### Windows Build Ready" >> "$GITHUB_STEP_SUMMARY"
-          echo "- [CubicBattle4.exe (assets embedded)](https://github.com/${{ github.repository }}/releases/download/$TAG/CubicBattle4.exe) ($EXE_SIZE bytes, sha256 $EXE_SHA)" >> "$GITHUB_STEP_SUMMARY"
-
   build-android:
     name: Build Android APK (Android 8-15)
     runs-on: ubuntu-24.04
@@ -170,11 +68,29 @@ jobs:
           echo "Using NDK: $NDK_PATH"
           echo "ndk-path=$NDK_PATH" >> "$GITHUB_OUTPUT"
 
+      - name: Verify asset encryption
+        run: python3 tools/test_asset_encryption.py
+
+      - name: Verify resources and icons
+        run: python3 tools/test_resources.py
+
+      - name: Verify vertical shell
+        run: python3 tools/test_vertical_shell.py
+
+      - name: Verify cloud progress
+        run: python3 tools/test_cloud_progress.py
+
+      - name: Verify settings storage
+        run: python3 tools/test_settings_storage.py
+
+      - name: Verify release archive packer
+        run: python3 tools/test_release_archive.py
+
+
       - name: Verify Android startup/recorder and stage assets
         run: |
           python3 tools/test_android_startup.py
           python3 tools/test_android_recording.py
-          python3 tools/test_android_login_loading.py
           python3 stage_assets.py assets staging/assets > android-stage.log 2>&1 || {
             DETAILS="$(tail -n 12 android-stage.log | tr '\n' ' ' | cut -c1-3000)"
             DETAILS="${DETAILS//'%'/'%25'}"
@@ -230,7 +146,7 @@ jobs:
             -F unsigned.apk
           (
             cd staging
-            zip -q -r ../unsigned.apk classes.dex lib
+            zip -q -9 -r ../unsigned.apk classes.dex lib
           )
           unzip -t unsigned.apk >/dev/null
           APK_FILES="$(unzip -Z1 unsigned.apk)"
@@ -268,6 +184,14 @@ jobs:
           cp Game.apk CubicBattle4.apk
           python3 tools/check_apk.py CubicBattle4.apk
           sha256sum CubicBattle4.apk > CubicBattle4.apk.sha256
+
+      - name: Pack APK into maximum-compression archive
+        run: |
+          set -euo pipefail
+          python3 tools/pack_release_archive.py CubicBattle4.apk \
+            --output CubicBattle4.apk.tar.xz \
+            --include CubicBattle4.apk.sha256
+          ls -lh CubicBattle4.apk CubicBattle4.apk.tar.xz
 
       - name: Enable KVM for the Android emulator
         run: |
@@ -314,11 +238,11 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" \
               --target "${{ github.sha }}" \
-              --title "Latest Build (APK + EXE)" \
-              --notes "Automated Android APK and standalone Windows EXE build (${{ github.sha }})." \
+              --title "Latest Build (APK)" \
+              --notes "Automated Android APK build (${{ github.sha }})." \
               --prerelease || true
           fi
-          gh release edit "$TAG" --target "${{ github.sha }}" --title "Latest Build (APK + EXE)" >/dev/null
+          gh release edit "$TAG" --target "${{ github.sha }}" --title "Latest Build (APK)" >/dev/null
           APK_NAME="CubicBattle4-${GITHUB_SHA}.apk"
           APK_CHECKSUM="${APK_NAME}.sha256"
           cp CubicBattle4.apk "$APK_NAME"
@@ -326,18 +250,26 @@ jobs:
           APK_SHA="$(sha256sum "$APK_NAME" | cut -d' ' -f1)"
           printf '%s  %s\n' "$APK_SHA" "$APK_NAME" > "$APK_CHECKSUM"
           echo "local APK: $APK_NAME, $APK_SIZE bytes, sha256 $APK_SHA"
+          ARCHIVE_NAME="CubicBattle4-${GITHUB_SHA}.tar.xz"
+          ARCHIVE_CHECKSUM="${ARCHIVE_NAME}.sha256"
+          cp CubicBattle4.apk.tar.xz "$ARCHIVE_NAME"
+          ARCHIVE_SIZE="$(stat -c%s "$ARCHIVE_NAME")"
+          ARCHIVE_SHA="$(sha256sum "$ARCHIVE_NAME" | cut -d' ' -f1)"
+          printf '%s  %s\n' "$ARCHIVE_SHA" "$ARCHIVE_NAME" > "$ARCHIVE_CHECKSUM"
+          echo "local archive: $ARCHIVE_NAME, $ARCHIVE_SIZE bytes, sha256 $ARCHIVE_SHA (xz -9e maximum)"
           REPO="${{ github.repository }}"
 
-          # purge app bundles from older runs: android now publishes apk only.
+          # purge app bundles, retired PC exe builds and stale archives
+          # from older runs: android publishes the apk and its archive.
           while IFS=$'\t' read -r ASSET_ID ASSET_NAME; do
             case "$ASSET_NAME" in
-              *.aab|*.aab.sha256)
+              *.aab|*.aab.sha256|CubicBattle4.exe|CubicBattle4.exe.sha256|CubicBattle4-Windows.zip|windows.sha256|CubicBattle4-*.tar.xz|CubicBattle4-*.tar.xz.sha256)
                 gh api -X DELETE "repos/$REPO/releases/assets/$ASSET_ID"
                 ;;
             esac
           done < <(gh api "repos/$REPO/releases/tags/$TAG" --jq '.assets[] | [.id, .name] | @tsv')
 
-          gh release upload "$TAG" "$APK_NAME" "$APK_CHECKSUM" --clobber
+          gh release upload "$TAG" "$APK_NAME" "$APK_CHECKSUM" "$ARCHIVE_NAME" "$ARCHIVE_CHECKSUM" --clobber
           sleep 3
           REMOTE_META="$(gh api "repos/$REPO/releases/tags/$TAG" \
             --jq ".assets[] | select(.name == \"$APK_NAME\") | [.size, .digest] | @tsv")"
@@ -348,7 +280,17 @@ jobs:
             exit 1
           fi
           echo "published $APK_NAME: $REMOTE_SIZE bytes, $REMOTE_DIGEST"
+          ARCHIVE_META="$(gh api "repos/$REPO/releases/tags/$TAG" \
+            --jq ".assets[] | select(.name == \"$ARCHIVE_NAME\") | [.size, .digest] | @tsv")"
+          ARCHIVE_REMOTE_SIZE="${ARCHIVE_META%%$'\t'*}"
+          ARCHIVE_REMOTE_DIGEST="${ARCHIVE_META#*$'\t'}"
+          if [ "$ARCHIVE_REMOTE_SIZE" != "$ARCHIVE_SIZE" ] || [ "$ARCHIVE_REMOTE_DIGEST" != "sha256:$ARCHIVE_SHA" ]; then
+            echo "::error::release asset metadata mismatch for $ARCHIVE_NAME"
+            exit 1
+          fi
+          echo "published $ARCHIVE_NAME: $ARCHIVE_REMOTE_SIZE bytes, $ARCHIVE_REMOTE_DIGEST"
           gh release edit "$TAG" \
-            --notes "$(printf 'Automated Android APK and standalone Windows EXE build (%s).\n\nAPK: %s (%s bytes)\nsha256: %s\nThe APK checksum and the self-contained EXE checksum are published beside their files.' "${{ github.sha }}" "$APK_NAME" "$APK_SIZE" "$APK_SHA")" >/dev/null 2>&1 || true
+            --notes "$(printf 'Automated Android APK build (%s).\n\nAPK: %s (%s bytes)\nsha256: %s\nMaximum-compression archive (xz -9e): %s (%s bytes)\narchive sha256: %s\nUnpack the archive: tar -xJf %s\nChecksums are published beside the files.' "${{ github.sha }}" "$APK_NAME" "$APK_SIZE" "$APK_SHA" "$ARCHIVE_NAME" "$ARCHIVE_SIZE" "$ARCHIVE_SHA" "$ARCHIVE_NAME")" >/dev/null 2>&1 || true
           echo "### Android Build Ready" >> "$GITHUB_STEP_SUMMARY"
           echo "- [APK: $APK_NAME](https://github.com/${{ github.repository }}/releases/download/$TAG/$APK_NAME) ($APK_SIZE bytes, sha256 $APK_SHA)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- [Archive: $ARCHIVE_NAME](https://github.com/${{ github.repository }}/releases/download/$TAG/$ARCHIVE_NAME) ($ARCHIVE_SIZE bytes, sha256 $ARCHIVE_SHA, xz -9e)" >> "$GITHUB_STEP_SUMMARY"

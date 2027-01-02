@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Static guardrails for the app-owned Android gameplay recorder."""
+"""Static guardrails for the app-owned Android recorder bridge.
 
+The Cubic Battle game (and its recording UI mirror) was removed; the Java
+recorder bridge in GameActivity remains for the vertical shell, so its
+source/PTS invariants are still checked here."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 JAVA = ROOT / "platform/android/java/com/cb4/GameActivity.java"
 SERVICE = ROOT / "platform/android/java/com/cb4/RecordingService.java"
 MANIFEST = ROOT / "platform/android/AndroidManifest.xml"
-RECORDING = ROOT / "src/game/ui/recording.inc"
-BATTLE = ROOT / "src/game/combat/battle_render.inc"
-ONLINE = ROOT / "src/game/combat/battle_events_input.inc"
-ENGINE = ROOT / "src/game/core/engine.inc"
+SHELL = ROOT / "src/game/game.c"
 
 
 def require(text: str, fragment: str, label: str) -> None:
@@ -26,10 +26,7 @@ def forbid(text: str, fragment: str, label: str) -> None:
 def main() -> int:
     java = JAVA.read_text(encoding="utf-8")
     manifest = MANIFEST.read_text(encoding="utf-8")
-    recording = RECORDING.read_text(encoding="utf-8")
-    battle = BATTLE.read_text(encoding="utf-8")
-    online = ONLINE.read_text(encoding="utf-8")
-    engine = ENGINE.read_text(encoding="utf-8")
+    shell = SHELL.read_text(encoding="utf-8")
 
     # no android display-capture consent, mirrored display, or projection service.
     for token in ("MediaProjection", "createScreenCaptureIntent", "VirtualDisplay"):
@@ -45,30 +42,11 @@ def main() -> int:
     require(java, "copyFrameToRecorder(System.nanoTime())", "GameActivity")
     require(java, "RECORDING_FRAME_NS", "GameActivity")
 
-    # countdown/start do not change the visible game. only active encoder frames
-    # move joystick/action artwork to the player-only secure layer.
-    require(
-        recording,
-        "return recording_phase == RECORDING_ACTIVE || recording_phase == RECORDING_STOPPING;",
-        "recording state",
-    )
-    require(battle, "ds_recording_controls(state, 45, packed);", "control mirror")
-    require(battle, "state[27] = (float)ui_battle_controls_alpha();", "control opacity")
-    require(battle, "state[28] = (float)ds_gfx_winter_font();", "control font")
-    overlay = java.split("private class RecordingControlsView", 1)[-1].split("private EditText chatEditor", 1)[0]
-    if overlay.count("Math.round(controlAlpha() * 0.20f) << 24") != 2:
-        raise AssertionError("secure controls must mirror both translucent black backgrounds")
-    slider = overlay.split("// match the translucent black dodge slider", 1)[-1]
-    forbid(slider, "| 0x00ffffff", "dodge slider background")
-    require(battle, "draw_battle_back();", "Back control")
+    # the vertical shell never hides its UI behind a recording clean-view.
+    forbid(shell, "recording_clean_view", "vertical shell")
+    forbid(shell, "ds_recording_controls", "vertical shell")
 
-    # recording must not hide chat or moderation ui from the player.
-    forbid(online, "if (recording_clean_view() == 0) draw_chat();", "online chat")
-    require(online, "draw_chat();", "online chat")
-    forbid(engine, "if (recording_clean_view() == 0) admin_draw();", "admin UI")
-    require(engine, "admin_draw();", "admin UI")
-
-    print("Android recorder: app-owned source, monotonic PTS, stable live UI OK")
+    print("Android recorder: app-owned source, monotonic PTS OK")
     return 0
 
 

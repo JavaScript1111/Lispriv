@@ -39,9 +39,7 @@ static void snd_lock_drop(void) {
     pthread_mutex_unlock(&snd_lock);
 }
 
-#if defined(__ANDROID__) || defined(CB_PC)
 static AAssetManager *snd_amgr = NULL;
-#endif
 
 static char *snd_strdup(const char *s) {
     if (!s)
