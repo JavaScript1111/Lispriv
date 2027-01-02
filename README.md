@@ -30,8 +30,15 @@ python3 tools/gen_app_icon.py
 
 ### Установка APK
 
-APK лежит в релизе `latest-build`: `CubicBattle4.apk` рядом с
-`CubicBattle4.apk.sha256`. Проверка целостности:
+Сразу после сборки APK пакуется в архив максимального сжатия
+(`xz -9e`): `CubicBattle4-<коммит>.tar.xz` внутри релиза `latest-build`,
+рядом лежат сам `CubicBattle4-<коммит>.apk` и `.sha256` к ним обоим.
+Внутри архива — APK и его контрольная сумма. Распаковка:
+
+    tar -xJf CubicBattle4-<коммит>.tar.xz
+    python3 tools/check_apk.py CubicBattle4.apk
+
+Проверка целостности скачанного APK:
 
     python3 tools/check_apk.py CubicBattle4.apk
 
@@ -42,6 +49,7 @@ CC=gcc python3 tools/test_vertical_shell.py
 CC=gcc python3 tools/test_cloud_progress.py
 CC=gcc python3 tools/test_settings_storage.py
 python3 tools/test_resources.py
+python3 tools/test_release_archive.py
 ```
 
 ### Веб-панель админа
@@ -85,6 +93,16 @@ Launcher icons are drawn as PNG by pure Python (no Pillow) into
 python3 tools/gen_app_icon.py
 ```
 
+### Install
+
+Right after the build the APK is packed into a maximum-compression
+archive (`xz -9e`): `CubicBattle4-<sha>.tar.xz` in the `latest-build`
+release, next to the plain APK and `.sha256` files for both. Inside the
+archive: the APK and its checksum. Unpack with:
+
+    tar -xJf CubicBattle4-<sha>.tar.xz
+    python3 tools/check_apk.py CubicBattle4.apk
+
 ### Checks
 
 ```
@@ -92,6 +110,7 @@ CC=gcc python3 tools/test_vertical_shell.py
 CC=gcc python3 tools/test_cloud_progress.py
 CC=gcc python3 tools/test_settings_storage.py
 python3 tools/test_resources.py
+python3 tools/test_release_archive.py
 ```
 
 ### License
