@@ -33,7 +33,10 @@ python3 tools/gen_app_icon.py
 Сразу после сборки APK пакуется в архив максимального сжатия
 (`xz -9e`): `CubicBattle4-<коммит>.tar.xz` внутри релиза `latest-build`,
 рядом лежат сам `CubicBattle4-<коммит>.apk` и `.sha256` к ним обоим.
-Внутри архива — APK и его контрольная сумма. Распаковка:
+Внутри архива — APK и его контрольная сумма; распаковка даёт
+байт-в-байт тот же APK. Архив жмётся на максимуме xz (`-9e`), но
+весит почти как сам APK: внутри в основном зашифрованные ассеты
+(случайный шум, не жмётся) и уже сжатые PNG — это потолок энтропии. Распаковка:
 
     tar -xJf CubicBattle4-<коммит>.tar.xz
     python3 tools/check_apk.py CubicBattle4.apk
@@ -98,7 +101,10 @@ python3 tools/gen_app_icon.py
 Right after the build the APK is packed into a maximum-compression
 archive (`xz -9e`): `CubicBattle4-<sha>.tar.xz` in the `latest-build`
 release, next to the plain APK and `.sha256` files for both. Inside the
-archive: the APK and its checksum. Unpack with:
+archive: the APK and its checksum; unpacking yields the byte-identical
+APK. The archive is packed at the xz `-9e` ceiling but weighs almost
+the same as the APK itself: its contents are mostly encrypted assets
+(incompressible random data) and already-compressed PNGs. Unpack with:
 
     tar -xJf CubicBattle4-<sha>.tar.xz
     python3 tools/check_apk.py CubicBattle4.apk

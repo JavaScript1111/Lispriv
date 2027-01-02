@@ -5,7 +5,15 @@ Runs right after the APK build: the signed APK (plus any `--include`
 files, e.g. its .sha256) goes into one solid LZMA2 stream at xz preset
 9e -- the strongest setting xz offers (`xz -9e`). The archive is then
 re-opened and every entry is hashed again, so a truncated or corrupt
-pack is caught in CI instead of in the release.
+pack is caught in CI instead of in the release, and unpacking yields
+the byte-identical APK.
+
+Note the ceiling here: most of the APK is already at its entropy limit
+(encrypted asset ciphertext is incompressible random data and the PNGs
+are zlib streams), so xz -9e only shaves the remaining percent -- on a
+45 MB APK, xz -9e, zstd -22 and hand-tuned LZMA2 filters all land
+within a few KB of each other. A much smaller archive would require
+changing what goes into the APK, which this step deliberately does not.
 
     python3 tools/pack_release_archive.py CubicBattle4.apk \
         --output CubicBattle4.apk.tar.xz --include CubicBattle4.apk.sha256
